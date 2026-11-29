@@ -30,8 +30,10 @@ const layout = (actions: DetailsLayout["actions"] = null, symbolGroups = groups)
       settings: { look: "nameAboveValue", icons: true, hidesEmpty: true,
         rows: [{ index: 0, title: "Speed", value: "{speed}", symbol: "gauge" }] } },
     { handle: "t1", kind: "text", name: "Text", value: "{note}", style: "box", counts: true,
-      settings: { icon: false, hides: true } }] }],
-  used: 3, limit: 10, parts: [], keys: ["speed"], offers: [], words,
+      settings: { icon: false, hides: true } },
+    { handle: "i1", kind: "image", name: "Image", value: "{photo}", counts: true,
+      settings: { hides: true } }] }],
+  used: 4, limit: 10, parts: [], keys: ["speed"], offers: [], words,
   header: { title: null, symbol: null, layerSymbol: "tram" },
   actions,
   symbols: ["tram.fill", "star.fill"], symbolGroups,
@@ -158,6 +160,15 @@ describe("Details settings", () => {
     pick("Text");
     fireEvent.click(screen.getByRole("switch", { name: "A note icon before the text" }));
     expect(query()).toMatchObject({ details: "blockSettings", section: "0", block: "2", was: "t1", icon: "1" });
+  });
+
+  // 212 rikimaps 3865 TestFlight AEwM: an image can keep its frame when a point has no picture
+  it("sets an image block's Hide when empty", () => {
+    const query = asked();
+    show();
+    pick("Image");
+    fireEvent.click(screen.getByRole("switch", { name: "Hide when empty" }));
+    expect(query()).toMatchObject({ details: "blockSettings", section: "0", block: "3", was: "i1", hides: "0" });
   });
 
   // 55

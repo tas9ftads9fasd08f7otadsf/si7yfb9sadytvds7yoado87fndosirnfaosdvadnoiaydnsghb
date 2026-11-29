@@ -241,6 +241,14 @@ export function BlockSettingsFields({ block, place, layout, send }:
       </div>
     );
   }
+  // 212: off, a point without a picture keeps the picture's frame (rikimaps 3865)
+  if (block.kind === "image") {
+    return (
+      <div className="block-fields">
+        <Check label={words.hidesText ?? ""} isOn={settings.hides !== false} onChange={(on) => set({ hides: flag(on) })} />
+      </div>
+    );
+  }
   if (block.kind === "rows") {
     return (
       <div className="block-fields">
