@@ -8,13 +8,14 @@ mapeditor-fe and maps-core: change all nine together. Each repo's own rules foll
 1. **Book a ticket before any code**: push `<kind>/<description>` (`feature`, `bug`, `hang`,
    `perf`, `plan`, `docs`, `dependency`, `chore`) with an empty `chore: book ticket` commit, and
    open a draft PR titled with a sentence on the work, its description starting `Before ready:`
-   and the checks to run, labelled `cloud` when booked in a cloud session and `mac` when booked
-   on a Mac. Its number is the ticket; never guess one. Book in each repo it changes.
+   and the checks to run, labelled `cloud` when booked in a cloud session and `mac` (or `local`)
+   when booked on a Mac. Its number is the ticket; never guess one. Book in each repo it changes.
 2. **Code with its tests** and push only the branch (`git push origin HEAD`).
 3. **Run `tools/ready/ready.py`**: it checks the branch, commits and PR words, then the repo's
    own checks in `tools/ready/custom/` on what changed, part by part: lint, build, unit. Fix what
    it names; when it ends `Ready.`, mark the PR ready (`--mark`, labelled `full`) without waiting
-   for CI. `--basic` runs all but what needs a simulator; ending `Basic ready.`, its `--mark`
+   for CI. `--basic` runs all but what needs a simulator, and in rikimaps builds Debug on from
+   the last build, leaving Release to the full run; ending `Basic ready.`, its `--mark`
    marks the PR ready too, labelled `basic`, and a later full run adds `full`. Exit 2 names what
    is left for another machine; without `gh`, pass `--request` the PR's JSON.
    `--branch`, `--lint`, `--build` and `--unit` run one part for a quicker look, never `Ready.`;
@@ -44,7 +45,7 @@ separators; English. Directives, shebangs and licence headers are exempt.
 
 Everything in `tools/ready/` but `custom/` is the same in all nine repos: change it in all, then
 the sha256 of its files here:
-sha256 `075ee2fe1ee0e7165dad7652696eedcc29d4fc7bd09cc7db37e774c27121b276`.
+sha256 `b831e3f6783d76e81bd341fb81b6a1232a2cd3e3a899be590203570df696c0b7`.
 
 # Map editor
 

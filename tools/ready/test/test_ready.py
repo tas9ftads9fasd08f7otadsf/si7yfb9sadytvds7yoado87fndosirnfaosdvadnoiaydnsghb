@@ -110,7 +110,12 @@ class JudgingTests(unittest.TestCase):
         self.assertEqual(branch.label_faults([{"name": "mac"}, {"name": "bug"}]), [])
         self.assertEqual(len(branch.label_faults([])), 1)
         self.assertEqual(len(branch.label_faults(["cloud", "mac"])), 1)
-        self.assertEqual(len(branch.label_faults(["local"])), 1)
+
+    # 3891 `local`, as the other repos label a Mac, is `mac`, alone or beside it
+    def test_local_counts_as_mac(self):
+        self.assertEqual(branch.label_faults(["local"]), [])
+        self.assertEqual(branch.label_faults([{"name": "local"}, {"name": "mac"}]), [])
+        self.assertEqual(len(branch.label_faults(["cloud", "local"])), 1)
 
     # 3889 the missing label is named for where this machine is
     def test_a_missing_label_names_the_one_for_this_machine(self):
