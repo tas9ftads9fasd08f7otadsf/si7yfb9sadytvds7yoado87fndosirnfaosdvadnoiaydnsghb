@@ -32,7 +32,7 @@ function repeatedKeys(text) {
     const depth = entry[1].length + (entry[2]?.length ?? 0);
     open = open.filter((mapping) => mapping.depth < depth || (mapping.depth === depth && !entry[2]));
     let mapping = open.at(-1);
-    if (mapping?.depth !== depth) open.push(mapping = { depth, keys: new Set() });
+    if (mapping?.depth !== depth) open.push((mapping = { depth, keys: new Set() }));
     if (mapping.keys.has(entry[3])) repeated.push(`${entry[3]} at ${line.trim()}`);
     mapping.keys.add(entry[3]);
     if (entry[4]) block = indent;
@@ -43,7 +43,8 @@ function repeatedKeys(text) {
 // 143 bug: check-server.yml set SITE_URL twice, so every push failed it and no daily check ran
 describe("every workflow", () => {
   it("holds each key once in a mapping", () => {
-    for (const file of readdirSync(path.join(process.cwd(), ".github/workflows"))) expect(repeatedKeys(read(file)), file).toEqual([]);
+    for (const file of readdirSync(path.join(process.cwd(), ".github/workflows")))
+      expect(repeatedKeys(read(file)), file).toEqual([]);
   });
 
   it("is caught holding a key twice", () => {
@@ -56,15 +57,21 @@ describe("every workflow", () => {
 describe("the commits the workflows check out", () => {
   it("are named by their full sha, which actions/checkout alone resolves", () => {
     for (const file of readdirSync(path.join(process.cwd(), ".github/workflows"))) {
-      for (const [, ref] of read(file).matchAll(/^\s+ref:\s+([0-9a-f]+)\s*$/gm)) expect(ref, file).toMatch(/^[0-9a-f]{40}$/);
+      for (const [, ref] of read(file).matchAll(/^\s+ref:\s+([0-9a-f]+)\s*$/gm))
+        expect(ref, file).toMatch(/^[0-9a-f]{40}$/);
     }
   });
 });
 
 // 124 bug: actions/cache@v4 and actions/upload-artifact@v4 ran on the deprecated Node.js 20
 describe("the actions the workflows use", () => {
-  const firstOnNode24 = { "actions/cache": 5, "actions/checkout": 5, "actions/download-artifact": 7,
-    "actions/setup-node": 5, "actions/upload-artifact": 6 };
+  const firstOnNode24 = {
+    "actions/cache": 5,
+    "actions/checkout": 5,
+    "actions/download-artifact": 7,
+    "actions/setup-node": 5,
+    "actions/upload-artifact": 6,
+  };
 
   it("are releases that run on Node.js 24", () => {
     for (const file of readdirSync(path.join(process.cwd(), ".github/workflows"))) {
@@ -160,10 +167,16 @@ describe("CI's caches", () => {
 
   it("keep Playwright's browser for its version, a week at most, and fetch it only on a miss", () => {
     expect(ci).toContain("path: ~/.cache/ms-playwright");
-    expect(ci).toContain("key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ steps.week.outputs.week }}");
+    expect(ci).toContain(
+      "key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ steps.week.outputs.week }}",
+    );
     expect(ci).toContain("date -u +%G-W%V");
-    expect(ci).toMatch(/if: steps\.browser\.outputs\.cache-hit != 'true'\s*\n\s*run: npx playwright install --with-deps chromium/);
-    expect(ci).toMatch(/if: steps\.browser\.outputs\.cache-hit == 'true'\s*\n\s*run: npx playwright install-deps chromium/);
+    expect(ci).toMatch(
+      /if: steps\.browser\.outputs\.cache-hit != 'true'\s*\n\s*run: npx playwright install --with-deps chromium/,
+    );
+    expect(ci).toMatch(
+      /if: steps\.browser\.outputs\.cache-hit == 'true'\s*\n\s*run: npx playwright install-deps chromium/,
+    );
   });
 
   it("keep the packages until the lockfile changes, and install only on a miss", () => {
@@ -193,7 +206,10 @@ describe("CI on a pull request", () => {
   const ci = read("ci.yml");
 
   it("is started when the pull request is marked ready, and by every push to it", () => {
-    const types = /pull_request:\s*\n\s*types:\s*\[([^\]]*)\]/.exec(ci)?.[1].split(",").map((t) => t.trim());
+    const types = /pull_request:\s*\n\s*types:\s*\[([^\]]*)\]/
+      .exec(ci)?.[1]
+      .split(",")
+      .map((t) => t.trim());
     expect(types).toEqual(expect.arrayContaining(["opened", "synchronize", "reopened", "ready_for_review"]));
   });
 
@@ -210,7 +226,9 @@ describe("CI's check job", () => {
   const check = ci.slice(ci.indexOf("\n  check:"));
 
   it("replaces the check still running for the same branch, or for master", () => {
-    expect(check).toMatch(/concurrency:\s*\n\s*group: check-\$\{\{ github\.head_ref \|\| github\.ref \}\}\s*\n\s*cancel-in-progress: true/);
+    expect(check).toMatch(
+      /concurrency:\s*\n\s*group: check-\$\{\{ github\.head_ref \|\| github\.ref \}\}\s*\n\s*cancel-in-progress: true/,
+    );
   });
 
   it("leaves the release and the deploy out of any group that cancels", () => {
@@ -249,12 +267,21 @@ describe("CI's browser tests", () => {
   });
 
   it("each replace only their own share's older run", () => {
-    expect(browser).toMatch(/concurrency:\s*\n\s*group: browser-\$\{\{ github\.head_ref \|\| github\.ref \}\}-\$\{\{ matrix\.target \}\}-\$\{\{ matrix\.shard \}\}\s*\n\s*cancel-in-progress: true/);
+    expect(browser).toMatch(
+      /concurrency:\s*\n\s*group: browser-\$\{\{ github\.head_ref \|\| github\.ref \}\}-\$\{\{ matrix\.target \}\}-\$\{\{ matrix\.shard \}\}\s*\n\s*cancel-in-progress: true/,
+    );
   });
 
   it("leave the check job its lint, unit tests and packages, and no browser tests", () => {
-    for (const step of ["npm run lint", "npm run typecheck", "npm test", "npm run test:php", "npm run pack",
-      "npm run pack:web"]) expect(check).toContain(`run: ${step}`);
+    for (const step of [
+      "npm run lint",
+      "npm run typecheck",
+      "npm test",
+      "npm run test:php",
+      "npm run pack",
+      "npm run pack:web",
+    ])
+      expect(check).toContain(`run: ${step}`);
     expect(check).not.toContain("test:e2e");
     expect(check).not.toContain("playwright");
   });
@@ -478,7 +505,9 @@ describe("the deploy of the latest", () => {
 
   it("gives the core's call a ref, and a group of its own beside the release's at the same commit", () => {
     expect(core).toMatch(/workflow_call:\s*\n(\s*#.*\n)*\s*inputs:\s*\n\s*ref:/);
-    expect(core).toMatch(/concurrency:\s*\n\s*group: core-\$\{\{ github\.head_ref \|\| github\.sha \}\}-\$\{\{ inputs\.ref \}\}/);
+    expect(core).toMatch(
+      /concurrency:\s*\n\s*group: core-\$\{\{ github\.head_ref \|\| github\.sha \}\}-\$\{\{ inputs\.ref \}\}/,
+    );
   });
 
   it("tests and packs with that core, which must be there, held to the commit built", () => {
@@ -487,7 +516,8 @@ describe("the deploy of the latest", () => {
     for (const name of ["riki-core", "riki-words", "riki-assets"]) expect(pack).toContain(`name: ${name}`);
     expect(pack).not.toContain("continue-on-error");
     expect(pack).not.toContain("RIKI_PACK_WITHOUT_CORE");
-    for (const step of ["npm run lint", "npm run typecheck", "npm test", "npm run test:php"]) expect(pack).toContain(`run: ${step}`);
+    for (const step of ["npm run lint", "npm run typecheck", "npm test", "npm run test:php"])
+      expect(pack).toContain(`run: ${step}`);
     expect(pack).toContain("RIKI_CORE_WASM: dist/riki-core/riki-core.wasm");
     expect(pack).toContain("RIKI_CORE_REF: ${{ needs.latest.outputs.sha }}");
     expect(pack.indexOf("npm test")).toBeLessThan(pack.indexOf("npm run pack:web"));
@@ -501,8 +531,12 @@ describe("the deploy of the latest", () => {
     expect(step).toContain("artifact: web-site-latest");
     expect(step).toContain("secrets: inherit");
     for (const permission of asked(deploy)) expect(asked(step)).toContain(permission);
-    expect(deploy).toMatch(/if: steps\.ready\.outputs\.go == 'true' && inputs\.artifact != ''\s*\n\s*uses: actions\/download-artifact@v7\s*\n\s*with:\s*\n\s*name: \$\{\{ inputs\.artifact \}\}/);
-    expect(deploy).toMatch(/if: steps\.ready\.outputs\.go == 'true' && inputs\.artifact == ''\s*\n\s*run: gh release download/);
+    expect(deploy).toMatch(
+      /if: steps\.ready\.outputs\.go == 'true' && inputs\.artifact != ''\s*\n\s*uses: actions\/download-artifact@v7\s*\n\s*with:\s*\n\s*name: \$\{\{ inputs\.artifact \}\}/,
+    );
+    expect(deploy).toMatch(
+      /if: steps\.ready\.outputs\.go == 'true' && inputs\.artifact == ''\s*\n\s*run: gh release download/,
+    );
   });
 
   it("fails without the server's settings rather than passing having deployed nothing", () => {
