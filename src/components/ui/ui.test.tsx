@@ -54,6 +54,17 @@ describe("marks", () => {
     expect(ground(null)).toBeUndefined();
   });
 
+  // 214 TestFlight AGAs: a server's tile is a barrel; a picture keeps its own frame
+  it("draws a barrel only where there is no picture", () => {
+    expect(render(<MarkTile symbol="server.rack" barrel />).container.querySelector(".mark")?.className).toContain(
+      "barrel",
+    );
+    expect(
+      render(<MarkTile symbol="map" picture="data:image/jpeg;base64,AA" barrel />).container.querySelector(".mark")
+        ?.className,
+    ).not.toContain("barrel");
+  });
+
   it("shows a picture in place of the symbol", () => {
     const { container } = render(<MarkTile symbol="map" picture="data:image/jpeg;base64,AA" />);
     expect(container.querySelector(".sym")).toBeNull();

@@ -2,9 +2,32 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { DXFReading, FoundServer, FoundServers, OtherMap, PackageRow, Server, ServerRow } from "@/lib/types";
-import { FILE_KINDS, SERVER_KINDS, addCopies, addFile, isDXF, readDXF, addPackages, addServer, addServerLayers, addServiceLayers, addTiles,
-  exportServers, findServers, importServers, loadOtherLayers, loadPackages, loadServers, offers, tickCopy, tickPackage, tickServerRow, tickServiceLayer,
-  tuneServerRow, useViewer } from "@/store/viewer";
+import {
+  FILE_KINDS,
+  SERVER_KINDS,
+  addCopies,
+  addFile,
+  isDXF,
+  readDXF,
+  addPackages,
+  addServer,
+  addServerLayers,
+  addServiceLayers,
+  addTiles,
+  exportServers,
+  findServers,
+  importServers,
+  loadOtherLayers,
+  loadPackages,
+  loadServers,
+  offers,
+  tickCopy,
+  tickPackage,
+  tickServerRow,
+  tickServiceLayer,
+  tuneServerRow,
+  useViewer,
+} from "@/store/viewer";
 import { mapControl } from "@/map/control";
 import { filledIn } from "@/lib/words";
 import { Skeleton } from "../Overlays";
@@ -13,16 +36,36 @@ import { ServerLayerPage } from "./ServerLayerPage";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 
-const tickName = (isTicked: boolean) => isTicked ? "checkmark.circle.fill" : "circle";
+const tickName = (isTicked: boolean) => (isTicked ? "checkmark.circle.fill" : "circle");
 
 function PackageLine({ row }: { row: PackageRow }) {
   const isTicked = useViewer((state) => row.overlay != null && state.packageTicks.has(row.overlay) && !row.isDrawn);
-  const words = <span className="words">{row.name}<small>{row.detail}</small>{row.note ? <small>{row.note}</small> : null}</span>;
-  if (!row.overlay) return <div className="row dimmed"><MarkTile symbol={row.symbol} small />{words}</div>;
+  const words = (
+    <span className="words">
+      {row.name}
+      <small>{row.detail}</small>
+      {row.note ? <small>{row.note}</small> : null}
+    </span>
+  );
+  if (!row.overlay)
+    return (
+      <div className="row dimmed">
+        <MarkTile symbol={row.symbol} small />
+        {words}
+      </div>
+    );
   return (
-    <button type="button" className={`row${row.isSubPackage ? " part" : ""}${isTicked ? " picked" : ""}`}
-      data-overlay={row.overlay} aria-pressed={isTicked} disabled={row.isDrawn === true} onClick={() => tickPackage(row)}>
-      <MarkTile symbol={row.symbol} small />{words}<Sym name={tickName(isTicked)} />
+    <button
+      type="button"
+      className={`row${row.isSubPackage ? " part" : ""}${isTicked ? " picked" : ""}`}
+      data-overlay={row.overlay}
+      aria-pressed={isTicked}
+      disabled={row.isDrawn === true}
+      onClick={() => tickPackage(row)}
+    >
+      <MarkTile symbol={row.symbol} small />
+      {words}
+      <Sym name={tickName(isTicked)} />
     </button>
   );
 }
@@ -42,30 +85,60 @@ function TileAddress() {
     const probe = new Image();
     probe.onload = () => current && setWorks(preview);
     probe.src = preview;
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [preview]);
   return (
     <>
       <h2 className="title">{`${words.tileURL} · TileJSON`}</h2>
-      <div className="card tile-address"><div className="field">
-        <input type="url" id="tileAddress" autoComplete="off" spellCheck={false} placeholder="https://…/{z}/{x}/{y}.png"
-          aria-label={words.tileURL} value={address} onChange={(event) => setAddress(event.target.value)} />
-        {preview && works === preview ? <span className="pill-tag on" id="tileWorks">{words.works}</span> : null}
-      </div></div>
+      <div className="card tile-address">
+        <div className="field">
+          <input
+            type="url"
+            id="tileAddress"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://…/{z}/{x}/{y}.png"
+            aria-label={words.tileURL}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+          {preview && works === preview ? (
+            <span className="pill-tag on" id="tileWorks">
+              {words.works}
+            </span>
+          ) : null}
+        </div>
+      </div>
       <div className="chips slots" role="group" aria-label={words.tileURL}>
         {SLOTS.map((slot) => (
-          <button type="button" key={slot} onClick={() => setAddress(address + slot)}>{slot}</button>
+          <button type="button" key={slot} onClick={() => setAddress(address + slot)}>
+            {slot}
+          </button>
         ))}
       </div>
       {preview ? (
         <div className="tile-preview">
-          <span className="tile-image" role="img" aria-label={words.sheetPreview}
-            style={{ backgroundImage: `url(${JSON.stringify(preview)})` }} />
+          <span
+            className="tile-image"
+            role="img"
+            aria-label={words.sheetPreview}
+            style={{ backgroundImage: `url(${JSON.stringify(preview)})` }}
+          />
           <span>{filledIn(words.previewZoom, "zoom", "14")}</span>
         </div>
       ) : null}
-      <button type="button" className="action" id="addTiles" disabled={!address.trim()}
-        onClick={() => addTiles(address.trim())}><Sym name="plus" />{words.add}</button>
+      <button
+        type="button"
+        className="action"
+        id="addTiles"
+        disabled={!address.trim()}
+        onClick={() => addTiles(address.trim())}
+      >
+        <Sym name="plus" />
+        {words.add}
+      </button>
     </>
   );
 }
@@ -82,8 +155,13 @@ export function tileAt(template: string, lng: number, lat: number, zoom: number)
     const bit = 1 << (level - 1);
     quadkey += String((x & bit ? 1 : 0) + (y & bit ? 2 : 0));
   }
-  return template.replaceAll("{z}", String(zoom)).replaceAll("{x}", String(x)).replaceAll("{y}", String(y))
-    .replaceAll("{s}", "a").replaceAll("{r}", "").replaceAll("{quadkey}", quadkey);
+  return template
+    .replaceAll("{z}", String(zoom))
+    .replaceAll("{x}", String(x))
+    .replaceAll("{y}", String(y))
+    .replaceAll("{s}", "a")
+    .replaceAll("{r}", "")
+    .replaceAll("{quadkey}", quadkey);
 }
 
 /** 3409 A DXF waits for its coordinate system, picked from the phone's own list. */
@@ -93,18 +171,31 @@ function DrawingSystem({ drawing, onDone }: { drawing: Drawing; onDone: () => vo
   return (
     <>
       <div className="card" id="dxfCard" data-file={drawing.reading.fileName}>
-        <div className="field"><label htmlFor="dxfSystem">{words.dxfCoordinates}</label>
+        <div className="field">
+          <label htmlFor="dxfSystem">{words.dxfCoordinates}</label>
           <select id="dxfSystem" value={system} onChange={(event) => setSystem(event.target.value)}>
             {system ? null : <option value="">{words.dxfChoose}</option>}
-            {drawing.reading.systems.map((each) => <option key={each.value} value={each.value}>{each.title}</option>)}
+            {drawing.reading.systems.map((each) => (
+              <option key={each.value} value={each.value}>
+                {each.title}
+              </option>
+            ))}
           </select>
           <small id="dxfSaid">{system === (drawing.reading.system ?? "") ? drawing.reading.said : ""}</small>
         </div>
       </div>
-      <button type="button" className="action" id="addDXF" disabled={!system}
+      <button
+        type="button"
+        className="action"
+        id="addDXF"
+        disabled={!system}
         onClick={async () => {
           if (await addFile(drawing.file, system)) onDone();
-        }}><Sym name="plus" />{words.add}</button>
+        }}
+      >
+        <Sym name="plus" />
+        {words.add}
+      </button>
     </>
   );
 }
@@ -145,13 +236,24 @@ function FileLayer() {
   return (
     <>
       <h2 className="title">{words.files}</h2>
-      <label className="action" htmlFor="layerFile"><Sym name="folder" />{words.chooseFile}</label>
-      <input type="file" id="layerFile" accept={FILE_KINDS} hidden onChange={(event) => {
-        const file = event.target.files?.[0];
-        event.target.value = "";
-        if (file) void take.current(file);
-      }} />
-      {drawing ? <DrawingSystem key={drawing.reading.fileName} drawing={drawing} onDone={() => setDrawing(null)} /> : null}
+      <label className="action" htmlFor="layerFile">
+        <Sym name="folder" />
+        {words.chooseFile}
+      </label>
+      <input
+        type="file"
+        id="layerFile"
+        accept={FILE_KINDS}
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void take.current(file);
+        }}
+      />
+      {drawing ? (
+        <DrawingSystem key={drawing.reading.fileName} drawing={drawing} onDone={() => setDrawing(null)} />
+      ) : null}
       <div className="foot-note">{words.fileKinds}</div>
     </>
   );
@@ -166,20 +268,45 @@ function ServiceLayers() {
       <h2 className="title">{read.reading.title ?? ""}</h2>
       <div className="list" id="serviceLayers">
         {read.reading.rows.map((row) => {
-          const lines = <span className="words">{row.title}<small>{row.refusal || row.subtitle}</small></span>;
-          if (row.refusal) return <div className="row dimmed" key={row.id}>{lines}</div>;
+          const lines = (
+            <span className="words">
+              {row.title}
+              <small>{row.refusal || row.subtitle}</small>
+            </span>
+          );
+          if (row.refusal)
+            return (
+              <div className="row dimmed" key={row.id}>
+                {lines}
+              </div>
+            );
           const isTicked = read.ticks.has(row.id);
           return (
-            <button key={row.id} type="button" className={isTicked ? "row picked" : "row"} aria-pressed={isTicked}
-              data-service-layer={row.id} onClick={() => tickServiceLayer(row.id)}>
-              {lines}<Sym name={tickName(isTicked)} />
+            <button
+              key={row.id}
+              type="button"
+              className={isTicked ? "row picked" : "row"}
+              aria-pressed={isTicked}
+              data-service-layer={row.id}
+              onClick={() => tickServiceLayer(row.id)}
+            >
+              {lines}
+              <Sym name={tickName(isTicked)} />
             </button>
           );
         })}
       </div>
       <div className="foot-note">{read.reading.footnote ?? ""}</div>
-      <button type="button" className="action" id="addServiceLayers" disabled={read.ticks.size === 0}
-        onClick={addServiceLayers}><Sym name="plus" />{words.add}</button>
+      <button
+        type="button"
+        className="action"
+        id="addServiceLayers"
+        disabled={read.ticks.size === 0}
+        onClick={addServiceLayers}
+      >
+        <Sym name="plus" />
+        {words.add}
+      </button>
     </>
   );
 }
@@ -189,21 +316,52 @@ function ServerLine({ row, server }: { row: ServerRow; server: Server }) {
   const key = JSON.stringify(row.pick);
   const isTicked = useViewer((state) => state.serverPicks.has(key));
   const style = { paddingLeft: 14 + row.depth * 14 };
-  const lines = <span className="words">{row.title}{row.subtitle ? <small>{row.subtitle}</small> : null}</span>;
-  if (row.kind === "note") return <div className="row dimmed server-note" style={style}>{lines}</div>;
-  if (row.kind !== "layer") return <div className="row server-heading" style={style}><Sym name="folder" />{lines}</div>;
+  const lines = (
+    <span className="words">
+      {row.title}
+      {row.subtitle ? <small>{row.subtitle}</small> : null}
+    </span>
+  );
+  if (row.kind === "note")
+    return (
+      <div className="row dimmed server-note" style={style}>
+        {lines}
+      </div>
+    );
+  if (row.kind !== "layer")
+    return (
+      <div className="row server-heading" style={style}>
+        <Sym name="folder" />
+        {lines}
+      </div>
+    );
   const pickButton = (
-    <button type="button" className={isTicked ? "row server-pick picked" : "row server-pick"} style={style}
-      aria-pressed={isTicked} data-layer={row.pick.layer} onClick={() => tickServerRow(key, row.pick)}>
-      <span className="tick" aria-hidden="true">{isTicked ? <Sym name="checkmark" /> : null}</span>{lines}
+    <button
+      type="button"
+      className={isTicked ? "row server-pick picked" : "row server-pick"}
+      style={style}
+      aria-pressed={isTicked}
+      data-layer={row.pick.layer}
+      onClick={() => tickServerRow(key, row.pick)}
+    >
+      <span className="tick" aria-hidden="true">
+        {isTicked ? <Sym name="checkmark" /> : null}
+      </span>
+      {lines}
     </button>
   );
   if (!isTicked) return pickButton;
   return (
     <div className="server-pick-line">
       {pickButton}
-      <button type="button" className="tune" aria-label={words.adjustBeforeAdding} title={words.adjustBeforeAdding}
-        data-tune={row.pick.layer} onClick={() => tuneServerRow({ server, row })}>
+      <button
+        type="button"
+        className="tune"
+        aria-label={words.adjustBeforeAdding}
+        title={words.adjustBeforeAdding}
+        data-tune={row.pick.layer}
+        onClick={() => tuneServerRow({ server, row })}
+      >
         <Sym name="slider.horizontal.3" />
       </button>
     </div>
@@ -227,8 +385,11 @@ function ServerCard({ server, isOpen, onFold }: { server: Server; isOpen: boolea
   return (
     <div className="card server-card" data-server={server.id}>
       <button type="button" className="row server-head" aria-expanded={isOpen} onClick={onFold}>
-        <MarkTile symbol={server.symbol ?? "server.rack"} tint={server.iconTintHex} small />
-        <span className="words">{server.name}<small>{server.line}</small></span>
+        <MarkTile symbol={server.symbol ?? "server.rack"} tint={server.iconTintHex} small barrel />
+        <span className="words">
+          {server.name}
+          <small>{server.line}</small>
+        </span>
         <Sym name={isOpen ? "chevron.up" : "chevron.down"} />
       </button>
       {isOpen ? server.rows.map((row, index) => <ServerLine key={index} row={row} server={server} />) : null}
@@ -243,16 +404,25 @@ function ServerFiles() {
   return (
     <div className="list">
       <button type="button" className="row add" id="exportServers" onClick={() => void exportServers()}>
-        <Sym name="square.and.arrow.up" />{words.exportServers}
+        <Sym name="square.and.arrow.up" />
+        {words.exportServers}
       </button>
       <button type="button" className="row add" id="importServers" onClick={() => file.current?.click()}>
-        <Sym name="square.and.arrow.down" />{words.importServers}
+        <Sym name="square.and.arrow.down" />
+        {words.importServers}
       </button>
-      <input type="file" id="serversFile" accept=".servson" hidden ref={file} onChange={(event) => {
-        const chosen = event.target.files?.[0];
-        event.target.value = "";
-        if (chosen) void importServers(chosen);
-      }} />
+      <input
+        type="file"
+        id="serversFile"
+        accept=".servson"
+        hidden
+        ref={file}
+        onChange={(event) => {
+          const chosen = event.target.files?.[0];
+          event.target.value = "";
+          if (chosen) void importServers(chosen);
+        }}
+      />
     </div>
   );
 }
@@ -271,24 +441,60 @@ export function FromWebsite({ onPick }: { onPick: (found: FoundServer, page: str
   };
   return (
     <div className="card" id="serverWebsite">
-      <div className="row"><span className="words">{words.fromWebsite}<small>{words.fromWebsiteNote}</small></span></div>
-      <div className="field">
-        <input type="url" id="serverWebsiteAddress" autoComplete="off" spellCheck={false} placeholder="https://mapy.tuzvo.sk/hofm/"
-          aria-label={words.fromWebsite} value={page} onChange={(event) => setPage(event.target.value)} />
+      <div className="row">
+        <span className="words">
+          {words.fromWebsite}
+          <small>{words.fromWebsiteNote}</small>
+        </span>
       </div>
-      <button type="button" className="row add" id="serverWebsiteScan" disabled={!page.trim() || scanning}
-        onClick={() => void scan()}><Sym name="magnifyingglass" />{scanning ? words.readingPage : words.findServers}</button>
+      <div className="field">
+        <input
+          type="url"
+          id="serverWebsiteAddress"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="https://mapy.tuzvo.sk/hofm/"
+          aria-label={words.fromWebsite}
+          value={page}
+          onChange={(event) => setPage(event.target.value)}
+        />
+      </div>
+      <button
+        type="button"
+        className="row add"
+        id="serverWebsiteScan"
+        disabled={!page.trim() || scanning}
+        onClick={() => void scan()}
+      >
+        <Sym name="magnifyingglass" />
+        {scanning ? words.readingPage : words.findServers}
+      </button>
       <div className="foot-note">{words.onlyPageFiles}</div>
       {result ? (
         <div className="list" id="serverWebsiteFound" aria-label={words.serversItUses}>
-          {result.found.length === 0 ? <div className="foot-note">{words.noServerOnPage}</div> : result.found.map((found) => (
-            <button type="button" className="row add" key={found.id} data-found={found.id}
-              aria-label={`${found.title}, ${found.kindTitle}`} onClick={() => onPick(found, result.page)}>
-              <Sym name={found.symbol} />
-              <span className="words">{found.title}<small>{found.kindTitle} · {found.host}</small></span>
-              <Sym name="plus.circle.fill" />
-            </button>
-          ))}
+          {result.found.length === 0 ? (
+            <div className="foot-note">{words.noServerOnPage}</div>
+          ) : (
+            result.found.map((found) => (
+              <button
+                type="button"
+                className="row add"
+                key={found.id}
+                data-found={found.id}
+                aria-label={`${found.title}, ${found.kindTitle}`}
+                onClick={() => onPick(found, result.page)}
+              >
+                <Sym name={found.symbol} />
+                <span className="words">
+                  {found.title}
+                  <small>
+                    {found.kindTitle} · {found.host}
+                  </small>
+                </span>
+                <Sym name="plus.circle.fill" />
+              </button>
+            ))
+          )}
         </div>
       ) : null}
     </div>
@@ -323,17 +529,51 @@ function NewServer() {
     <>
       <h2 className="title">{words.newServer}</h2>
       <FromWebsite onPick={pick} />
-      <div className="card"><div className="field">
-        <select id="serverKind" aria-label={words.newServer} value={kind} onChange={(event) => setKind(event.target.value)}>
-          {SERVER_KINDS.map((each) => <option key={each} value={each}>{words[`serverKind.${each}`]}</option>)}
-        </select>
-        <input type="url" id="serverAddress" autoComplete="off" spellCheck={false} placeholder="https://…"
-          aria-label={words.serverAddress} value={address} onChange={(event) => setAddress(event.target.value)} />
-        <input type="text" id="serverName" autoComplete="off" placeholder={words.name} aria-label={words.name}
-          value={name} onChange={(event) => setName(event.target.value)} />
-      </div></div>
-      <button type="button" className="action" id="addServer" disabled={!address.trim() || reading}
-        onClick={() => void submit()}><Sym name="plus" />{words.newServer}</button>
+      <div className="card">
+        <div className="field">
+          <select
+            id="serverKind"
+            aria-label={words.newServer}
+            value={kind}
+            onChange={(event) => setKind(event.target.value)}
+          >
+            {SERVER_KINDS.map((each) => (
+              <option key={each} value={each}>
+                {words[`serverKind.${each}`]}
+              </option>
+            ))}
+          </select>
+          <input
+            type="url"
+            id="serverAddress"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://…"
+            aria-label={words.serverAddress}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+          <input
+            type="text"
+            id="serverName"
+            autoComplete="off"
+            placeholder={words.name}
+            aria-label={words.name}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+      </div>
+      <button
+        type="button"
+        className="action"
+        id="addServer"
+        disabled={!address.trim() || reading}
+        onClick={() => void submit()}
+      >
+        <Sym name="plus" />
+        {words.newServer}
+      </button>
     </>
   );
 }
@@ -351,39 +591,71 @@ function Servers() {
   if (!servers) return <Skeleton />;
   if (tuning) return <ServerLayerPage server={tuning.server} row={tuning.row} />;
   const shown = matchingServers(servers.servers, query);
-  const fold = (id: string) => setFolded((was) => {
-    const next = new Set(was);
-    if (!next.delete(id)) next.add(id);
-    return next;
-  });
+  const fold = (id: string) =>
+    setFolded((was) => {
+      const next = new Set(was);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   return (
     <>
-      <div className="card search"><div className="field">
-        <input type="search" id="serverSearch" autoComplete="off" spellCheck={false} placeholder={words.searchServers}
-          aria-label={words.searchServers} value={query} onChange={(event) => setQuery(event.target.value)} />
-      </div></div>
+      <div className="card search">
+        <div className="field">
+          <input
+            type="search"
+            id="serverSearch"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={words.searchServers}
+            aria-label={words.searchServers}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      </div>
       <div className="title-row">
         <h2 className="title">{words.yourServers}</h2>
-        <button type="button" className="text-button" id="serverNew"
-          onClick={() => document.getElementById("serverAddress")?.focus()}>
-          <Sym name="plus" />{words.newServer}
+        <button
+          type="button"
+          className="text-button"
+          id="serverNew"
+          onClick={() => document.getElementById("serverAddress")?.focus()}
+        >
+          <Sym name="plus" />
+          {words.newServer}
         </button>
       </div>
-      {servers.servers.length === 0 ? <div className="foot-note">{words.noServers}</div> : (
+      {servers.servers.length === 0 ? (
+        <div className="foot-note">{words.noServers}</div>
+      ) : (
         <>
           {shown.length === 0 ? (
-            <div className="foot-note" id="serverNoMatch">{filledIn(words.noLayerMatches, "query", query.trim())}</div>
-          ) : shown.map((server) => (
-            <ServerCard key={server.id} server={server} isOpen={query.trim() !== "" || !folded.has(server.id)}
-              onFold={() => fold(server.id)} />
-          ))}
+            <div className="foot-note" id="serverNoMatch">
+              {filledIn(words.noLayerMatches, "query", query.trim())}
+            </div>
+          ) : (
+            shown.map((server) => (
+              <ServerCard
+                key={server.id}
+                server={server}
+                isOpen={query.trim() !== "" || !folded.has(server.id)}
+                onFold={() => fold(server.id)}
+              />
+            ))
+          )}
           <div className="source-foot">
             <span className="foot-note" id="serverTicked">
               {ticked ? filledIn(words.layersSelected, "count", String(ticked)) : words.nothingSelected}
             </span>
-            <button type="button" className="action" id="addServerLayers" disabled={ticked === 0}
-              onClick={addServerLayers}>
-              <Sym name="plus" />{ticked ? filledIn(words.addCount, "count", String(ticked)) : words.add}
+            <button
+              type="button"
+              className="action"
+              id="addServerLayers"
+              disabled={ticked === 0}
+              onClick={addServerLayers}
+            >
+              <Sym name="plus" />
+              {ticked ? filledIn(words.addCount, "count", String(ticked)) : words.add}
             </button>
           </div>
         </>
@@ -407,12 +679,30 @@ export function matchingLayers(groups: OtherMap[], query: string): OtherMap[] {
 
 function CopyLine({ layer }: { layer: OtherMap["rows"][number] }) {
   const isTicked = useViewer((state) => state.copyTicks.has(layer.layer));
-  const lines = <span className="words">{layer.title}<small>{layer.blocked || layer.subtitle}</small></span>;
-  if (layer.blocked) return <div className="row dimmed" data-copy-layer={layer.layer}><MarkTile symbol={layer.symbol} small />{lines}</div>;
+  const lines = (
+    <span className="words">
+      {layer.title}
+      <small>{layer.blocked || layer.subtitle}</small>
+    </span>
+  );
+  if (layer.blocked)
+    return (
+      <div className="row dimmed" data-copy-layer={layer.layer}>
+        <MarkTile symbol={layer.symbol} small />
+        {lines}
+      </div>
+    );
   return (
-    <button type="button" className={isTicked ? "row picked" : "row"} aria-pressed={isTicked}
-      data-copy-layer={layer.layer} onClick={() => tickCopy(layer.layer)}>
-      <MarkTile symbol={layer.symbol} small />{lines}<Sym name={tickName(isTicked)} />
+    <button
+      type="button"
+      className={isTicked ? "row picked" : "row"}
+      aria-pressed={isTicked}
+      data-copy-layer={layer.layer}
+      onClick={() => tickCopy(layer.layer)}
+    >
+      <MarkTile symbol={layer.symbol} small />
+      {lines}
+      <Sym name={tickName(isTicked)} />
     </button>
   );
 }
@@ -431,24 +721,49 @@ function FromMaps() {
   return (
     <>
       <h2 className="title">{words.anotherMap}</h2>
-      {other.groups.length === 0 ? <div className="foot-note" id="copyNone">{words.noOtherLayers}</div> : (
+      {other.groups.length === 0 ? (
+        <div className="foot-note" id="copyNone">
+          {words.noOtherLayers}
+        </div>
+      ) : (
         <>
-          <div className="card"><div className="field">
-            <input type="search" id="copySearch" autoComplete="off" spellCheck={false} placeholder={words.searchMapsLayers}
-              aria-label={words.searchMapsLayers} value={query} onChange={(event) => setQuery(event.target.value)} />
-          </div></div>
-          {shown.length === 0 ? (
-            <div className="foot-note" id="copyNoMatch">{filledIn(words.noLayerMatches, "query", query.trim())}</div>
-          ) : shown.map((group) => (
-            <div className="card" data-copy-map={group.map} key={group.map}>
-              <div className="row"><MarkTile symbol={group.symbol} tint={group.iconTintHex} small />
-                <span className="words">{group.name}</span></div>
-              {group.rows.map((row) => <CopyLine key={row.layer} layer={row} />)}
+          <div className="card">
+            <div className="field">
+              <input
+                type="search"
+                id="copySearch"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={words.searchMapsLayers}
+                aria-label={words.searchMapsLayers}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
             </div>
-          ))}
-          <div className="foot-note" id="copyTicked">{ticked ? "" : words.nothingSelected}</div>
+          </div>
+          {shown.length === 0 ? (
+            <div className="foot-note" id="copyNoMatch">
+              {filledIn(words.noLayerMatches, "query", query.trim())}
+            </div>
+          ) : (
+            shown.map((group) => (
+              <div className="card" data-copy-map={group.map} key={group.map}>
+                <div className="row">
+                  <MarkTile symbol={group.symbol} tint={group.iconTintHex} small />
+                  <span className="words">{group.name}</span>
+                </div>
+                {group.rows.map((row) => (
+                  <CopyLine key={row.layer} layer={row} />
+                ))}
+              </div>
+            ))
+          )}
+          <div className="foot-note" id="copyTicked">
+            {ticked ? "" : words.nothingSelected}
+          </div>
           <button type="button" className="action" id="addCopies" disabled={ticked === 0} onClick={addCopies}>
-            <Sym name="plus" />{ticked ? filledIn(words.addCount, "count", String(ticked)) : words.add}
+            <Sym name="plus" />
+            {ticked ? filledIn(words.addCount, "count", String(ticked)) : words.add}
           </button>
         </>
       )}
@@ -460,9 +775,14 @@ export type AddSource = "builtin" | "tile" | "file" | "api" | "server" | "copy";
 
 /** 97 The sources this phone or site adds from, in the order Add layer lists them. */
 export function addSources(): AddSource[] {
-  return [...(offers("addPackages") ? ["builtin" as const] : []), "tile" as const,
-    ...(offers("addFile") ? ["file" as const] : []), ...(offers("addAPI") ? ["api" as const] : []),
-    ...(offers("servers") ? ["server" as const] : []), ...(offers("fromMaps") ? ["copy" as const] : [])];
+  return [
+    ...(offers("addPackages") ? ["builtin" as const] : []),
+    "tile" as const,
+    ...(offers("addFile") ? ["file" as const] : []),
+    ...(offers("addAPI") ? ["api" as const] : []),
+    ...(offers("servers") ? ["server" as const] : []),
+    ...(offers("fromMaps") ? ["copy" as const] : []),
+  ];
 }
 
 function Packages() {
@@ -478,11 +798,21 @@ function Packages() {
     <>
       <h2 className="title">{words.whichPackages}</h2>
       <div className="list" id="packages">
-        {packages.rows.map((row, index) => <PackageLine key={row.overlay ?? index} row={row} />)}
+        {packages.rows.map((row, index) => (
+          <PackageLine key={row.overlay ?? index} row={row} />
+        ))}
       </div>
       <div className="foot-note">{words.tickPackages}</div>
-      <button type="button" className="action" id="addPackages" disabled={adding.length === 0}
-        onClick={() => addPackages(adding)}><Sym name="plus" />{words.add}</button>
+      <button
+        type="button"
+        className="action"
+        id="addPackages"
+        disabled={adding.length === 0}
+        onClick={() => addPackages(adding)}
+      >
+        <Sym name="plus" />
+        {words.add}
+      </button>
     </>
   );
 }
@@ -491,7 +821,14 @@ function Packages() {
 /** 182 The layer page stands alone, as the app's does; the new-server form waits under the list. */
 function ServersPart() {
   const isTuning = useViewer((state) => state.serverTuning != null);
-  return isTuning ? <Servers /> : <><Servers /><NewServer /></>;
+  return isTuning ? (
+    <Servers />
+  ) : (
+    <>
+      <Servers />
+      <NewServer />
+    </>
+  );
 }
 
 export function AddLayer({ source }: { source: AddSource }) {
@@ -500,7 +837,12 @@ export function AddLayer({ source }: { source: AddSource }) {
     case "builtin":
       return <Packages />;
     case "tile":
-      return <><TileAddress />{hasRead ? <ServiceLayers /> : null}</>;
+      return (
+        <>
+          <TileAddress />
+          {hasRead ? <ServiceLayers /> : null}
+        </>
+      );
     case "file":
       return <FileLayer />;
     case "api":

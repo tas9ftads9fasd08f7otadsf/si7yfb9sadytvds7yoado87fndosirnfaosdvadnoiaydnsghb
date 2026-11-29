@@ -3,11 +3,24 @@
 import { useEffect, useState } from "react";
 import { NO_COOKIES } from "@/lib/api";
 import type { ServerLayerKey } from "@/lib/route";
-import type { CookiePreflight, Server, ServerForm, ServerLayerPage, ServerRow } from "@/lib/types";
+import type { CookiePreflight, Server, ServerForm, ServerLayerPage, ServerList, ServerRow } from "@/lib/types";
 import { listed } from "@/lib/words";
 import {
-  SERVER_KINDS, SERVER_PARTS, addServerLayer, deleteServer, duplicateServer, editServer, exportServer, loadServerLayer,
-  loadServers, openServer, openServerLayer, removeServerLayer, saveServerForm, showServerPart, useViewer,
+  SERVER_KINDS,
+  SERVER_PARTS,
+  addServerLayer,
+  deleteServer,
+  duplicateServer,
+  editServer,
+  exportServer,
+  loadServerLayer,
+  loadServers,
+  openServer,
+  openServerLayer,
+  removeServerLayer,
+  saveServerForm,
+  showServerPart,
+  useViewer,
 } from "@/store/viewer";
 import { Swatch } from "./edit/Styling";
 import { CommitField } from "./ui/CommitField";
@@ -30,10 +43,20 @@ export function ServerCards() {
       <div className="list">
         {servers.map((server) => (
           <div className="row" key={server.id} data-server-card={server.id}>
-            <MarkTile symbol={server.symbol || "server.rack"} tint={server.iconTintHex} />
-            <span className="words">{server.name}<small>{server.line}</small></span>
-            <button type="button" className="capsule" id={`viewServer_${server.id}`}
-              aria-label={`${words.view} ${server.name}`} onClick={() => openServer(server.id)}>{words.view}</button>
+            <MarkTile symbol={server.symbol || "server.rack"} tint={server.iconTintHex} barrel />
+            <span className="words">
+              {server.name}
+              <small>{server.line}</small>
+            </span>
+            <button
+              type="button"
+              className="capsule"
+              id={`viewServer_${server.id}`}
+              aria-label={`${words.view} ${server.name}`}
+              onClick={() => openServer(server.id)}
+            >
+              {words.view}
+            </button>
           </div>
         ))}
       </div>
@@ -53,8 +76,16 @@ export function ServerPage() {
     <>
       <div className="chips" role="tablist" aria-label={server.name} id="serverParts">
         {SERVER_PARTS.map((each) => (
-          <button key={each} type="button" role="tab" aria-selected={each === part}
-            className={each === part ? "picked" : undefined} onClick={() => showServerPart(each)}>{words[each]}</button>
+          <button
+            key={each}
+            type="button"
+            role="tab"
+            aria-selected={each === part}
+            className={each === part ? "picked" : undefined}
+            onClick={() => showServerPart(each)}
+          >
+            {words[each]}
+          </button>
         ))}
       </div>
       {part === "layers" ? <LayersPart server={server} /> : null}
@@ -68,21 +99,40 @@ function RowLine({ row, server }: { row: ServerRow; server: Server }) {
   const words = useViewer((state) => state.words);
   const style = { paddingLeft: 14 + row.depth * 14 };
   return (
-    <div className={row.kind === "note" ? "row dimmed" : "row"} style={style} data-row-kind={row.kind}
-      data-layer={row.pick?.layer}>
+    <div
+      className={row.kind === "note" ? "row dimmed" : "row"}
+      style={style}
+      data-row-kind={row.kind}
+      data-layer={row.pick?.layer}
+    >
       {row.kind === "layer" && row.pick ? (
-        <button type="button" className="open" aria-label={row.title}
-          onClick={() => openServerLayer(server.id, keyOf(row))}>
-          <span className="words">{row.title}{row.subtitle ? <small>{row.subtitle}</small> : null}
-            {row.endpoint ? <small className="endpoint">{row.endpoint}</small> : null}</span>
+        <button
+          type="button"
+          className="open"
+          aria-label={row.title}
+          onClick={() => openServerLayer(server.id, keyOf(row))}
+        >
+          <span className="words">
+            {row.title}
+            {row.subtitle ? <small>{row.subtitle}</small> : null}
+            {row.endpoint ? <small className="endpoint">{row.endpoint}</small> : null}
+          </span>
           <Sym name="chevron.right" />
         </button>
       ) : (
-        <span className="words">{row.title}{row.subtitle ? <small>{row.subtitle}</small> : null}</span>
+        <span className="words">
+          {row.title}
+          {row.subtitle ? <small>{row.subtitle}</small> : null}
+        </span>
       )}
       {row.byHand ? (
-        <button type="button" className="icon-button danger" aria-label={`${words.removeFromServer} ${row.title}`}
-          title={words.keptLayers} onClick={() => void removeServerLayer(server.id, row.pick.layer)}>
+        <button
+          type="button"
+          className="icon-button danger"
+          aria-label={`${words.removeFromServer} ${row.title}`}
+          title={words.keptLayers}
+          onClick={() => void removeServerLayer(server.id, row.pick.layer)}
+        >
           <Sym name="trash" />
         </button>
       ) : null}
@@ -90,16 +140,22 @@ function RowLine({ row, server }: { row: ServerRow; server: Server }) {
   );
 }
 
-const keyOf = (row: ServerRow): ServerLayerKey => (typeof row.pick.service === "string"
-  ? { layer: row.pick.layer, service: row.pick.service } : { layer: row.pick.layer });
+const keyOf = (row: ServerRow): ServerLayerKey =>
+  typeof row.pick.service === "string"
+    ? { layer: row.pick.layer, service: row.pick.service }
+    : { layer: row.pick.layer };
 
 /** 186 The pill and banner the app lays over every page under a server's API layer. */
 function ScopeHeader({ scope }: { scope: { pill: string; banner: string } }) {
   return (
     <div className="server-scope">
-      <span className="scope-pill" id="serverScopePill"><Sym name="server.rack" />{scope.pill}</span>
+      <span className="scope-pill" id="serverScopePill">
+        <Sym name="server.rack" />
+        {scope.pill}
+      </span>
       <div className="scope-banner" id="serverScopeBanner" role="note">
-        <Sym name="info.circle" /><span>{scope.banner}</span>
+        <Sym name="info.circle" />
+        <span>{scope.banner}</span>
       </div>
     </div>
   );
@@ -111,53 +167,94 @@ function ServerLayerView({ server, keyed }: { server: Server; keyed: ServerLayer
   const [page, setPage] = useState<ServerLayerPage | null>(null);
   useEffect(() => {
     let live = true;
-    void loadServerLayer(server.id, keyed).then((found) => { if (live) setPage(found); });
-    return () => { live = false; };
+    void loadServerLayer(server.id, keyed).then((found) => {
+      if (live) setPage(found);
+    });
+    return () => {
+      live = false;
+    };
   }, [server.id, keyed]);
   return (
     <div id="serverLayerPage" className={page?.scope ? "scoped" : undefined}>
-      <button type="button" className="text-button" id="serverOwnLayerBack" onClick={() => openServerLayer(server.id, null)}>
-        <Sym name="chevron.backward" />{words.layers}
+      <button
+        type="button"
+        className="text-button"
+        id="serverOwnLayerBack"
+        onClick={() => openServerLayer(server.id, null)}
+      >
+        <Sym name="chevron.backward" />
+        {words.layers}
       </button>
-      {!page ? <div className="foot-note">…</div> : (
+      {!page ? (
+        <div className="foot-note">…</div>
+      ) : (
         <>
-          <h2 className="page-title" id="serverOwnLayerName">{page.name}</h2>
+          <h2 className="page-title" id="serverOwnLayerName">
+            {page.name}
+          </h2>
           {page.scope ? <ScopeHeader scope={page.scope} /> : null}
-          {page.address ? <>
-            <h2 className="title">{words.address}</h2>
-            <div className="list"><div className="row"><span className="words endpoint" id="serverLayerAddress">{page.address}</span></div></div>
-          </> : null}
-          {page.look.length ? <>
-            <h2 className="title">{words.whatMapsStart}</h2>
-            <div className="list" id="serverLayerLook">
-              {page.look.map((row) => (
-                <div className="row" key={row.part} data-part={row.part}>
-                  <span className="words">{row.title}{row.detail ? <small>{row.detail}</small> : null}</span>
+          {page.address ? (
+            <>
+              <h2 className="title">{words.address}</h2>
+              <div className="list">
+                <div className="row">
+                  <span className="words endpoint" id="serverLayerAddress">
+                    {page.address}
+                  </span>
                 </div>
-              ))}
+              </div>
+            </>
+          ) : null}
+          {server.kindID === "api" ? (
+            <div id="serverLayerConnection">
+              <ServerFormCard key={JSON.stringify(draftOf(server))} server={server} />
             </div>
-            {page.versionNote ? <div className="foot-note">{page.versionNote}</div> : null}
-          </> : null}
-          {page.maps.length ? <>
-            <h2 className="title">{words.mapsUsingLayer}</h2>
-            <div className="list" id="serverLayerMaps">
-              {page.maps.map((use) => (
-                <div className="row" key={use.id} data-map={use.id}>
-                  <span className="words">{use.name}<small>{use.line}</small></span>
-                  <span className={`look-chip ${use.state}`}>{use.stateTitle}</span>
-                </div>
-              ))}
-            </div>
-            <div className="foot-note">{words.onlyOwnMaps}</div>
-          </> : null}
-          {page.zooms || page.covers ? <>
-            <h2 className="title">{words.whatPublishes}</h2>
-            <div className="list" id="serverLayerPublished">
-              <Fact name={words.zooms} value={page.zooms ?? undefined} />
-              <Fact name={words.covers} value={page.covers ?? undefined} />
-            </div>
-          </> : null}
-          <div className="foot-note" id="serverLayerFootnote">{page.footnote}</div>
+          ) : null}
+          {page.look.length ? (
+            <>
+              <h2 className="title">{words.whatMapsStart}</h2>
+              <div className="list" id="serverLayerLook">
+                {page.look.map((row) => (
+                  <div className="row" key={row.part} data-part={row.part}>
+                    <span className="words">
+                      {row.title}
+                      {row.detail ? <small>{row.detail}</small> : null}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {page.versionNote ? <div className="foot-note">{page.versionNote}</div> : null}
+            </>
+          ) : null}
+          {page.maps.length ? (
+            <>
+              <h2 className="title">{words.mapsUsingLayer}</h2>
+              <div className="list" id="serverLayerMaps">
+                {page.maps.map((use) => (
+                  <div className="row" key={use.id} data-map={use.id}>
+                    <span className="words">
+                      {use.name}
+                      <small>{use.line}</small>
+                    </span>
+                    <span className={`look-chip ${use.state}`}>{use.stateTitle}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="foot-note">{words.onlyOwnMaps}</div>
+            </>
+          ) : null}
+          {page.zooms || page.covers ? (
+            <>
+              <h2 className="title">{words.whatPublishes}</h2>
+              <div className="list" id="serverLayerPublished">
+                <Fact name={words.zooms} value={page.zooms ?? undefined} />
+                <Fact name={words.covers} value={page.covers ?? undefined} />
+              </div>
+            </>
+          ) : null}
+          <div className="foot-note" id="serverLayerFootnote">
+            {page.footnote}
+          </div>
         </>
       )}
     </div>
@@ -185,15 +282,40 @@ function NewServerLayer({ server }: { server: Server }) {
   return (
     <>
       <h2 className="title">{words.newLayer}</h2>
-      <div className="card" id="serverNewLayer"><div className="field">
-        <input type="text" id="serverNewLayerName" autoComplete="off" placeholder={words.name} aria-label={words.name}
-          value={name} onChange={(event) => setName(event.target.value)} />
-        <input type={byNumber ? "number" : "url"} id="serverNewLayerAddress" autoComplete="off" spellCheck={false}
-          placeholder={byNumber ? "0" : server.address} aria-label={byNumber ? words.layerNumber : words.address}
-          min={byNumber ? 0 : undefined} value={address} onChange={(event) => setAddress(event.target.value)} />
-      </div></div>
-      <button type="button" className="action" id="serverNewLayerAdd" disabled={!ready || asking}
-        onClick={() => void add()}><Sym name="plus" />{words.add}</button>
+      <div className="card" id="serverNewLayer">
+        <div className="field">
+          <input
+            type="text"
+            id="serverNewLayerName"
+            autoComplete="off"
+            placeholder={words.name}
+            aria-label={words.name}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <input
+            type={byNumber ? "number" : "url"}
+            id="serverNewLayerAddress"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={byNumber ? "0" : server.address}
+            aria-label={byNumber ? words.layerNumber : words.address}
+            min={byNumber ? 0 : undefined}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+        </div>
+      </div>
+      <button
+        type="button"
+        className="action"
+        id="serverNewLayerAdd"
+        disabled={!ready || asking}
+        onClick={() => void add()}
+      >
+        <Sym name="plus" />
+        {words.add}
+      </button>
     </>
   );
 }
@@ -203,7 +325,11 @@ function LayersPart({ server }: { server: Server }) {
   return (
     <div id="serverLayers">
       <h2 className="title">{words.whatServerHas}</h2>
-      <div className="list">{server.rows.map((row, index) => <RowLine key={index} row={row} server={server} />)}</div>
+      <div className="list">
+        {server.rows.map((row, index) => (
+          <RowLine key={index} row={row} server={server} />
+        ))}
+      </div>
       {server.takesLayers ? <NewServerLayer server={server} /> : null}
     </div>
   );
@@ -211,7 +337,14 @@ function LayersPart({ server }: { server: Server }) {
 
 function Fact({ name, value }: { name: string; value?: string }) {
   if (!value) return null;
-  return <div className="row"><span className="words"><small>{name}</small>{value}</span></div>;
+  return (
+    <div className="row">
+      <span className="words">
+        <small>{name}</small>
+        {value}
+      </span>
+    </div>
+  );
 }
 
 /** 183 As the phone's Look: a name, a mark and its background, each saved as it is picked. */
@@ -228,26 +361,61 @@ function LookCard({ server }: { server: Server }) {
       <div className="card" id="serverLook">
         <div className="field">
           <label htmlFor="serverName">{words.name}</label>
-          <CommitField type="text" id="serverName" autoComplete="off" value={server.name} placeholder={server.name}
-            onCommit={(name) => { if (name.trim()) void editServer(server.id, { name: name.trim() }); }} />
+          <CommitField
+            type="text"
+            id="serverName"
+            autoComplete="off"
+            value={server.name}
+            placeholder={server.name}
+            onCommit={(name) => {
+              if (name.trim()) void editServer(server.id, { name: name.trim() });
+            }}
+          />
         </div>
-        <div className="field"><label>{words.icon}</label></div>
+        <div className="field">
+          <label>{words.icon}</label>
+        </div>
         <div className="swatches" role="group" id="serverSymbols" aria-label={words.icon}>
           {symbols.map((name) => (
-            <Swatch key={name} label={name} isPicked={name === symbol} tint={tint} data={{ "data-symbol": name }}
-              onPick={() => void editServer(server.id, { symbol: name })}><Sym name={name} /></Swatch>
+            <Swatch
+              key={name}
+              label={name}
+              isPicked={name === symbol}
+              tint={tint}
+              data={{ "data-symbol": name }}
+              onPick={() => void editServer(server.id, { symbol: name })}
+            >
+              <Sym name={name} />
+            </Swatch>
           ))}
         </div>
-        <div className="field"><label>{words.background}</label></div>
+        <div className="field">
+          <label>{words.background}</label>
+        </div>
         <div className="swatches" role="group" id="serverTints" aria-label={words.background}>
-          <CommitField type="color" value={(tint ?? "#8E8E93").toLowerCase()} aria-label={words.pickColour}
-            title={words.pickColour} onCommit={(hex) => void editServer(server.id, { tintHex: hex.toUpperCase() })} />
-          <Swatch label={words["theme.auto"]} isPicked={!tint} onPick={() => void editServer(server.id, { tintHex: "" })}>
+          <CommitField
+            type="color"
+            value={(tint ?? "#8E8E93").toLowerCase()}
+            aria-label={words.pickColour}
+            title={words.pickColour}
+            onCommit={(hex) => void editServer(server.id, { tintHex: hex.toUpperCase() })}
+          />
+          <Swatch
+            label={words["theme.auto"]}
+            isPicked={!tint}
+            onPick={() => void editServer(server.id, { tintHex: "" })}
+          >
             <Sym name="wand.and.stars" />
           </Swatch>
           {tints.map((hex) => (
-            <Swatch key={hex} label={hex} isPicked={hex === tint} tint={hex} data={{ "data-hex": hex }}
-              onPick={() => void editServer(server.id, { tintHex: hex })} />
+            <Swatch
+              key={hex}
+              label={hex}
+              isPicked={hex === tint}
+              tint={hex}
+              data={{ "data-hex": hex }}
+              onPick={() => void editServer(server.id, { tintHex: hex })}
+            />
           ))}
         </div>
       </div>
@@ -263,12 +431,23 @@ function ServerActions({ server }: { server: Server }) {
   return (
     <div className="list map-actions" id="serverActions">
       <button type="button" className="row add" id="duplicateServer" onClick={() => void duplicateServer(server.id)}>
-        <span className="tile"><Sym name="plus.square.on.square" /></span>{words.duplicateServer}
+        <span className="tile">
+          <Sym name="plus.square.on.square" />
+        </span>
+        {words.duplicateServer}
       </button>
-      <button type="button" className="row add danger" id="deleteServer" title={words.keptLayers}
+      <button
+        type="button"
+        className="row add danger"
+        id="deleteServer"
+        title={words.keptLayers}
         aria-label={`${isAsked ? words.tapAgainDelete : words.deleteServer} ${server.name}`}
-        onClick={() => (isAsked ? void deleteServer(server.id) : setAsked(server.id))}>
-        <span className="tile"><Sym name="trash" /></span>{isAsked ? words.tapAgainDelete : words.deleteServer}
+        onClick={() => (isAsked ? void deleteServer(server.id) : setAsked(server.id))}
+      >
+        <span className="tile">
+          <Sym name="trash" />
+        </span>
+        {isAsked ? words.tapAgainDelete : words.deleteServer}
         {isAsked ? <small>{words.keptLayers}</small> : null}
       </button>
     </div>
@@ -279,24 +458,34 @@ type HeaderDraft = { name: string; value: string; isSet: boolean };
 
 function draftOf(server: Server) {
   return {
-    kind: server.kindID ?? "", address: server.address ?? "", referrer: server.referrer ?? "",
+    kind: server.kindID ?? "",
+    address: server.address ?? "",
+    referrer: server.referrer ?? "",
     headers: (server.headers ?? []).map((header): HeaderDraft => ({ ...header, value: "" })),
-    login: server.login ?? null
+    login: server.login ?? null,
   };
 }
 
 /** 187 What a draft sends: a header left blank keeps the value the phone holds. */
 export function formOf(draft: ReturnType<typeof draftOf>): ServerForm {
-  return { kind: draft.kind, address: draft.address.trim(), referrer: draft.referrer.trim(),
-    headers: draft.headers.filter((header) => header.name.trim()).map(({ name, value }) =>
-      (value ? { name: name.trim(), value } : { name: name.trim() })),
-    login: draft.login?.isOn ? draft.login : null };
+  return {
+    kind: draft.kind,
+    address: draft.address.trim(),
+    referrer: draft.referrer.trim(),
+    headers: draft.headers
+      .filter((header) => header.name.trim())
+      .map(({ name, value }) => (value ? { name: name.trim(), value } : { name: name.trim() })),
+    login: draft.login?.isOn ? draft.login : null,
+  };
 }
+
+/** 214 One empty list: a new `[]` each read made the store re-render without end. */
+const NO_AGES: NonNullable<ServerList["cookieAges"]> = [];
 
 /** 187 The server form's address, kind, headers and login; Save waits for the phone to read it. */
 function ServerFormCard({ server }: { server: Server }) {
   const words = useViewer((state) => state.words);
-  const ages = useViewer((state) => state.servers?.cookieAges ?? []);
+  const ages = useViewer((state) => state.servers?.cookieAges ?? NO_AGES);
   const [draft, setDraft] = useState(() => draftOf(server));
   const [header, setHeader] = useState({ name: "", value: "" });
   const [saving, setSaving] = useState(false);
@@ -312,64 +501,166 @@ function ServerFormCard({ server }: { server: Server }) {
     <>
       <h2 className="title">{words.serverForm}</h2>
       <div className="card" id="serverForm">
-        <div className="field"><label htmlFor="serverFormKind">{words.kind}</label>
-          <select id="serverFormKind" value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value })}>
-            {SERVER_KINDS.map((each) => <option key={each} value={each}>{words[`serverKind.${each}`]}</option>)}
-          </select></div>
-        <div className="field"><label htmlFor="serverFormAddress">{words.address}</label>
-          <input type="url" id="serverFormAddress" autoComplete="off" spellCheck={false} value={draft.address}
-            onChange={(event) => setDraft({ ...draft, address: event.target.value })} /></div>
-        <div className="field"><label htmlFor="serverFormReferrer">{words.referrer}</label>
-          <input type="url" id="serverFormReferrer" autoComplete="off" spellCheck={false} value={draft.referrer}
-            onChange={(event) => setDraft({ ...draft, referrer: event.target.value })} /></div>
+        <div className="field">
+          <label htmlFor="serverFormKind">{words.kind}</label>
+          <select
+            id="serverFormKind"
+            value={draft.kind}
+            onChange={(event) => setDraft({ ...draft, kind: event.target.value })}
+          >
+            {SERVER_KINDS.map((each) => (
+              <option key={each} value={each}>
+                {words[`serverKind.${each}`]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="serverFormAddress">{words.address}</label>
+          <input
+            type="url"
+            id="serverFormAddress"
+            autoComplete="off"
+            spellCheck={false}
+            value={draft.address}
+            onChange={(event) => setDraft({ ...draft, address: event.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="serverFormReferrer">{words.referrer}</label>
+          <input
+            type="url"
+            id="serverFormReferrer"
+            autoComplete="off"
+            spellCheck={false}
+            value={draft.referrer}
+            onChange={(event) => setDraft({ ...draft, referrer: event.target.value })}
+          />
+        </div>
       </div>
       <h2 className="title">{words.headers}</h2>
       <div className="card" id="serverHeaders">
         {draft.headers.map((each, index) => (
           <div className="row header" key={each.name} data-header={each.name} data-set={each.isSet ? "" : undefined}>
-            <span className="words">{each.name}<small>{each.isSet ? words.headerSaved : words.headerUnset}</small></span>
-            <input type="password" autoComplete="off" placeholder={words.headerValue} aria-label={`${each.name} ${words.headerValue}`}
-              value={each.value} onChange={(event) => setDraft({ ...draft, headers: draft.headers.map((one, at) =>
-                (at === index ? { ...one, value: event.target.value } : one)) })} />
-            <button type="button" className="link" aria-label={`${words.remove} ${each.name}`}
-              onClick={() => setDraft({ ...draft, headers: draft.headers.filter((_, at) => at !== index) })}>{words.remove}</button>
+            <span className="words">
+              {each.name}
+              <small>{each.isSet ? words.headerSaved : words.headerUnset}</small>
+            </span>
+            <input
+              type="password"
+              autoComplete="off"
+              placeholder={words.headerValue}
+              aria-label={`${each.name} ${words.headerValue}`}
+              value={each.value}
+              onChange={(event) =>
+                setDraft({
+                  ...draft,
+                  headers: draft.headers.map((one, at) => (at === index ? { ...one, value: event.target.value } : one)),
+                })
+              }
+            />
+            <button
+              type="button"
+              className="link"
+              aria-label={`${words.remove} ${each.name}`}
+              onClick={() => setDraft({ ...draft, headers: draft.headers.filter((_, at) => at !== index) })}
+            >
+              {words.remove}
+            </button>
           </div>
         ))}
         <div className="row header-add">
-          <input id="serverHeaderName" value={header.name} placeholder={words.headerName} aria-label={words.headerName}
-            autoCapitalize="off" spellCheck={false} onChange={(event) => setHeader({ ...header, name: event.target.value })} />
-          <input type="password" id="serverHeaderValue" value={header.value} autoComplete="off" placeholder={words.headerValue}
-            aria-label={words.headerValue} onChange={(event) => setHeader({ ...header, value: event.target.value })} />
-          <button type="button" className="link" id="serverHeaderAdd"
-            disabled={!header.name.trim() || draft.headers.some((one) => one.name.toLowerCase() === header.name.trim().toLowerCase())}
+          <input
+            id="serverHeaderName"
+            value={header.name}
+            placeholder={words.headerName}
+            aria-label={words.headerName}
+            autoCapitalize="off"
+            spellCheck={false}
+            onChange={(event) => setHeader({ ...header, name: event.target.value })}
+          />
+          <input
+            type="password"
+            id="serverHeaderValue"
+            value={header.value}
+            autoComplete="off"
+            placeholder={words.headerValue}
+            aria-label={words.headerValue}
+            onChange={(event) => setHeader({ ...header, value: event.target.value })}
+          />
+          <button
+            type="button"
+            className="link"
+            id="serverHeaderAdd"
+            disabled={
+              !header.name.trim() ||
+              draft.headers.some((one) => one.name.toLowerCase() === header.name.trim().toLowerCase())
+            }
             onClick={() => {
-              setDraft({ ...draft, headers: [...draft.headers, { name: header.name.trim(), value: header.value, isSet: false }] });
+              setDraft({
+                ...draft,
+                headers: [...draft.headers, { name: header.name.trim(), value: header.value, isSet: false }],
+              });
               setHeader({ name: "", value: "" });
-            }}>{words.addHeader}</button>
+            }}
+          >
+            {words.addHeader}
+          </button>
         </div>
         <div className="foot-note">{words.valuesStayPhone}</div>
       </div>
       <div className="card" id="serverLogin">
-        <div className="row"><span className="words">{words.apiCookiesFirst}<small>{words.apiCookiesWhy}</small></span>
-          <Switch isOn={login.isOn} label={words.apiCookiesFirst} onChange={(isOn) => setLogin({ ...login, isOn })} /></div>
+        <div className="row">
+          <span className="words">
+            {words.apiCookiesFirst}
+            <small>{words.apiCookiesWhy}</small>
+          </span>
+          <Switch isOn={login.isOn} label={words.apiCookiesFirst} onChange={(isOn) => setLogin({ ...login, isOn })} />
+        </div>
         {login.isOn ? (
           <>
-            <div className="field"><label htmlFor="serverCookiePage">{words.apiCookiePage}</label>
-              <input type="url" id="serverCookiePage" autoComplete="off" spellCheck={false} placeholder={words.apiSiteItself}
-                value={login.page} onChange={(event) => setLogin({ ...login, page: event.target.value })} /></div>
+            <div className="field">
+              <label htmlFor="serverCookiePage">{words.apiCookiePage}</label>
+              <input
+                type="url"
+                id="serverCookiePage"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={words.apiSiteItself}
+                value={login.page}
+                onChange={(event) => setLogin({ ...login, page: event.target.value })}
+              />
+            </div>
             {ages.length ? (
-              <div className="field"><label htmlFor="serverCookieAge">{words.apiCookieAge}</label>
-                <select id="serverCookieAge" value={String(login.seconds)}
-                  onChange={(event) => setLogin({ ...login, seconds: Number(event.target.value) })}>
-                  {ages.map((age) => <option key={age.value} value={age.value}>{age.title}</option>)}
-                </select></div>
+              <div className="field">
+                <label htmlFor="serverCookieAge">{words.apiCookieAge}</label>
+                <select
+                  id="serverCookieAge"
+                  value={String(login.seconds)}
+                  onChange={(event) => setLogin({ ...login, seconds: Number(event.target.value) })}
+                >
+                  {ages.map((age) => (
+                    <option key={age.value} value={age.value}>
+                      {age.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
             ) : null}
             <div className="foot-note">{words.apiCookiesSent}</div>
           </>
         ) : null}
       </div>
-      <button type="button" className="action" id="serverFormSave" disabled={!changed || saving || !draft.address.trim()}
-        onClick={() => void save()}><Sym name="checkmark" />{saving ? words.testing : words.save}</button>
+      <button
+        type="button"
+        className="action"
+        id="serverFormSave"
+        disabled={!changed || saving || !draft.address.trim()}
+        onClick={() => void save()}
+      >
+        <Sym name="checkmark" />
+        {saving ? words.testing : words.save}
+      </button>
     </>
   );
 }
@@ -379,7 +670,10 @@ function GeneralPart({ server }: { server: Server }) {
   return (
     <div id="serverGeneral">
       <LookCard server={server} />
-      {server.kindID ? <ServerFormCard key={JSON.stringify(draftOf(server))} server={server} /> : (
+      {/* 214 TestFlight APCz: an API's connection is its layers', as its addresses are */}
+      {server.kindID === "api" ? null : server.kindID ? (
+        <ServerFormCard key={JSON.stringify(draftOf(server))} server={server} />
+      ) : (
         <>
           <h2 className="title">{words.address}</h2>
           <div className="list">
@@ -388,12 +682,16 @@ function GeneralPart({ server }: { server: Server }) {
           </div>
         </>
       )}
-      {server.facts?.length ? <>
-        <h2 className="title">{words.whatItSupports}</h2>
-        <div className="list" id="serverFacts">
-          {server.facts.map((fact) => <Fact key={fact.name} name={fact.name} value={fact.value} />)}
-        </div>
-      </> : null}
+      {server.facts?.length ? (
+        <>
+          <h2 className="title">{words.whatItSupports}</h2>
+          <div className="list" id="serverFacts">
+            {server.facts.map((fact) => (
+              <Fact key={fact.name} name={fact.name} value={fact.value} />
+            ))}
+          </div>
+        </>
+      ) : null}
       <ServerActions server={server} />
     </div>
   );
@@ -404,7 +702,8 @@ function SharingPart({ server }: { server: Server }) {
   return (
     <div id="serverSharing">
       <button type="button" className="action" id="exportServer" onClick={() => void exportServer(server.id)}>
-        <Sym name="square.and.arrow.up" />{words.export}
+        <Sym name="square.and.arrow.up" />
+        {words.export}
       </button>
     </div>
   );
