@@ -19,6 +19,8 @@ MENTION = "@skifahrer"
 BEFORE_READY = "Before ready:"
 REQUEST_FIELDS = "number,title,body,mergeable,isDraft,state,labels"
 WHERE = ("cloud", "mac")
+# 3891 `local`, the other repos' word for a Mac, counts as `mac`
+SAME_PLACE = {"local": "mac"}
 
 
 def branch_fault(branch, default="master"):
@@ -89,12 +91,12 @@ def label_names(labels):
 
 def label_faults(labels, here=None):
     """A PR carries one of WHERE: where it was booked, which may not be where ready runs."""
-    found = label_names(labels) & set(WHERE)
+    found = {SAME_PLACE.get(name, name) for name in label_names(labels)} & set(WHERE)
     if len(found) == 1:
         return []
     if found:
         return ["the PR is labelled both `cloud` and `mac`: keep the one for where it was booked"]
-    return [f"the PR has no `cloud` or `mac` label: one booked here is `{here or booked_here()}`"]
+    return [f"the PR has no `cloud` or `mac` (or `local`) label: one booked here is `{here or booked_here()}`"]
 
 
 def default_branch():
