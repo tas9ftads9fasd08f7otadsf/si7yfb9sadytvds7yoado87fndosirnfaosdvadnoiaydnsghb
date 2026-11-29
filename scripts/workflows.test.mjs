@@ -302,7 +302,7 @@ describe("the core's pipeline", () => {
     expect(core).toContain("repository: skifahrer/rikimaps");
     expect(core).toContain("ref: ${{ steps.pin.outputs.ref }}");
     expect(core).toContain("token: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
-    expect(core).toContain("rikiCore.ref");
+    expect(core).toContain("rikiCore?.ref");
     expect(core).not.toMatch(/token:\s*["']?[^$\s"']/);
   });
 
@@ -310,9 +310,27 @@ describe("the core's pipeline", () => {
   it("may be run by hand on another rikimaps branch or commit, built as that commit", () => {
     expect(core).toMatch(/workflow_dispatch:\s*\n(\s*#.*\n)*\s*inputs:\s*\n\s*ref:/);
     expect(core).toContain("ASKED: ${{ inputs.ref }}");
-    expect(core).toContain('echo "ref=${ASKED:-$(node -p');
+    expect(core).toContain('echo "ref=${ASKED:-${maps:-$(node -p');
     expect(core).toContain('echo "RIKI_CORE_REF=$(git -C rikimaps rev-parse HEAD)" >> "$GITHUB_ENV"');
     expect(core.indexOf("RIKI_CORE_REF=")).toBeLessThan(core.indexOf("npm run build:core"));
+  });
+
+  // 213 the phase 4 switch to maps-core is only a pin change
+  it("builds from maps-core with its secret when mapsCore is pinned, and from rikimaps as before otherwise", () => {
+    expect(core).toContain("require('./package.json').mapsCore?.ref");
+    expect(core).toContain("echo maps-core || echo rikimaps");
+    expect(core).toContain("MAPS_CORE_READ_TOKEN:\n        description:");
+    expect(core).toContain(
+      "MAPS_CORE_TOKEN: ${{ steps.pin.outputs.source == 'maps-core' && secrets.MAPS_CORE_READ_TOKEN || '' }}",
+    );
+    expect(core).toContain('echo "MAPS_CORE_REF=$ASKED" >> "$GITHUB_ENV"');
+    expect(core).not.toMatch(/echo[^\n]*MAPS_CORE_TOKEN/);
+    // rikimaps' own checkout, tests, words and assets stay with it; the module's test runs for either
+    const pinned = core.match(/if: steps\.pin\.outputs\.ref != ''[^\n]*/g);
+    expect(pinned.filter((line) => line.endsWith("&& steps.pin.outputs.source == 'rikimaps'"))).toHaveLength(6);
+    expect(core).toMatch(/Test the module on recorded records\n\s*if: steps\.pin\.outputs\.ref != ''\n/);
+    for (const caller of [release, read("deploy-latest.yml")])
+      expect(caller).toContain("MAPS_CORE_READ_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
   });
 
   it("caches the toolchain and the SDK, and builds with the script", () => {
