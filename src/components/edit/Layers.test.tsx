@@ -5,25 +5,74 @@ import { resetViewer, useViewer } from "@/store/viewer";
 import { Layers } from "./Layers";
 
 // 3083 TestFlight AJNX: the list's own switch.
-const portable: Portable = { id: "a", name: "Tatras", stack: [
-  { id: "B", name: "Base", isEnabled: true }, { id: "T", name: "Trails", isEnabled: true },
-  { id: "H", name: "Huts", isEnabled: true }] };
-const device: Device = { name: "iPad", maps: [{ id: "a", name: "Tatras", layers: [
-  { id: "B", name: "Base", kind: "Tiles" }, { id: "T", name: "Trails", kind: "Vector" },
-  { id: "H", name: "Huts", kind: "Vector" }] }] };
+const portable: Portable = {
+  id: "a",
+  name: "Tatras",
+  stack: [
+    { id: "B", name: "Base", isEnabled: true },
+    { id: "T", name: "Trails", isEnabled: true },
+    { id: "H", name: "Huts", isEnabled: true },
+  ],
+};
+const device: Device = {
+  name: "iPad",
+  maps: [
+    {
+      id: "a",
+      name: "Tatras",
+      layers: [
+        { id: "B", name: "Base", kind: "Tiles" },
+        { id: "T", name: "Trails", kind: "Vector" },
+        { id: "H", name: "Huts", kind: "Vector" },
+      ],
+    },
+  ],
+};
 
 const show = (hidden: string[]) =>
   useViewer.setState({ mapID: "a", device, portable, editToken: "t", hidden: new Set(hidden) });
 
-const grouped: MapSwitches = { picker: true, carPlay: true, legend: true, world: true, legendEverywhere: true,
-  worldEverywhere: true, hasNothingToDraw: false, ownsSettings: true, groupsByOrigin: true, groupingOffered: true,
-  groupingReorders: false, stylesDisagree: false, differsFromDefault: false, layersWithoutStyle: 0, removedStyles: 0 };
+const grouped: MapSwitches = {
+  picker: true,
+  carPlay: true,
+  legend: true,
+  world: true,
+  legendEverywhere: true,
+  worldEverywhere: true,
+  hasNothingToDraw: false,
+  ownsSettings: true,
+  groupsByOrigin: true,
+  groupingOffered: true,
+  groupingReorders: false,
+  stylesDisagree: false,
+  differsFromDefault: false,
+  layersWithoutStyle: 0,
+  removedStyles: 0,
+};
 const trailsServer = { key: "host:trails", title: "Trails server", symbol: "map" };
 
-const showGrouped = () => useViewer.setState({ mapID: "a", portable, editToken: "t", hidden: new Set(["H"]),
-  switches: grouped, device: { name: "iPad", maps: [{ id: "a", name: "Tatras", layers: [
-    { id: "B", name: "Base", kind: "Tiles" }, { id: "T", name: "Trails", kind: "Vector", origin: trailsServer },
-    { id: "H", name: "Huts", kind: "Vector", origin: trailsServer }] }] } });
+const showGrouped = () =>
+  useViewer.setState({
+    mapID: "a",
+    portable,
+    editToken: "t",
+    hidden: new Set(["H"]),
+    switches: grouped,
+    device: {
+      name: "iPad",
+      maps: [
+        {
+          id: "a",
+          name: "Tatras",
+          layers: [
+            { id: "B", name: "Base", kind: "Tiles" },
+            { id: "T", name: "Trails", kind: "Vector", origin: trailsServer },
+            { id: "H", name: "Huts", kind: "Vector", origin: trailsServer },
+          ],
+        },
+      ],
+    },
+  });
 
 describe("Layers", () => {
   beforeEach(resetViewer);
@@ -41,11 +90,29 @@ describe("Layers", () => {
 
   // 141 W5 words a layer's size beside its kind where the phone sent one, and the kind alone where it did not
   it("shows the size the phone holds beside a layer's kind", () => {
-    useViewer.setState({ mapID: "a", portable, editToken: "t", hidden: new Set<string>(), device: { name: "iPad", maps: [
-      { id: "a", name: "Tatras", layers: [{ id: "B", name: "Base", kind: "Tiles" },
-        { id: "T", name: "Trails", kind: "Vector", bytes: 263_000_000 }, { id: "H", name: "Huts", kind: "Vector" }] }] } });
+    useViewer.setState({
+      mapID: "a",
+      portable,
+      editToken: "t",
+      hidden: new Set<string>(),
+      device: {
+        name: "iPad",
+        maps: [
+          {
+            id: "a",
+            name: "Tatras",
+            layers: [
+              { id: "B", name: "Base", kind: "Tiles" },
+              { id: "T", name: "Trails", kind: "Vector", bytes: 263_000_000 },
+              { id: "H", name: "Huts", kind: "Vector" },
+            ],
+          },
+        ],
+      },
+    });
     render(<Layers portable={portable} />);
-    const row = (name: string) => screen.getByLabelText("Rename", { selector: `[value="${name}"]` }).closest(".words") as HTMLElement;
+    const row = (name: string) =>
+      screen.getByLabelText("Rename", { selector: `[value="${name}"]` }).closest(".words") as HTMLElement;
     expect(row("Trails").querySelector("small")?.textContent).toBe("Vector \u00B7 263 MB");
     expect(row("Huts").querySelector("small")?.textContent).toBe("Vector");
   });
@@ -91,8 +158,9 @@ describe("Layers", () => {
     expect(screen.getByText("1 of 2 on")).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Rename" })).toBeNull();
     fireEvent.click(trails);
-    expect(screen.getAllByRole("textbox", { name: "Rename" }).map((field) => (field as HTMLInputElement).value))
-      .toEqual(["Trails", "Huts"]);
+    expect(
+      screen.getAllByRole("textbox", { name: "Rename" }).map((field) => (field as HTMLInputElement).value),
+    ).toEqual(["Trails", "Huts"]);
     expect((screen.getByRole("switch", { name: "Huts" }) as HTMLInputElement).checked).toBe(false);
   });
 
@@ -128,6 +196,31 @@ describe("Layers", () => {
     expect(screen.getByRole("button", { name: "Delete layer" })).toBeTruthy();
   });
 
+  // 217 TestFlight AM9d: the bottom layer fades too, and only a tile layer sets its contrast
+  it("offers the bottom layer opacity, and a tile layer contrast it sends", () => {
+    const asked = vi.fn((input: RequestInfo | URL) => new Promise<Response>(() => void input));
+    vi.stubGlobal("fetch", asked);
+    const tiles: Portable = {
+      ...portable,
+      stack: [
+        { id: "B", name: "Base", isEnabled: true, source: { url: { format: "raster" } }, rasterContrast: 0.2 },
+        { id: "T", name: "Trails", isEnabled: true, source: { url: { format: "vector" } } },
+        { id: "H", name: "Huts", isEnabled: true },
+      ],
+    };
+    useViewer.setState({ mapID: "a", device, portable: tiles, editToken: "t", hidden: new Set() });
+    render(<Layers portable={tiles} />);
+    fireEvent.click(screen.getByRole("button", { name: "Options Base" }));
+    expect(screen.getByRole("slider", { name: "Opacity" })).toBeTruthy();
+    const contrast = screen.getByRole("slider", { name: "Contrast" }) as HTMLInputElement;
+    expect(contrast.value).toBe("0.2");
+    fireEvent.change(contrast, { target: { value: "0.35" } });
+    expect(decodeURIComponent(String(asked.mock.calls[0]?.[0]))).toContain("contrast=0.35");
+    fireEvent.click(screen.getByRole("button", { name: "Options Base" }));
+    fireEvent.click(screen.getByRole("button", { name: "Options Trails" }));
+    expect(screen.queryByRole("slider", { name: "Contrast" })).toBeNull();
+  });
+
   // 94 a row dragged by its handle onto another takes that row's place
   it("moves a layer dropped on another row", () => {
     const asked = vi.fn((input: RequestInfo | URL) => new Promise<Response>(() => void input));
@@ -135,8 +228,14 @@ describe("Layers", () => {
     show([]);
     render(<Layers portable={portable} />);
     const data = new Map<string, string>();
-    const dataTransfer = { setData: (kind: string, value: string) => data.set(kind, value),
-      getData: (kind: string) => data.get(kind) ?? "", get types() { return [...data.keys()]; }, effectAllowed: "" };
+    const dataTransfer = {
+      setData: (kind: string, value: string) => data.set(kind, value),
+      getData: (kind: string) => data.get(kind) ?? "",
+      get types() {
+        return [...data.keys()];
+      },
+      effectAllowed: "",
+    };
     fireEvent.dragStart(document.querySelector('[data-layer="H"] .handle')!, { dataTransfer });
     fireEvent.drop(document.querySelector('[data-layer="B"]')!, { dataTransfer });
     expect(decodeURIComponent(String(asked.mock.calls[0]?.[0]))).toContain("order=H,B,T");

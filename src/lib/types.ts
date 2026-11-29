@@ -83,6 +83,10 @@ export interface StackLayer {
   symbol?: string;
   tintHex?: string | null;
   opacity?: number;
+  /** 217 A tile layer's contrast, -1…1; none is as its tiles come. */
+  rasterContrast?: number | null;
+  /** 217 Where it reads from, as the phone writes it: a tile layer's format among the rest. */
+  source?: { url?: { format?: string } };
   isEnabled?: boolean;
 }
 
@@ -190,9 +194,27 @@ export interface PublishCategory {
 }
 
 /** 136 Why the phone refuses, or what the sheet still lacks, in the order its Send says them. */
-export type PublishRefusal = "noSuchMap" | "notYours" | "locked" | "builtIn" | "off" | "unsigned" | "notSignedIn"
-  | "name" | "category" | "summary" | "coverage" | "changes" | "keysNote" | "manual" | "replaces" | "language"
-  | "publicName" | "notConfirmed" | "busy" | "expired";
+export type PublishRefusal =
+  | "noSuchMap"
+  | "notYours"
+  | "locked"
+  | "builtIn"
+  | "off"
+  | "unsigned"
+  | "notSignedIn"
+  | "name"
+  | "category"
+  | "summary"
+  | "coverage"
+  | "changes"
+  | "keysNote"
+  | "manual"
+  | "replaces"
+  | "language"
+  | "publicName"
+  | "notConfirmed"
+  | "busy"
+  | "expired";
 
 /** 136 `PeerWebPublish.Offer`: the sheet as the phone would open it, in the phone's language. */
 export interface PublishOffer {
@@ -323,16 +345,36 @@ export interface OptionChoice {
 }
 
 export interface OptionSection {
-  kind: "kinds" | "switch" | "choice" | "colour" | "railVariants" | "text" | "connection" | "slider" | "values"
-    | "details" | "headers" | "probe" | "symbols" | "signKey";
+  kind:
+    | "kinds"
+    | "switch"
+    | "choice"
+    | "colour"
+    | "railVariants"
+    | "text"
+    | "connection"
+    | "slider"
+    | "values"
+    | "details"
+    | "headers"
+    | "probe"
+    | "symbols"
+    | "signKey";
   title?: string;
   /** 168: the part of a point layer's look it belongs to. */
   aspect?: "colour" | "mark" | "text" | "stacking" | "linesAndAreas";
   footnote?: string;
   layerScoped?: boolean;
   family?: string;
-  items?: { id: string; title: string; light: string; dark: string; isOn: boolean; detail?: string;
-    isLocked?: boolean }[];
+  items?: {
+    id: string;
+    title: string;
+    light: string;
+    dark: string;
+    isOn: boolean;
+    detail?: string;
+    isLocked?: boolean;
+  }[];
   key?: string;
   label?: string;
   isOn?: boolean;
@@ -733,7 +775,13 @@ export interface ServerLayerPage {
   address?: string | null;
   look: { part: string; title: string; detail?: string | null }[];
   versionNote?: string | null;
-  maps: { id: string; name: string; state: "upToDate" | "notAnswered" | "keptOwn" | string; stateTitle: string; line: string }[];
+  maps: {
+    id: string;
+    name: string;
+    state: "upToDate" | "notAnswered" | "keptOwn" | string;
+    stateTitle: string;
+    line: string;
+  }[];
   zooms?: string | null;
   covers?: string | null;
   footnote: string;

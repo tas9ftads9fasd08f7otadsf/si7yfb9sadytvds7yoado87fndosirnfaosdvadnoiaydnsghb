@@ -11,6 +11,7 @@ export type Edit =
   | { kind: "layersShown"; shown: boolean }
   | { kind: "layerName"; layer: string; name: string }
   | { kind: "layerOpacity"; layer: string; opacity: string }
+  | { kind: "layerContrast"; layer: string; contrast: string }
   | { kind: "order"; layers: string[] }
   | { kind: "styleName"; style: string; name: string }
   | { kind: "addStyle"; name: string }
@@ -103,6 +104,8 @@ export function queryOf(edit: Edit): Record<string, string> {
       return { layer: edit.layer, name: edit.name };
     case "layerOpacity":
       return { layer: edit.layer, opacity: edit.opacity };
+    case "layerContrast":
+      return { layer: edit.layer, contrast: edit.contrast };
     case "order":
       return { order: edit.layers.join(",") };
     case "styleName":
