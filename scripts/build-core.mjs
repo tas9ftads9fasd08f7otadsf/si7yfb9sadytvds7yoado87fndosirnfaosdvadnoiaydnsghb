@@ -1,13 +1,15 @@
-// Builds riki-core.wasm, the module the site loads, from the rikimaps commit package.json pins (rikiCore.ref):
-// the documented swift build, wasm-opt -Oz, a load as the site does it, and dist/riki-core/ with the module, its
-// .sha256 and its size. The contract is tools/linux-core/wasm/README.md in rikimaps.
+// Builds riki-core.wasm, the module the site loads, from the commit package.json pins: rikiCore.ref in rikimaps
+// or mapsCore.ref in maps-core, one of the two. The documented swift build, wasm-opt -Oz, a load as the site does
+// it, and dist/riki-core/ with the module, its .sha256 and its size. The contract is the wasm package's README.
 //
 //     RIKIMAPS_DIR=/path/to/rikimaps npm run build:core     # a checkout at rikiCore.ref; nothing is written in it
 //     RIKI_CORE_REF=<sha> npm run build:core               # try a commit before it is pinned
+//     MAPS_CORE_DIR, MAPS_CORE_REF                          # the same for mapsCore
+//     MAPS_CORE_TOKEN=<token> npm run build:core           # else maps-core, private, is cloned with it
 //     SWIFT=/path/to/swift                                  # else swift on PATH, else the cache this script fills
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -57,13 +59,89 @@ export const CONTRACT = {
   exports: ["memory", "riki_alloc", "riki_free", "riki_version"],
 };
 
+/** 213 The repositories a pin may name, the wasm package in each, and the fixed name each checkout builds as. */
+export const SOURCES = {
+  rikimaps: {
+    pin: "rikiCore",
+    package: CONTRACT.package,
+    prefix: "/rikimaps",
+    dirEnv: "RIKIMAPS_DIR",
+    refEnv: "RIKI_CORE_REF",
+  },
+  "maps-core": {
+    pin: "mapsCore",
+    package: "Wasm",
+    prefix: "/maps-core",
+    dirEnv: "MAPS_CORE_DIR",
+    refEnv: "MAPS_CORE_REF",
+    repository: "blindspot-maps/maps-core",
+    tokenEnv: "MAPS_CORE_TOKEN",
+  },
+};
+
+/** 213 The source package.json pins, and its pin as the asked ref leaves it; both pins or neither is an error. */
+export function sourceFor(own, env = {}) {
+  const pinned = Object.values(SOURCES).filter((source) => readPin(own[source.pin]).ref);
+  if (pinned.length !== 1) {
+    const names = Object.values(SOURCES).map((source) => source.pin);
+    throw new Error(
+      `package.json pins ${pinned.length ? "both " : "neither "}${names.join(pinned.length ? " and " : " nor ")}: ` +
+        "set the ref of exactly one",
+    );
+  }
+  const source = pinned[0];
+  return { source, pin: pinFor(own[source.pin], env[source.refEnv]) };
+}
+
+/** 213 The git calls that fetch one maps-core commit, the token in git's config by environment, never an argument. */
+export function cloneSteps(source, ref, dir, token) {
+  const url = `https://github.com/${source.repository}.git`;
+  const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+  const env = {
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
+  };
+  return [
+    { args: ["init", "--quiet", dir], env: {} },
+    { args: ["-C", dir, "fetch", "--quiet", "--depth", "1", url, ref], env },
+    { args: ["-C", dir, "checkout", "--quiet", "--detach", "FETCH_HEAD"], env: {} },
+  ];
+}
+
+/** 213 The checkout to build: the source's dir from the environment, else maps-core cloned with its token. */
+export function checkoutFor(source, pin, env, run = gitRun) {
+  if (env[source.dirEnv]) return env[source.dirEnv];
+  if (!source.tokenEnv) {
+    throw new Error(
+      `${source.dirEnv} is not set: point it at a checkout at ${source.pin}.ref (read only; nothing is written in it)`,
+    );
+  }
+  const token = env[source.tokenEnv];
+  if (!token)
+    throw new Error(`neither ${source.dirEnv} nor ${source.tokenEnv} is set: ${source.repository} is private`);
+  const dir = path.join(os.tmpdir(), source.pin);
+  rmSync(dir, { recursive: true, force: true });
+  for (const step of cloneSteps(source, pin.ref, dir, token)) run(step);
+  return dir;
+}
+
+/** 213 What the log says of a git call: its arguments, which never hold the token. */
+export const stepLine = ({ args }) => `git ${args.join(" ")}`;
+
+function gitRun({ args, env }) {
+  console.log(stepLine({ args }));
+  execFileSync("git", args, { stdio: "inherit", env: { ...process.env, ...env } });
+}
+
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 // swiftc hashes each object's IR, which names the object's path, into the module: the scratch is never moved.
 export const SCRATCH = "/tmp/riki-core-build";
 
 /** The arguments of the documented swift build, plus what makes its bytes the same at any checkout path. */
-export function swiftBuildArgs(dir, scratch = SCRATCH) {
+export function swiftBuildArgs(dir, scratch = SCRATCH, prefix = SOURCES.rikimaps.prefix) {
   return [
     "build",
     "--swift-sdk",
@@ -79,7 +157,7 @@ export function swiftBuildArgs(dir, scratch = SCRATCH) {
     "-Xswiftc",
     "-file-prefix-map",
     "-Xswiftc",
-    `${dir}=/rikimaps`,
+    `${dir}=${prefix}`,
     // 178 each object kept its IR's hash, which came out two ways, in the module's data
     "-Xswiftc",
     "-Xfrontend",
@@ -121,18 +199,21 @@ export function pinFor(pinned, asked) {
   return { ref: asked, sha256: null };
 }
 
-/** Whether the rikimaps checkout is at the pinned commit; an export without git cannot say. */
+/** Whether the source's checkout is at the pinned commit; an export without git cannot say. */
 export function checkoutProblem(
   dir,
   ref,
   git = (args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim(),
+  source = SOURCES.rikimaps,
 ) {
-  if (!existsSync(path.join(dir, CONTRACT.package, "Package.swift"))) {
-    return `${dir} has no ${CONTRACT.package}/Package.swift: it is not a rikimaps checkout with the core`;
+  if (!existsSync(path.join(dir, source.package, "Package.swift"))) {
+    return `${dir} has no ${source.package}/Package.swift: it is not a checkout of ${source.pin}'s wasm package`;
   }
   if (!existsSync(path.join(dir, ".git"))) return null;
   const head = git(["rev-parse", "HEAD"]);
-  return head.startsWith(ref) || ref.startsWith(head) ? null : `${dir} is at ${head}, but rikiCore.ref pins ${ref}`;
+  return head.startsWith(ref) || ref.startsWith(head)
+    ? null
+    : `${dir} is at ${head}, but ${source.pin}.ref pins ${ref}`;
 }
 
 /** A downloaded file's checksum against the contract's; the failure names both. */
@@ -142,10 +223,10 @@ export function verifySum(bytes, wanted, what) {
 }
 
 /** The module's own checksum against the pin: a build that is not the pinned one is not shipped. */
-export function verifyPinned(got, pinned) {
+export function verifyPinned(got, pinned, name = SOURCES.rikimaps.pin) {
   if (pinned && got !== pinned) {
     throw new Error(
-      `riki-core.wasm built to ${got}, but rikiCore.sha256 in package.json is ${pinned}: bump the pin if the commit changed`,
+      `riki-core.wasm built to ${got}, but ${name}.sha256 in package.json is ${pinned}: bump the pin if the commit changed`,
     );
   }
 }
@@ -266,16 +347,16 @@ async function keepObjects(release, into) {
   }
 }
 
-export async function build({ dir, pin, out, env = process.env }) {
-  const problem = checkoutProblem(dir, pin.ref);
+export async function build({ dir, pin, out, source = SOURCES.rikimaps, env = process.env }) {
+  const problem = checkoutProblem(dir, pin.ref, undefined, source);
   if (problem) throw new Error(problem);
   const scratch = SCRATCH;
   await rm(scratch, { recursive: true, force: true });
   const swift = await toolchain(download);
   await installSdk(swift, scratch);
-  const cwd = path.join(dir, CONTRACT.package);
+  const cwd = path.join(dir, source.package);
   // Nothing is written in the checkout: SwiftPM's scratch is ours.
-  execFileSync(swift, swiftBuildArgs(dir, scratch), {
+  execFileSync(swift, swiftBuildArgs(dir, scratch, source.prefix), {
     cwd,
     stdio: "inherit",
     env: { ...env, PATH: `${path.dirname(swift)}:${env.PATH}` },
@@ -293,7 +374,7 @@ export async function build({ dir, pin, out, env = process.env }) {
   const sum = sha256Of(bytes);
   console.log(`${os.cpus().length} cores; before wasm-opt sha256 ${sha256Of(await readFile(built))}, after ${sum}`);
   const version = await smoke(bytes);
-  verifyPinned(sum, pin.sha256);
+  verifyPinned(sum, pin.sha256, source.pin);
   const size = { ...sizes(bytes), unoptimised: (await readFile(built)).length };
   verifySize(size);
   await writeFile(`${wasm}.sha256`, `${sum}  riki-core.wasm\n`);
@@ -307,23 +388,15 @@ export async function build({ dir, pin, out, env = process.env }) {
 
 async function main() {
   const own = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-  const pin = pinFor(own.rikiCore, process.env.RIKI_CORE_REF);
-  if (!pin.ref) {
-    console.warn("riki-core.wasm is not built: rikiCore.ref in package.json pins no rikimaps commit yet");
-    return;
-  }
-  const dir = process.env.RIKIMAPS_DIR;
-  if (!dir)
-    throw new Error(
-      "RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikiCore.ref (read only; nothing is written in it)",
-    );
+  const { source, pin } = sourceFor(own, process.env);
   if (!find("tar")) throw new Error("tar is not installed");
+  const dir = checkoutFor(source, pin, process.env);
   const out = process.env.RIKI_CORE_DIR || path.join(ROOT, "dist", "riki-core");
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
-  const { sum, size, version } = await build({ dir, pin, out });
+  const { sum, size, version } = await build({ dir, pin, out, source });
   console.log(
-    `riki-core.wasm ${version.version} (rikimaps ${pin.ref.slice(0, 10)}): ${size.raw} bytes, ${size.brotli} brotli, ` +
+    `riki-core.wasm ${version.version} (${source.pin} ${pin.ref.slice(0, 10)}): ${size.raw} bytes, ${size.brotli} brotli, ` +
       `${size.unoptimised} before wasm-opt; sha256 ${sum}`,
   );
   if (process.env.GITHUB_STEP_SUMMARY) {

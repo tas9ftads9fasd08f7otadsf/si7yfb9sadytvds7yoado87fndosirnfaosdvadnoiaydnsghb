@@ -22,6 +22,7 @@ jobs:
     uses: ./.github/workflows/core.yml
     secrets:
       RIKIMAPS_READ_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}
+      MAPS_CORE_READ_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
     permissions:
       contents: read
 
