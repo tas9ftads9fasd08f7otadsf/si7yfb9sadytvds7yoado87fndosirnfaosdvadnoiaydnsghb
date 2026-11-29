@@ -4,51 +4,145 @@ import type { DetailsLayout } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { DetailsLayoutPanel } from "./DetailsLayoutPanel";
 
-const words = { addContent: "Add content", addSection: "Add section", removeSection: "Remove section",
-  sectionTitle: "Title", fromTheApp: "From the app", name: "Name", value: "Value", label: "Label",
-  link: "Link", heading: "Title", plain: "Plain", box: "Box", warning: "Warning", used: "3 of 10", full: "Full",
-  header: "Header", icon: "Icon", layerIcon: "As the app shows it", headerTitleNote: "Left empty…",
-  actions: "Action buttons", addActions: "Add action buttons", removeActions: "Remove from Details",
-  addButton: "Add custom button", buttonsShow: "Buttons show", highlight: "Highlight the first one",
-  look: "Look", whenTapped: "When tapped", subject: "Subject", body: "Message",
-  hidesButton: "Hide when a key is empty", textIcon: "A note icon before the text", hidesText: "Hide when empty",
-  nameAndValue: "Name and value", rowIcons: "A small icon before each row", hidesRows: "Hide empty rows",
-  addRow: "Add a row", liveFor: "Live for", card: "What the card shows", place: "Place",
-  withActions: "With action buttons", belowRows: "Below the rows", taps: "A tap opens Details on",
-  tapsNote: "A tap on a shape that is off goes through" };
+const words = {
+  addContent: "Add content",
+  addSection: "Add section",
+  removeSection: "Remove section",
+  sectionTitle: "Title",
+  fromTheApp: "From the app",
+  name: "Name",
+  value: "Value",
+  label: "Label",
+  link: "Link",
+  heading: "Title",
+  plain: "Plain",
+  box: "Box",
+  warning: "Warning",
+  used: "3 of 10",
+  full: "Full",
+  header: "Header",
+  icon: "Icon",
+  layerIcon: "As the app shows it",
+  headerTitleNote: "Left empty…",
+  actions: "Action buttons",
+  addActions: "Add action buttons",
+  removeActions: "Remove from Details",
+  addButton: "Add custom button",
+  buttonsShow: "Buttons show",
+  highlight: "Highlight the first one",
+  look: "Look",
+  whenTapped: "When tapped",
+  subject: "Subject",
+  body: "Message",
+  hidesButton: "Hide when a key is empty",
+  textIcon: "A note icon before the text",
+  hidesText: "Hide when empty",
+  nameAndValue: "Name and value",
+  rowIcons: "A small icon before each row",
+  hidesRows: "Hide empty rows",
+  addRow: "Add a row",
+  liveFor: "Live for",
+  card: "What the card shows",
+  place: "Place",
+  withActions: "With action buttons",
+  belowRows: "Below the rows",
+  taps: "A tap opens Details on",
+  tapsNote: "A tap on a shape that is off goes through",
+};
 
-const button = { id: "b1", label: "Timetable", look: "tinted", action: "link", template: "https://t.test/{id}",
-  hides: false };
+const button = {
+  id: "b1",
+  label: "Timetable",
+  look: "tinted",
+  action: "link",
+  template: "https://t.test/{id}",
+  hides: false,
+};
 
-const groups = [{ title: "Transport", symbols: ["tram.fill", "bus.fill"] }, { title: "Nature", symbols: ["leaf.fill"] }];
+const groups = [
+  { title: "Transport", symbols: ["tram.fill", "bus.fill"] },
+  { title: "Nature", symbols: ["leaf.fill"] },
+];
 
 const layout = (actions: DetailsLayout["actions"] = null, symbolGroups = groups): DetailsLayout => ({
-  sections: [{ name: "Section 1", blocks: [
-    { handle: "c1", kind: "connectionCard", name: "Connection card", counts: true,
-      settings: { card: { delay: "{delay}" }, live: null } },
-    { handle: "r1", kind: "rows", name: "Info rows", counts: true,
-      settings: { look: "nameAboveValue", icons: true, hidesEmpty: true,
-        rows: [{ index: 0, title: "Speed", value: "{speed}", symbol: "gauge" }] } },
-    { handle: "t1", kind: "text", name: "Text", value: "{note}", style: "box", counts: true,
-      settings: { icon: false, hides: true } },
-    { handle: "i1", kind: "image", name: "Image", value: "{photo}", counts: true,
-      settings: { hides: true } }] }],
-  used: 4, limit: 10, parts: [], keys: ["speed"], offers: [], words,
+  sections: [
+    {
+      name: "Section 1",
+      blocks: [
+        {
+          handle: "c1",
+          kind: "connectionCard",
+          name: "Connection card",
+          counts: true,
+          settings: { card: { delay: "{delay}" }, live: null },
+        },
+        {
+          handle: "r1",
+          kind: "rows",
+          name: "Info rows",
+          counts: true,
+          settings: {
+            look: "nameAboveValue",
+            icons: true,
+            hidesEmpty: true,
+            rows: [{ index: 0, title: "Speed", value: "{speed}", symbol: "gauge" }],
+          },
+        },
+        {
+          handle: "t1",
+          kind: "text",
+          name: "Text",
+          value: "{note}",
+          style: "box",
+          counts: true,
+          settings: { icon: false, hides: true },
+        },
+        { handle: "i1", kind: "image", name: "Image", value: "{photo}", counts: true, settings: { hides: true } },
+      ],
+    },
+  ],
+  used: 4,
+  limit: 10,
+  parts: [],
+  keys: ["speed"],
+  offers: [],
+  words,
   header: { title: null, symbol: null, layerSymbol: "tram" },
   actions,
-  symbols: ["tram.fill", "star.fill"], symbolGroups,
-  choices: { labels: [{ id: "iconAndLabel", title: "Icon and label" }, { id: "iconOnly", title: "Icon only" }],
-    buttonKinds: [{ id: "link", title: "Open link", detail: "Link" }, { id: "email", title: "Email", detail: "Address" }],
-    buttonLooks: [{ id: "filled", title: "Filled" }, { id: "tinted", title: "Tinted" }],
-    rowLooks: [{ id: "nameAboveValue", title: "Name above value" }, { id: "sideBySide", title: "Side by side" }],
-    cardParts: [{ id: "delay", title: "Delay in minutes" }, { id: "station", title: "Station" }] },
+  symbols: ["tram.fill", "star.fill"],
+  symbolGroups,
+  choices: {
+    labels: [
+      { id: "iconAndLabel", title: "Icon and label" },
+      { id: "iconOnly", title: "Icon only" },
+    ],
+    buttonKinds: [
+      { id: "link", title: "Open link", detail: "Link" },
+      { id: "email", title: "Email", detail: "Address" },
+    ],
+    buttonLooks: [
+      { id: "filled", title: "Filled" },
+      { id: "tinted", title: "Tinted" },
+    ],
+    rowLooks: [
+      { id: "nameAboveValue", title: "Name above value" },
+      { id: "sideBySide", title: "Side by side" },
+    ],
+    cardParts: [
+      { id: "delay", title: "Delay in minutes" },
+      { id: "station", title: "Station" },
+    ],
+  },
 });
 
 const row = {
-  items: [{ id: "directions", name: "Directions", note: "Route here", isOn: true },
+  items: [
+    { id: "directions", name: "Directions", note: "Route here", isOn: true },
     { id: "b1", name: "Timetable", note: "Open link", isOn: true, button },
-    { id: "copy", name: "Copy", note: "Copy the coordinates", isOn: false }],
-  labels: "iconAndLabel", highlightsFirst: false,
+    { id: "copy", name: "Copy", note: "Copy the coordinates", isOn: false },
+  ],
+  labels: "iconAndLabel",
+  highlightsFirst: false,
 };
 
 const asked = () => {
@@ -74,7 +168,9 @@ describe("Details settings", () => {
     const query = asked();
     show();
     // 111 W16's icon tiles in place of a drop-down
-    fireEvent.click(within(screen.getByRole("group", { name: "Header Icon" })).getByRole("button", { name: "tram.fill" }));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Header Icon" })).getByRole("button", { name: "tram.fill" }),
+    );
     expect(query()).toMatchObject({ layer: "L", details: "header", symbol: "tram.fill", title: "" });
   });
 
@@ -114,8 +210,15 @@ describe("Details settings", () => {
     show(layout(row));
     pick("Action buttons");
     fireEvent.change(screen.getByRole("combobox", { name: "When tapped" }), { target: { value: "email" } });
-    expect(query()).toMatchObject({ details: "button", button: "b1", action: "email", label: "Timetable",
-      template: "https://t.test/{id}", look: "tinted", hides: "0" });
+    expect(query()).toMatchObject({
+      details: "button",
+      button: "b1",
+      action: "email",
+      label: "Timetable",
+      template: "https://t.test/{id}",
+      look: "tinted",
+      hides: "0",
+    });
   });
 
   // 55: a custom button among the action buttons moves below the rows by its id.
@@ -139,8 +242,14 @@ describe("Details settings", () => {
   // 114 TestFlight ANfx, 117: a shape switched off is sent by its kind
   it("switches taps on a layer's areas", () => {
     const query = asked();
-    show({ ...layout(), taps: [{ kind: "points", name: "Points", isOn: true },
-      { kind: "paths", name: "Paths", isOn: true }, { kind: "areas", name: "Areas", isOn: true }] });
+    show({
+      ...layout(),
+      taps: [
+        { kind: "points", name: "Points", isOn: true },
+        { kind: "paths", name: "Paths", isOn: true },
+        { kind: "areas", name: "Areas", isOn: true },
+      ],
+    });
     const group = screen.getByRole("group", { name: "A tap opens Details on" });
     expect(group.querySelectorAll("input[type=checkbox]")).toHaveLength(3);
     fireEvent.click(screen.getByRole("switch", { name: "Areas" }));
@@ -217,8 +326,14 @@ describe("Details settings", () => {
     pick("Info rows");
     fireEvent.click(screen.getByRole("button", { name: "Icon 1" }));
     fireEvent.click(screen.getByRole("button", { name: "bus.fill" }));
-    expect(query()).toMatchObject({ details: "editRow", was: "r1", row: "0", title: "Speed", value: "{speed}",
-      symbol: "bus.fill" });
+    expect(query()).toMatchObject({
+      details: "editRow",
+      was: "r1",
+      row: "0",
+      title: "Speed",
+      value: "{speed}",
+      symbol: "bus.fill",
+    });
     expect(screen.queryByRole("group", { name: "Transport" })).toBeNull();
   });
 
@@ -228,7 +343,12 @@ describe("Details settings", () => {
     pick("Info rows");
     fireEvent.click(screen.getByRole("button", { name: "Icon 1" }));
     const marks = screen.getAllByRole("button").filter((each) => each.hasAttribute("data-symbol"));
-    expect(marks.map((each) => each.getAttribute("data-symbol"))).toEqual(["gauge", "tram.fill", "bus.fill", "leaf.fill"]);
+    expect(marks.map((each) => each.getAttribute("data-symbol"))).toEqual([
+      "gauge",
+      "tram.fill",
+      "bus.fill",
+      "leaf.fill",
+    ]);
     expect(marks[0]?.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("group", { name: "Nature" })).toBeTruthy();
   });
