@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the map editor's own checks in tools/ready/custom/.
-
-python3 tools/ready/custom/test/test_checks.py
-"""
+"""Tests for the map editor's own checks in tools/ready/custom/."""
 
 import importlib
 import os
