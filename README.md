@@ -74,6 +74,10 @@ the module, its `.sha256` and its size). It runs rikimaps' documented swift buil
 without a core, and the deploy refuses such a zip unless it is run by hand for a test address (`without_core`). To
 take a newer core, set `rikiCore.ref` to the rikimaps commit and `rikiCore.sha256` to the module's (the build prints
 it, and refuses a module that is not the pinned one). `RIKI_CORE_REF=<sha>` tries a commit before it is pinned.
+Once the core lives in blindspot-maps/maps-core, `mapsCore: {ref, sha256}` replaces `rikiCore` (one of the two, never
+both): the build then takes maps-core's `Wasm/` from `MAPS_CORE_DIR`, or clones the private repository with
+`MAPS_CORE_TOKEN`, which it never prints, and `MAPS_CORE_REF` tries another commit. CI passes the secret
+`MAPS_CORE_READ_TOKEN`; the words, glyphs and sprite still come from rikimaps.
 The site's words come from the same pin: `npm run build:words` (same `RIKIMAPS_DIR`) reads rikimaps' key list
 (`web-words.json`) and the `<lang>.lproj` tables and writes `dist/words/<lang>.json` and `languages.json`, which `pack:web`
 puts under `out/words/` (English alone, from the page's own sentences, while nothing is pinned; the contract is §2 of

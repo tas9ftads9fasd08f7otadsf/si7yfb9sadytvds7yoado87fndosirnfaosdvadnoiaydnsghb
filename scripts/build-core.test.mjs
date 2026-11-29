@@ -8,12 +8,17 @@ import {
   CONTRACT,
   SCRATCH,
   SIZE_BUDGET,
+  SOURCES,
+  checkoutFor,
   checkoutProblem,
+  cloneSteps,
   pinFor,
   readPin,
   sha256Of,
   sizes,
   smoke,
+  sourceFor,
+  stepLine,
   swiftBuildArgs,
   verifyPinned,
   verifySize,
@@ -175,5 +180,91 @@ describe("the module loaded as the site loads it", () => {
     await expect(smoke(fakeCoreWasm({ riki_version: { version: "x", calls, ready: calls } }))).rejects.toThrow(
       "riki_version says",
     );
+  });
+});
+
+// 213 maps-core is a second source, so that phase 4's switch is only a pin change
+describe("the source the pin names", () => {
+  const riki = { ref: "abc1234", sha256: "a".repeat(64) };
+  const maps = { ref: "def5678", sha256: "b".repeat(64) };
+
+  it("is rikimaps for rikiCore and maps-core for mapsCore, each with its package, names and asked ref", () => {
+    const one = sourceFor({ rikiCore: riki });
+    expect(one.source).toBe(SOURCES.rikimaps);
+    expect(one.pin).toEqual(riki);
+    expect(one.source).toMatchObject({
+      package: "tools/linux-core/wasm",
+      dirEnv: "RIKIMAPS_DIR",
+      refEnv: "RIKI_CORE_REF",
+    });
+    const two = sourceFor({ rikiCore: { ref: null, sha256: null }, mapsCore: maps });
+    expect(two.source).toBe(SOURCES["maps-core"]);
+    expect(two.source).toMatchObject({ package: "Wasm", dirEnv: "MAPS_CORE_DIR", refEnv: "MAPS_CORE_REF" });
+    expect(sourceFor({ mapsCore: maps }, { MAPS_CORE_REF: "0123abc", RIKI_CORE_REF: "def5678" }).pin).toEqual({
+      ref: "0123abc",
+      sha256: null,
+    });
+    expect(sourceFor({ mapsCore: maps }, { RIKI_CORE_REF: "0123abc" }).pin).toEqual(maps);
+  });
+
+  it("fails when both pins are set or neither is", () => {
+    expect(() => sourceFor({ rikiCore: riki, mapsCore: maps })).toThrow("pins both rikiCore and mapsCore");
+    expect(() => sourceFor({})).toThrow("pins neither rikiCore nor mapsCore");
+    expect(() => sourceFor({ rikiCore: { ref: null }, mapsCore: { ref: "" } })).toThrow("neither");
+  });
+
+  it("maps each checkout to its own fixed name, so a module's bytes do not move with the path", () => {
+    const at = (dir) => swiftBuildArgs(dir, SCRATCH, SOURCES["maps-core"].prefix).join(" ");
+    expect(at("/home/runner/work/x/maps-core")).toContain(
+      "-file-prefix-map -Xswiftc /home/runner/work/x/maps-core=/maps-core",
+    );
+    expect(at("/elsewhere")).toContain("/elsewhere=/maps-core");
+    expect(swiftBuildArgs("/r").join(" ")).toContain("/r=/rikimaps");
+  });
+
+  it("takes the maps-core checkout only with Wasm/Package.swift, at its pin", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "maps-core-"));
+    const source = SOURCES["maps-core"];
+    expect(checkoutProblem(dir, "abc", undefined, source)).toMatch(/no Wasm\/Package.swift/);
+    mkdirSync(path.join(dir, "Wasm"));
+    writeFileSync(path.join(dir, "Wasm", "Package.swift"), "// package");
+    mkdirSync(path.join(dir, ".git"));
+    expect(checkoutProblem(dir, "abc", () => "abc999", source)).toBeNull();
+    expect(checkoutProblem(dir, "abc", () => "fff999", source)).toMatch("but mapsCore.ref pins abc");
+    expect(() => verifyPinned("a".repeat(64), "b".repeat(64), "mapsCore")).toThrow("mapsCore.sha256");
+  });
+});
+
+describe("the maps-core checkout", () => {
+  const source = SOURCES["maps-core"];
+  const pin = { ref: "def5678", sha256: null };
+  const token = "ghs_secretToken123";
+
+  it("is MAPS_CORE_DIR when set, cloning nothing, and RIKIMAPS_DIR for rikimaps", () => {
+    const run = vi.fn();
+    expect(checkoutFor(source, pin, { MAPS_CORE_DIR: "/m", MAPS_CORE_TOKEN: token }, run)).toBe("/m");
+    expect(checkoutFor(SOURCES.rikimaps, pin, { RIKIMAPS_DIR: "/r" }, run)).toBe("/r");
+    expect(run).not.toHaveBeenCalled();
+    expect(() => checkoutFor(SOURCES.rikimaps, pin, {}, run)).toThrow("RIKIMAPS_DIR is not set");
+    expect(() => checkoutFor(source, pin, {}, run)).toThrow("neither MAPS_CORE_DIR nor MAPS_CORE_TOKEN is set");
+  });
+
+  it("is cloned at the pin with the token, which no argument and no log line carries", () => {
+    const run = vi.fn();
+    const dir = checkoutFor(source, pin, { MAPS_CORE_TOKEN: token }, run);
+    const steps = run.mock.calls.map(([step]) => step);
+    expect(steps.map((step) => step.args.slice(-4))).toEqual([
+      ["init", "--quiet", dir],
+      ["--depth", "1", "https://github.com/blindspot-maps/maps-core.git", "def5678"],
+      ["checkout", "--quiet", "--detach", "FETCH_HEAD"],
+    ]);
+    const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+    expect(steps[1].env.GIT_CONFIG_VALUE_0).toBe(`AUTHORIZATION: basic ${basic}`);
+    expect(steps[1].env.GIT_TERMINAL_PROMPT).toBe("0");
+    for (const step of cloneSteps(source, pin.ref, dir, token)) {
+      expect(stepLine(step)).toMatch(/^git /);
+      expect(stepLine(step)).not.toContain(token);
+      expect(stepLine(step)).not.toContain(basic);
+    }
   });
 });
