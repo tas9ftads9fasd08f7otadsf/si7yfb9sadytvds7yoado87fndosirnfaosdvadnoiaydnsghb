@@ -12,11 +12,24 @@ type Place = Record<string, string>;
 
 const flag = (on: boolean) => (on ? "1" : "0");
 
-function Choice({ label, value, options, onPick }:
-  { label: string; value: string; options: { id: string; title: string }[]; onPick: (id: string) => void }) {
+function Choice({
+  label,
+  value,
+  options,
+  onPick,
+}: {
+  label: string;
+  value: string;
+  options: { id: string; title: string }[];
+  onPick: (id: string) => void;
+}) {
   return (
     <select aria-label={label} value={value} onChange={(event) => onPick(event.target.value)}>
-      {options.map((option) => <option key={option.id} value={option.id}>{option.title}</option>)}
+      {options.map((option) => (
+        <option key={option.id} value={option.id}>
+          {option.title}
+        </option>
+      ))}
     </select>
   );
 }
@@ -31,8 +44,14 @@ function Check({ label, isOn, onChange }: { label: string; isOn: boolean; onChan
     <div className="check switch-row">
       <span className="words">{label}</span>
       <span className="switch">
-        <input ref={box} type="checkbox" role="switch" aria-label={label} defaultChecked={isOn}
-          onChange={(event) => onChange(event.target.checked)} />
+        <input
+          ref={box}
+          type="checkbox"
+          role="switch"
+          aria-label={label}
+          defaultChecked={isOn}
+          onChange={(event) => onChange(event.target.checked)}
+        />
         <span />
       </span>
     </div>
@@ -40,42 +59,101 @@ function Check({ label, isOn, onChange }: { label: string; isOn: boolean; onChan
 }
 
 /** The marks offered, the one worn first; blank is the app's own. */
-function SymbolChoice({ label, value, layout, none, onPick }:
-  { label: string; value?: string | null; layout: DetailsLayout; none: string; onPick: (symbol: string) => void }) {
+function SymbolChoice({
+  label,
+  value,
+  layout,
+  none,
+  onPick,
+}: {
+  label: string;
+  value?: string | null;
+  layout: DetailsLayout;
+  none: string;
+  onPick: (symbol: string) => void;
+}) {
   const symbols = [...new Set([...(value ? [value] : []), ...(layout.symbols ?? [])])];
   // 111 W16: the marks as a row of tiles, the app's own first
   return (
     <div className="symbol-tiles" role="group" aria-label={label}>
-      <button type="button" aria-pressed={!value} aria-label={none} title={none} data-symbol=""
-        onClick={() => value && onPick("")}><Sym name={layout.header?.layerSymbol ?? "app"} /></button>
+      <button
+        type="button"
+        aria-pressed={!value}
+        aria-label={none}
+        title={none}
+        data-symbol=""
+        onClick={() => value && onPick("")}
+      >
+        <Sym name={layout.header?.layerSymbol ?? "app"} />
+      </button>
       {symbols.map((symbol) => (
-        <button type="button" key={symbol} aria-pressed={symbol === value} aria-label={symbol} title={symbol}
-          data-symbol={symbol} onClick={() => symbol !== value && onPick(symbol)}><Sym name={symbol} /></button>
+        <button
+          type="button"
+          key={symbol}
+          aria-pressed={symbol === value}
+          aria-label={symbol}
+          title={symbol}
+          data-symbol={symbol}
+          onClick={() => symbol !== value && onPick(symbol)}
+        >
+          <Sym name={symbol} />
+        </button>
       ))}
     </div>
   );
 }
 
 /** 80: a row's mark among the phone's groups, the one worn first when no group lists it. */
-function RowIcon({ label, worn, groups, onPick }:
-  { label: string; worn?: string; groups: NonNullable<DetailsLayout["symbolGroups"]>; onPick: (symbol: string) => void }) {
+function RowIcon({
+  label,
+  worn,
+  groups,
+  onPick,
+}: {
+  label: string;
+  worn?: string;
+  groups: NonNullable<DetailsLayout["symbolGroups"]>;
+  onPick: (symbol: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const swatch = (name: string) => (
-    <button key={name} type="button" aria-label={name} title={name} aria-pressed={name === worn} data-symbol={name}
-      onClick={() => { setOpen(false); if (name !== worn) onPick(name); }}><Sym name={name} /></button>
+    <button
+      key={name}
+      type="button"
+      aria-label={name}
+      title={name}
+      aria-pressed={name === worn}
+      data-symbol={name}
+      onClick={() => {
+        setOpen(false);
+        if (name !== worn) onPick(name);
+      }}
+    >
+      <Sym name={name} />
+    </button>
   );
   const listed = groups.some((group) => group.symbols.includes(worn ?? ""));
   return (
     <div className="row-icon">
-      <button type="button" className="icon-button" aria-label={label} title={label} aria-expanded={open}
-        onClick={() => setOpen(!open)}><Sym name={worn || "info.circle"} /></button>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Sym name={worn || "info.circle"} />
+      </button>
       {open ? (
         <div className="row-icon-groups" role="group" aria-label={label}>
           {worn && !listed ? <div className="swatches">{swatch(worn)}</div> : null}
           {groups.map((group) => (
             <div key={group.title}>
               <small>{group.title}</small>
-              <div className="swatches" role="group" aria-label={group.title}>{group.symbols.map(swatch)}</div>
+              <div className="swatches" role="group" aria-label={group.title}>
+                {group.symbols.map(swatch)}
+              </div>
             </div>
           ))}
         </div>
@@ -94,55 +172,120 @@ export function HeaderFields({ layout, send }: { layout: DetailsLayout; send: Se
   return (
     <div className="layout-header block-fields" data-part="header">
       <span className="words">{words.header}</span>
-      <CommitField value={header.title ?? ""} aria-label={`${words.header} ${words.heading}`}
-        placeholder={words.layerIcon} spellCheck={false} onCommit={(title) => set({ title })} />
-      <Translations label={words.header ?? ""} base={header.title} held={header.titleTranslations}
+      <CommitField
+        value={header.title ?? ""}
+        aria-label={`${words.header} ${words.heading}`}
+        placeholder={words.layerIcon}
+        spellCheck={false}
+        onCommit={(title) => set({ title })}
+      />
+      <Translations
+        label={words.header ?? ""}
+        base={header.title}
+        held={header.titleTranslations}
         takes={layout.takesTranslations}
-        send={(language, text) => send({ details: "translation", target: "header", language, text })} />
-      <SymbolChoice label={`${words.header} ${words.icon}`} value={header.symbol} layout={layout}
-        none={words.layerIcon ?? ""} onPick={(symbol) => set({ symbol })} />
+        send={(language, text) => send({ details: "translation", target: "header", language, text })}
+      />
+      <SymbolChoice
+        label={`${words.header} ${words.icon}`}
+        value={header.symbol}
+        layout={layout}
+        none={words.layerIcon ?? ""}
+        onPick={(symbol) => set({ symbol })}
+      />
       <small>{words.headerTitleNote}</small>
     </div>
   );
 }
 
 /** A custom button as Button settings sets it, wherever it stands. */
-export function ButtonFields({ button, place, layout, send }:
-  { button: LayoutButton; place: Place; layout: DetailsLayout; send: Send }) {
+export function ButtonFields({
+  button,
+  place,
+  layout,
+  send,
+}: {
+  button: LayoutButton;
+  place: Place;
+  layout: DetailsLayout;
+  send: Send;
+}) {
   const { words } = layout;
   const choices = layout.choices ?? {};
-  const set = (fields: Record<string, string>) => send({
-    details: "button", ...place, label: button.label, symbol: button.symbol ?? "", look: button.look,
-    action: button.action, template: button.template ?? "", subject: button.subject ?? "",
-    body: button.body ?? "", hides: flag(button.hides), ...fields,
-  });
+  const set = (fields: Record<string, string>) =>
+    send({
+      details: "button",
+      ...place,
+      label: button.label,
+      symbol: button.symbol ?? "",
+      look: button.look,
+      action: button.action,
+      template: button.template ?? "",
+      subject: button.subject ?? "",
+      body: button.body ?? "",
+      hides: flag(button.hides),
+      ...fields,
+    });
   const standsAt = place.button ? "withActions" : "belowRows";
   const field = choices.buttonKinds?.find((kind) => kind.id === button.action)?.detail ?? words.link;
   return (
     <div className="block-fields button-fields" data-button={button.id}>
-      <CommitField value={button.label} aria-label={words.label} placeholder={words.label}
-        onCommit={(label) => label.trim() && set({ label })} />
-      <Translations label={button.label || words.label || ""} base={button.label} held={button.labelTranslations}
+      <CommitField
+        value={button.label}
+        aria-label={words.label}
+        placeholder={words.label}
+        onCommit={(label) => label.trim() && set({ label })}
+      />
+      <Translations
+        label={button.label || words.label || ""}
+        base={button.label}
+        held={button.labelTranslations}
         takes={layout.takesTranslations}
-        send={(language, text) => send({ details: "translation", target: "button", ...place, language, text })} />
-      <SymbolChoice label={words.icon ?? ""} value={button.symbol} layout={layout} none="link"
-        onPick={(symbol) => set({ symbol })} />
-      <Choice label={words.look ?? ""} value={button.look} options={choices.buttonLooks ?? []}
-        onPick={(look) => set({ look })} />
-      <Choice label={words.place ?? ""} value={standsAt}
-        options={[{ id: "withActions", title: words.withActions ?? "" }, { id: "belowRows", title: words.belowRows ?? "" }]}
-        onPick={(picked) => { if (picked !== standsAt) send({ details: "buttonPlace", ...place }); }} />
-      <Choice label={words.whenTapped ?? ""} value={button.action} options={choices.buttonKinds ?? []}
-        onPick={(action) => set({ action })} />
-      <CommitField value={button.template ?? ""} aria-label={field} placeholder={field} spellCheck={false}
-        autoCapitalize="off" onCommit={(template) => set({ template })} />
+        send={(language, text) => send({ details: "translation", target: "button", ...place, language, text })}
+      />
+      <SymbolChoice
+        label={words.icon ?? ""}
+        value={button.symbol}
+        layout={layout}
+        none="link"
+        onPick={(symbol) => set({ symbol })}
+      />
+      <Choice
+        label={words.look ?? ""}
+        value={button.look}
+        options={choices.buttonLooks ?? []}
+        onPick={(look) => set({ look })}
+      />
+      <Choice
+        label={words.place ?? ""}
+        value={standsAt}
+        options={[
+          { id: "withActions", title: words.withActions ?? "" },
+          { id: "belowRows", title: words.belowRows ?? "" },
+        ]}
+        onPick={(picked) => {
+          if (picked !== standsAt) send({ details: "buttonPlace", ...place });
+        }}
+      />
+      <Choice
+        label={words.whenTapped ?? ""}
+        value={button.action}
+        options={choices.buttonKinds ?? []}
+        onPick={(action) => set({ action })}
+      />
+      <CommitField
+        value={button.template ?? ""}
+        aria-label={field}
+        placeholder={field}
+        spellCheck={false}
+        autoCapitalize="off"
+        onCommit={(template) => set({ template })}
+      />
       {button.action === "email" ? (
-        <CommitField value={button.subject ?? ""} aria-label={words.subject}
-          onCommit={(subject) => set({ subject })} />
+        <CommitField value={button.subject ?? ""} aria-label={words.subject} onCommit={(subject) => set({ subject })} />
       ) : null}
       {button.action === "email" || button.action === "message" ? (
-        <CommitField multiline value={button.body ?? ""} aria-label={words.body}
-          onCommit={(body) => set({ body })} />
+        <CommitField multiline value={button.body ?? ""} aria-label={words.body} onCommit={(body) => set({ body })} />
       ) : null}
       <Check label={words.hidesButton ?? ""} isOn={button.hides} onChange={(on) => set({ hides: flag(on) })} />
     </div>
@@ -160,49 +303,87 @@ export function ActionsFields({ layout, send }: { layout: DetailsLayout; send: S
       <div className="layout-actions row" data-part="actions">
         <span className="words">{words.actions}</span>
         <button type="button" className="link" onClick={() => send({ details: "addActions" })}>
-          {words.addActions}</button>
+          {words.addActions}
+        </button>
       </div>
     );
   }
   const placed = actions.items.filter((item) => item.isOn).length;
   const move = (id: string, to: number) => send({ details: "moveAction", item: id, to: String(to) });
-  const look = (fields: Record<string, string>) => send({ details: "actionsLook", labels: actions.labels,
-    highlight: flag(actions.highlightsFirst), ...fields });
+  const look = (fields: Record<string, string>) =>
+    send({ details: "actionsLook", labels: actions.labels, highlight: flag(actions.highlightsFirst), ...fields });
   return (
     <div className="layout-actions" data-part="actions">
-      <div className="row"><span className="words">{words.actions}</span></div>
+      <div className="row">
+        <span className="words">{words.actions}</span>
+      </div>
       {actions.items.map((item, place) => (
         <div className="layout-block" key={item.id} data-action={item.id}>
           <div className="row">
-            {item.button ? <span className="words">{item.name} <small>{item.note}</small></span> : (
-              <Check label={item.name} isOn={item.isOn} onChange={(on) =>
-                send({ details: "action", name: item.id, on: flag(on) })} />
+            {item.button ? (
+              <span className="words">
+                {item.name} <small>{item.note}</small>
+              </span>
+            ) : (
+              <Check
+                label={item.name}
+                isOn={item.isOn}
+                onChange={(on) => send({ details: "action", name: item.id, on: flag(on) })}
+              />
             )}
             {item.isOn ? (
               <>
-                <button type="button" aria-label={`${shared.moveUp} ${item.name}`} disabled={place === 0}
-                  onClick={() => move(item.id, place - 1)}><Sym name="chevron.up" /></button>
-                <button type="button" aria-label={`${shared.moveDown} ${item.name}`} disabled={place >= placed - 1}
-                  onClick={() => move(item.id, place + 1)}><Sym name="chevron.down" /></button>
+                <button
+                  type="button"
+                  aria-label={`${shared.moveUp} ${item.name}`}
+                  disabled={place === 0}
+                  onClick={() => move(item.id, place - 1)}
+                >
+                  <Sym name="chevron.up" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${shared.moveDown} ${item.name}`}
+                  disabled={place >= placed - 1}
+                  onClick={() => move(item.id, place + 1)}
+                >
+                  <Sym name="chevron.down" />
+                </button>
               </>
             ) : null}
             {item.button ? (
-              <button type="button" aria-label={`${shared.remove} ${item.name}`}
-                onClick={() => send({ details: "removeButton", button: item.id })}><Sym name="minus.circle" /></button>
+              <button
+                type="button"
+                aria-label={`${shared.remove} ${item.name}`}
+                onClick={() => send({ details: "removeButton", button: item.id })}
+              >
+                <Sym name="minus.circle" />
+              </button>
             ) : null}
           </div>
-          {item.button ? <ButtonFields button={item.button} place={{ button: item.id }} layout={layout}
-            send={send} /> : null}
+          {item.button ? (
+            <ButtonFields button={item.button} place={{ button: item.id }} layout={layout} send={send} />
+          ) : null}
         </div>
       ))}
       <div className="block-fields">
-        <button type="button" className="link" onClick={() => send({ details: "addButton" })}>{words.addButton}</button>
-        <Choice label={words.buttonsShow ?? ""} value={actions.labels} options={layout.choices?.labels ?? []}
-          onPick={(labels) => look({ labels })} />
-        <Check label={words.highlight ?? ""} isOn={actions.highlightsFirst}
-          onChange={(on) => look({ highlight: flag(on) })} />
+        <button type="button" className="link" onClick={() => send({ details: "addButton" })}>
+          {words.addButton}
+        </button>
+        <Choice
+          label={words.buttonsShow ?? ""}
+          value={actions.labels}
+          options={layout.choices?.labels ?? []}
+          onPick={(labels) => look({ labels })}
+        />
+        <Check
+          label={words.highlight ?? ""}
+          isOn={actions.highlightsFirst}
+          onChange={(on) => look({ highlight: flag(on) })}
+        />
         <button type="button" className="link" onClick={() => send({ details: "removeActions" })}>
-          {words.removeActions}</button>
+          {words.removeActions}
+        </button>
       </div>
     </div>
   );
@@ -216,8 +397,12 @@ export function TapsFields({ layout, send }: { layout: DetailsLayout; send: Send
     <div className="layout-taps" data-part="taps" role="group" aria-label={words.taps}>
       <span className="words">{words.taps}</span>
       {taps.map((tap) => (
-        <Check key={tap.kind} label={tap.name} isOn={tap.isOn}
-          onChange={(on) => send({ details: "taps", kind: tap.kind, on: flag(on) })} />
+        <Check
+          key={tap.kind}
+          label={tap.name}
+          isOn={tap.isOn}
+          onChange={(on) => send({ details: "taps", kind: tap.kind, on: flag(on) })}
+        />
       ))}
       <small>{words.tapsNote}</small>
     </div>
@@ -225,8 +410,17 @@ export function TapsFields({ layout, send }: { layout: DetailsLayout; send: Send
 }
 
 /** A block's own settings beyond its words: by its kind, each sent with its place and handle. */
-export function BlockSettingsFields({ block, place, layout, send }:
-  { block: LayoutBlock; place: Place; layout: DetailsLayout; send: Send }) {
+export function BlockSettingsFields({
+  block,
+  place,
+  layout,
+  send,
+}: {
+  block: LayoutBlock;
+  place: Place;
+  layout: DetailsLayout;
+  send: Send;
+}) {
   const shared = useViewer((state) => state.words);
   const { words } = layout;
   const settings = block.settings;
@@ -237,7 +431,23 @@ export function BlockSettingsFields({ block, place, layout, send }:
     return (
       <div className="block-fields">
         <Check label={words.textIcon ?? ""} isOn={settings.icon === true} onChange={(on) => set({ icon: flag(on) })} />
-        <Check label={words.hidesText ?? ""} isOn={settings.hides !== false} onChange={(on) => set({ hides: flag(on) })} />
+        <Check
+          label={words.hidesText ?? ""}
+          isOn={settings.hides !== false}
+          onChange={(on) => set({ hides: flag(on) })}
+        />
+      </div>
+    );
+  }
+  // 212: off, a point without a picture keeps the picture's frame (rikimaps 3865)
+  if (block.kind === "image") {
+    return (
+      <div className="block-fields">
+        <Check
+          label={words.hidesText ?? ""}
+          isOn={settings.hides !== false}
+          onChange={(on) => set({ hides: flag(on) })}
+        />
       </div>
     );
   }
@@ -246,27 +456,77 @@ export function BlockSettingsFields({ block, place, layout, send }:
       <div className="block-fields">
         {(settings.rows ?? []).map((row) => (
           <div className="row layout-row" key={row.index} data-row={row.index}>
-            {groups ? <RowIcon label={`${words.icon} ${row.index + 1}`} worn={row.symbol} groups={groups}
-              onPick={(symbol) => send({ details: "editRow", ...place, row: String(row.index), title: row.title,
-                value: row.value, symbol })} /> : null}
-            <CommitField value={row.title} aria-label={`${words.name} ${row.index + 1}`}
-              onCommit={(title) => title.trim() && send({ details: "editRow", ...place, row: String(row.index),
-                title, value: row.value })} />
-            <CommitField value={row.value} aria-label={`${words.value} ${row.index + 1}`} spellCheck={false}
-              onCommit={(value) => value.trim() && send({ details: "editRow", ...place, row: String(row.index),
-                title: row.title, value })} />
-            <button type="button" aria-label={`${shared.remove} ${row.title}`}
-              onClick={() => send({ details: "removeRow", ...place, row: String(row.index) })}>
-              <Sym name="minus.circle" /></button>
+            {groups ? (
+              <RowIcon
+                label={`${words.icon} ${row.index + 1}`}
+                worn={row.symbol}
+                groups={groups}
+                onPick={(symbol) =>
+                  send({
+                    details: "editRow",
+                    ...place,
+                    row: String(row.index),
+                    title: row.title,
+                    value: row.value,
+                    symbol,
+                  })
+                }
+              />
+            ) : null}
+            <CommitField
+              value={row.title}
+              aria-label={`${words.name} ${row.index + 1}`}
+              onCommit={(title) =>
+                title.trim() && send({ details: "editRow", ...place, row: String(row.index), title, value: row.value })
+              }
+            />
+            <CommitField
+              value={row.value}
+              aria-label={`${words.value} ${row.index + 1}`}
+              spellCheck={false}
+              onCommit={(value) =>
+                value.trim() && send({ details: "editRow", ...place, row: String(row.index), title: row.title, value })
+              }
+            />
+            <button
+              type="button"
+              aria-label={`${shared.remove} ${row.title}`}
+              onClick={() => send({ details: "removeRow", ...place, row: String(row.index) })}
+            >
+              <Sym name="minus.circle" />
+            </button>
           </div>
         ))}
-        <AddRow words={words} keys={layout.keys} groups={groups} onAdd={(title, value, symbol) => send({
-          details: "addRow", ...place, title, value, ...(symbol ? { symbol } : {}) })} />
-        <Choice label={words.nameAndValue ?? ""} value={settings.look ?? "nameAboveValue"}
-          options={layout.choices?.rowLooks ?? []} onPick={(look) => set({ look })} />
-        <Check label={words.rowIcons ?? ""} isOn={settings.icons !== false} onChange={(on) => set({ icons: flag(on) })} />
-        <Check label={words.hidesRows ?? ""} isOn={settings.hidesEmpty !== false}
-          onChange={(on) => set({ hidesEmpty: flag(on) })} />
+        <AddRow
+          words={words}
+          keys={layout.keys}
+          groups={groups}
+          onAdd={(title, value, symbol) =>
+            send({
+              details: "addRow",
+              ...place,
+              title,
+              value,
+              ...(symbol ? { symbol } : {}),
+            })
+          }
+        />
+        <Choice
+          label={words.nameAndValue ?? ""}
+          value={settings.look ?? "nameAboveValue"}
+          options={layout.choices?.rowLooks ?? []}
+          onPick={(look) => set({ look })}
+        />
+        <Check
+          label={words.rowIcons ?? ""}
+          isOn={settings.icons !== false}
+          onChange={(on) => set({ icons: flag(on) })}
+        />
+        <Check
+          label={words.hidesRows ?? ""}
+          isOn={settings.hidesEmpty !== false}
+          onChange={(on) => set({ hidesEmpty: flag(on) })}
+        />
       </div>
     );
   }
@@ -275,12 +535,25 @@ export function BlockSettingsFields({ block, place, layout, send }:
       <div className="block-fields">
         <small>{words.card}</small>
         {(layout.choices?.cardParts ?? []).map((part) => (
-          <CommitField key={part.id} value={settings.card?.[part.id] ?? ""} aria-label={part.title}
-            placeholder={`{${part.id}}`} spellCheck={false} autoCapitalize="off"
-            onCommit={(line) => set({ [part.id]: line })} />
+          <CommitField
+            key={part.id}
+            value={settings.card?.[part.id] ?? ""}
+            aria-label={part.title}
+            placeholder={`{${part.id}}`}
+            spellCheck={false}
+            autoCapitalize="off"
+            onCommit={(line) => set({ [part.id]: line })}
+          />
         ))}
-        <CommitField type="number" min={0} max={3600} step={30} value={String(settings.live ?? 0)}
-          aria-label={words.liveFor} onCommit={(live) => set({ live: String(Math.max(0, Number(live) || 0)) })} />
+        <CommitField
+          type="number"
+          min={0}
+          max={3600}
+          step={30}
+          value={String(settings.live ?? 0)}
+          aria-label={words.liveFor}
+          onCommit={(live) => set({ live: String(Math.max(0, Number(live) || 0)) })}
+        />
       </div>
     );
   }
@@ -290,8 +563,17 @@ export function BlockSettingsFields({ block, place, layout, send }:
   return null;
 }
 
-function AddRow({ words, keys, groups, onAdd }: { words: Record<string, string>; keys: string[];
-  groups?: DetailsLayout["symbolGroups"]; onAdd: (title: string, value: string, symbol: string) => void }) {
+function AddRow({
+  words,
+  keys,
+  groups,
+  onAdd,
+}: {
+  words: Record<string, string>;
+  keys: string[];
+  groups?: DetailsLayout["symbolGroups"];
+  onAdd: (title: string, value: string, symbol: string) => void;
+}) {
   const [symbol, setSymbol] = useState("");
   const submit = (form: HTMLFormElement) => {
     const data = new FormData(form);
@@ -303,12 +585,24 @@ function AddRow({ words, keys, groups, onAdd }: { words: Record<string, string>;
     form.reset();
   };
   return (
-    <form className="row add-row" onSubmit={(event) => { event.preventDefault(); submit(event.currentTarget); }}>
-      {groups ? <RowIcon label={words.icon ?? ""} worn={symbol || undefined} groups={groups}
-        onPick={setSymbol} /> : null}
+    <form
+      className="row add-row"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit(event.currentTarget);
+      }}
+    >
+      {groups ? (
+        <RowIcon label={words.icon ?? ""} worn={symbol || undefined} groups={groups} onPick={setSymbol} />
+      ) : null}
       <input name="title" aria-label={`${words.addRow} ${words.name}`} placeholder={words.name} />
-      <input name="value" aria-label={`${words.addRow} ${words.value}`} placeholder={keys[0] ? `{${keys[0]}}` : ""}
-        spellCheck={false} autoCapitalize="off" />
+      <input
+        name="value"
+        aria-label={`${words.addRow} ${words.value}`}
+        placeholder={keys[0] ? `{${keys[0]}}` : ""}
+        spellCheck={false}
+        autoCapitalize="off"
+      />
       <button type="submit">{words.addRow}</button>
     </form>
   );
