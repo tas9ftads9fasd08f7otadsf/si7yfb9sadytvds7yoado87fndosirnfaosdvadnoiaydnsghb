@@ -6,8 +6,17 @@ import { movedPast, originGroups, type OriginGroup } from "@/lib/origins";
 import { heldSize } from "@/lib/size";
 import type { Portable, SharedLayer, StackLayer } from "@/lib/types";
 import { filledIn } from "@/lib/words";
-import { change, groupByOrigin, offers, removeLayer, shownMapOf, toggleAddingPackages, toggleOptions, toggleOrigin,
-  useViewer } from "@/store/viewer";
+import {
+  change,
+  groupByOrigin,
+  offers,
+  removeLayer,
+  shownMapOf,
+  toggleAddingPackages,
+  toggleOptions,
+  toggleOrigin,
+  useViewer,
+} from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { MarkTile } from "../ui/MarkTile";
 import { Switch } from "../ui/Switch";
@@ -20,19 +29,25 @@ const kindLine = (listed: SharedLayer) => [listed.kind, heldSize(listed.bytes)].
 interface RowProps {
   layer: StackLayer;
   listed: SharedLayer;
-  isBase: boolean;
   movable: string[];
   /** 58 The rows it moves among: its group's while grouped, else every movable one. */
   peers: string[];
 }
 
-function LayerRow({ layer, listed, isBase, movable, peers }: RowProps) {
+/** 217 A layer the phone draws from tiles, as its own `drawsRasterTiles` says. */
+export function drawsTiles(layer: StackLayer): boolean {
+  return ["raster", "wms", "arcgisImage"].includes(layer.source?.url?.format ?? "");
+}
+
+function LayerRow({ layer, listed, movable, peers }: RowProps) {
   const words = useViewer((state) => state.words);
   const isHidden = useViewer((state) => state.hidden.has(layer.id));
-  const sections = useViewer((state) =>
-    state.layerOptions?.layers.find((each) => each.id.toUpperCase() === layer.id.toUpperCase())?.sections);
-  const serverLook = useViewer((state) =>
-    state.layerOptions?.layers.find((each) => each.id.toUpperCase() === layer.id.toUpperCase())?.serverLook);
+  const sections = useViewer(
+    (state) => state.layerOptions?.layers.find((each) => each.id.toUpperCase() === layer.id.toUpperCase())?.sections,
+  );
+  const serverLook = useViewer(
+    (state) => state.layerOptions?.layers.find((each) => each.id.toUpperCase() === layer.id.toUpperCase())?.serverLook,
+  );
   const isOpen = useViewer((state) => state.optionsOpen.has(layer.id));
   const isUndrawn = useViewer((state) => state.undrawn.has(layer.id.toLowerCase()));
   const place = peers.indexOf(listed.id);
@@ -54,47 +69,116 @@ function LayerRow({ layer, listed, isBase, movable, peers }: RowProps) {
     move(order);
   };
   return (
-    <div className={isOpen ? "layer-item open" : "layer-item"} data-layer={layer.id}
+    <div
+      className={isOpen ? "layer-item open" : "layer-item"}
+      data-layer={layer.id}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("text/x-riki-layer")) event.preventDefault();
-      }} onDrop={dropped}>
+      }}
+      onDrop={dropped}
+    >
       <div className="row">
-        <span className="handle" draggable={peers.length > 1} title={words.moveUp + " / " + words.moveDown}
+        <span
+          className="handle"
+          draggable={peers.length > 1}
+          title={words.moveUp + " / " + words.moveDown}
           onDragStart={(event) => {
             event.dataTransfer.setData("text/x-riki-layer", listed.id);
             event.dataTransfer.effectAllowed = "move";
-          }}><Sym name="line.3.horizontal" /></span>
+          }}
+        >
+          <Sym name="line.3.horizontal" />
+        </span>
         <MarkTile symbol={layer.symbol} tint={layer.tintHex} small />
         <div className="words">
-          <CommitField type="text" value={layer.name} aria-label={words.rename}
-            onCommit={(name) => change({ kind: "layerName", layer: layer.id, name })} />
+          <CommitField
+            type="text"
+            value={layer.name}
+            aria-label={words.rename}
+            onCommit={(name) => change({ kind: "layerName", layer: layer.id, name })}
+          />
           <small>{kindLine(listed)}</small>
           {isUndrawn ? <small className="undrawn">{words.layerUndrawn}</small> : null}
         </div>
-        <Switch isOn={!isHidden} label={layer.name} onChange={(isOn) => change({ kind: "layerShown", layer: layer.id, shown: isOn })} />
-        <button type="button" className="icon-button settings" aria-label={`${words.layerOptions} ${layer.name}`}
-          title={words.layerOptions} aria-expanded={isOpen} onClick={() => toggleOptions(layer.id)}>
+        <Switch
+          isOn={!isHidden}
+          label={layer.name}
+          onChange={(isOn) => change({ kind: "layerShown", layer: layer.id, shown: isOn })}
+        />
+        <button
+          type="button"
+          className="icon-button settings"
+          aria-label={`${words.layerOptions} ${layer.name}`}
+          title={words.layerOptions}
+          aria-expanded={isOpen}
+          onClick={() => toggleOptions(layer.id)}
+        >
           <Sym name={isOpen ? "chevron.down" : "chevron.forward"} />
         </button>
       </div>
       {isOpen ? (
         <div className="layer-settings">
-          {isBase ? null : (
-            <label className="opacity"><span>{words.opacity}</span>
-              <CommitField type="range" min="0" max="1" step="0.05" value={String(layer.opacity ?? 1)}
-                aria-label={words.opacity} onCommit={(opacity) => change({ kind: "layerOpacity", layer: layer.id, opacity })} />
+          {/* 217 TestFlight AM9d: the ground fades too, and a tile layer sets its contrast */}
+          <label className="opacity">
+            <span>{words.opacity}</span>
+            <CommitField
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={String(layer.opacity ?? 1)}
+              aria-label={words.opacity}
+              onCommit={(opacity) => change({ kind: "layerOpacity", layer: layer.id, opacity })}
+            />
+          </label>
+          {drawsTiles(layer) ? (
+            <label className="opacity">
+              <span>{words.contrast}</span>
+              <CommitField
+                type="range"
+                min="-0.6"
+                max="0.6"
+                step="0.05"
+                value={String(layer.rasterContrast ?? 0)}
+                aria-label={words.contrast}
+                onCommit={(contrast) => change({ kind: "layerContrast", layer: layer.id, contrast })}
+              />
             </label>
-          )}
+          ) : null}
           <div className="buttons">
-            <button type="button" className="pill" aria-label={words.moveUp} disabled={place <= 0}
-              onClick={() => moveBy(-1)}><Sym name="chevron.up" />{words.moveUp}</button>
-            <button type="button" className="pill" aria-label={words.moveDown}
-              disabled={place < 0 || place >= peers.length - 1} onClick={() => moveBy(1)}>
-              <Sym name="chevron.down" />{words.moveDown}</button>
-            <button type="button" className="pill danger" aria-label={words.deleteLayer}
-              onClick={() => removeLayer(layer)}><Sym name="trash" />{words.deleteLayer}</button>
+            <button
+              type="button"
+              className="pill"
+              aria-label={words.moveUp}
+              disabled={place <= 0}
+              onClick={() => moveBy(-1)}
+            >
+              <Sym name="chevron.up" />
+              {words.moveUp}
+            </button>
+            <button
+              type="button"
+              className="pill"
+              aria-label={words.moveDown}
+              disabled={place < 0 || place >= peers.length - 1}
+              onClick={() => moveBy(1)}
+            >
+              <Sym name="chevron.down" />
+              {words.moveDown}
+            </button>
+            <button
+              type="button"
+              className="pill danger"
+              aria-label={words.deleteLayer}
+              onClick={() => removeLayer(layer)}
+            >
+              <Sym name="trash" />
+              {words.deleteLayer}
+            </button>
           </div>
-          {sections ? <OptionsPanel id={layer.id} sections={sections} kind={listed.kind} serverLook={serverLook} /> : null}
+          {sections ? (
+            <OptionsPanel id={layer.id} sections={sections} kind={listed.kind} serverLook={serverLook} />
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -108,8 +192,13 @@ function OriginHeader({ group, isOpen }: { group: OriginGroup; isOpen: boolean }
   const on = group.layers.filter((layer) => !hidden.has(layer.id)).length;
   const count = filledIn(filledIn(words.groupLayersOn, "on", String(on)), "count", String(group.layers.length));
   return (
-    <button type="button" className="row origin" data-origin={group.origin.key} aria-expanded={isOpen}
-      onClick={() => toggleOrigin(group.origin.key)}>
+    <button
+      type="button"
+      className="row origin"
+      data-origin={group.origin.key}
+      aria-expanded={isOpen}
+      onClick={() => toggleOrigin(group.origin.key)}
+    >
       <Sym name={isOpen ? "chevron.down" : "chevron.forward"} />
       <MarkTile symbol={group.origin.symbol} small />
       <span className="words">{group.origin.title}</span>
@@ -138,45 +227,63 @@ export function Layers({ portable }: { portable: Portable }) {
       return (
         <div className="row" key={listed.id}>
           <MarkTile symbol={listed.symbol} small />
-          <div className="words">{listed.name}<small>{kindLine(listed)}</small></div>
+          <div className="words">
+            {listed.name}
+            <small>{kindLine(listed)}</small>
+          </div>
         </div>
       );
     }
-    const isBase = stack[0]?.id.toUpperCase() === listed.id.toUpperCase();
     return (
       <Fragment key={listed.id}>
-        <LayerRow layer={layer} listed={listed} isBase={isBase} movable={movable} peers={peers} />
+        <LayerRow layer={layer} listed={listed} movable={movable} peers={peers} />
       </Fragment>
     );
   };
   return (
     <>
       <div className="title-row">
-        <h2 className="title">{`${words.layers} · ${words.dragToOrder}`}
-          <span className="count">{switchable.length}</span></h2>
-        <button type="button" className="text-button" id="allLayers" disabled={switchable.length === 0}
-          onClick={() => change({ kind: "layersShown", shown: !allOn })}>{allOn ? words.allLayersOff : words.allLayersOn}</button>
+        <h2 className="title">
+          {`${words.layers} · ${words.dragToOrder}`}
+          <span className="count">{switchable.length}</span>
+        </h2>
+        <button
+          type="button"
+          className="text-button"
+          id="allLayers"
+          disabled={switchable.length === 0}
+          onClick={() => change({ kind: "layersShown", shown: !allOn })}
+        >
+          {allOn ? words.allLayersOff : words.allLayersOn}
+        </button>
       </div>
       <div className="list">
         {grouping?.groupingOffered ? (
           <div className="row" id="groupBySource">
             <div className="words">{words.groupBySource}</div>
-            <Switch isOn={grouping.groupsByOrigin} label={words.groupBySource} onChange={(groups) => void groupByOrigin(groups)} />
+            <Switch
+              isOn={grouping.groupsByOrigin}
+              label={words.groupBySource}
+              onChange={(groups) => void groupByOrigin(groups)}
+            />
           </div>
         ) : null}
-        {grouping?.groupsByOrigin ? originGroups(sharedLayers).map((group) => {
-          const isOpen = originsOpen.has(group.origin.key);
-          const peers = group.layers.map((layer) => layer.id).filter((id) => movable.includes(id));
-          return (
-            <Fragment key={group.origin.key}>
-              <OriginHeader group={group} isOpen={isOpen} />
-              {isOpen ? group.layers.map((listed) => row(listed, peers)) : null}
-            </Fragment>
-          );
-        }) : sharedLayers.map((listed) => row(listed, movable))}
+        {grouping?.groupsByOrigin
+          ? originGroups(sharedLayers).map((group) => {
+              const isOpen = originsOpen.has(group.origin.key);
+              const peers = group.layers.map((layer) => layer.id).filter((id) => movable.includes(id));
+              return (
+                <Fragment key={group.origin.key}>
+                  <OriginHeader group={group} isOpen={isOpen} />
+                  {isOpen ? group.layers.map((listed) => row(listed, peers)) : null}
+                </Fragment>
+              );
+            })
+          : sharedLayers.map((listed) => row(listed, movable))}
         {offers("addLayer") ? (
           <button type="button" className="row add" id="addLayer" aria-expanded={adding} onClick={toggleAddingPackages}>
-            <Sym name={adding ? "chevron.down" : "plus.circle.fill"} />{words.addLayer}
+            <Sym name={adding ? "chevron.down" : "plus.circle.fill"} />
+            {words.addLayer}
           </button>
         ) : null}
       </div>
