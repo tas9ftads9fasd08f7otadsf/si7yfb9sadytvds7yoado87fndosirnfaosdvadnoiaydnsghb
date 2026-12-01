@@ -16,8 +16,7 @@ export const artifactName = (ref) => `riki-core-${ref}`;
 
 /** The newest of the commit's artifacts that has not expired, else null. */
 export function newestArtifact(artifacts) {
-  return artifacts.filter((one) => !one.expired)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+  return artifacts.filter((one) => !one.expired).sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
 }
 
 /** The commit to fetch: one asked for, else the pin; the artifact is named by the full sha. */

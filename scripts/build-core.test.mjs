@@ -141,9 +141,7 @@ describe("the maps-core checkout's commit", () => {
   });
 
   it("is refused without the core's package, and an export without git cannot be told from the pin", () => {
-    expect(checkoutProblem(mkdtempSync(path.join(tmpdir(), "nothing-")), "abc")).toMatch(
-      /no Wasm\/Package.swift/,
-    );
+    expect(checkoutProblem(mkdtempSync(path.join(tmpdir(), "nothing-")), "abc")).toMatch(/no Wasm\/Package.swift/);
     expect(checkoutProblem(checkout(false), "abc")).toBeNull();
   });
 });

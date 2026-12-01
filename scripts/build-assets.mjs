@@ -14,7 +14,12 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PLACES = { resources: ["Riki Maps", "Riki Maps", "Resources"], glyphs: "Glyphs" };
 
 /** The base sprite's four files, as MapLibre asks for them beside the name the style gives. */
-export const SPRITE_FILES = ["temaki-sprite.json", "temaki-sprite.png", "temaki-sprite@2x.json", "temaki-sprite@2x.png"];
+export const SPRITE_FILES = [
+  "temaki-sprite.json",
+  "temaki-sprite.png",
+  "temaki-sprite@2x.json",
+  "temaki-sprite@2x.png",
+];
 
 /** Where `GlyphStore` places a glyph file for MapLibre's `{fontstack}/{range}.pbf`, or null for any other file. */
 export function glyphPlacement(file) {
@@ -29,7 +34,8 @@ export function glyphPlacement(file) {
 export async function fromCheckout(dir) {
   const resources = path.join(dir, ...PLACES.resources);
   const glyphs = path.join(resources, PLACES.glyphs);
-  if (!existsSync(glyphs)) throw new Error(`${dir} has no ${[...PLACES.resources, PLACES.glyphs].join("/")}: not a rikimaps checkout`);
+  if (!existsSync(glyphs))
+    throw new Error(`${dir} has no ${[...PLACES.resources, PLACES.glyphs].join("/")}: not a rikimaps checkout`);
   const files = {};
   for (const file of (await readdir(glyphs)).sort()) {
     const placed = glyphPlacement(file);

@@ -15,7 +15,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PLACES = {
   list: ["Riki Maps", "Riki Maps", "Resources", "web-words.json"],
   tables: { Localizable: ["Riki Maps", "Riki Maps"], Shared: ["Riki Maps", "Riki Maps Shared"] },
-  project: ["Riki Maps", "Riki Maps.xcodeproj", "project.pbxproj"]
+  project: ["Riki Maps", "Riki Maps.xcodeproj", "project.pbxproj"],
 };
 export const SOURCE = "en";
 
@@ -98,7 +98,8 @@ export function pluralKeys(plist) {
   for (const m of plist.matchAll(/<(\/?)(dict|key)(\/?)>([^<]*)/g)) {
     const [, closing, tag, , body] = m;
     if (tag === "dict") depth += closing ? -1 : 1;
-    else if (!closing && depth === 1) keys.push(body.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+    else if (!closing && depth === 1)
+      keys.push(body.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
   }
   return keys;
 }
@@ -166,7 +167,12 @@ export function wordsIn(entries, tables, lang, app) {
 export function dumps(value) {
   const sorted = (v) => {
     if (Array.isArray(v)) return v.map(sorted);
-    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => [k, sorted(x)]));
+    if (v && typeof v === "object")
+      return Object.fromEntries(
+        Object.entries(v)
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([k, x]) => [k, sorted(x)]),
+      );
     return v;
   };
   return `${JSON.stringify(sorted(value), null, 1)}\n`;
@@ -175,7 +181,8 @@ export function dumps(value) {
 /** sha256 over each file's path, a zero byte, its bytes and a zero byte, in path order: the contract's check. */
 export function contentHash(files) {
   const digest = createHash("sha256");
-  for (const file of Object.keys(files).sort()) digest.update(Buffer.concat([Buffer.from(file), Buffer.from([0]), Buffer.from(files[file]), Buffer.from([0])]));
+  for (const file of Object.keys(files).sort())
+    digest.update(Buffer.concat([Buffer.from(file), Buffer.from([0]), Buffer.from(files[file]), Buffer.from([0])]));
   return digest.digest("hex");
 }
 
@@ -183,7 +190,8 @@ export function contentHash(files) {
 export function build(entries, tables, languages, app) {
   const files = {};
   const all = [...new Set([SOURCE, ...languages])];
-  for (const lang of all) files[`words/${lang}.json`] = dumps({ language: lang, words: wordsIn(entries, tables, lang, app) });
+  for (const lang of all)
+    files[`words/${lang}.json`] = dumps({ language: lang, words: wordsIn(entries, tables, lang, app) });
   files["words/languages.json"] = dumps([...all].sort());
   return files;
 }
@@ -199,7 +207,7 @@ export async function readTable(folder, table) {
     if (!existsSync(strings) && !existsSync(plurals)) continue;
     out[lang] = {
       strings: existsSync(strings) ? parseStrings(await readFile(strings, "utf8")) : {},
-      plurals: new Set(existsSync(plurals) ? pluralKeys(await readFile(plurals, "utf8")) : [])
+      plurals: new Set(existsSync(plurals) ? pluralKeys(await readFile(plurals, "utf8")) : []),
     };
   }
   return out;
@@ -208,8 +216,10 @@ export async function readTable(folder, table) {
 /** The `.lproj` folders of the app's target, less Base and English. */
 export async function languagesOf(folder) {
   return (await readdir(folder, { withFileTypes: true }))
-    .filter((each) => each.isDirectory() && each.name.endsWith(".lproj")).map((each) => each.name.slice(0, -".lproj".length))
-    .filter((lang) => lang !== "Base" && lang !== SOURCE).sort();
+    .filter((each) => each.isDirectory() && each.name.endsWith(".lproj"))
+    .map((each) => each.name.slice(0, -".lproj".length))
+    .filter((lang) => lang !== "Base" && lang !== SOURCE)
+    .sort();
 }
 
 /** The files a rikimaps checkout makes. */

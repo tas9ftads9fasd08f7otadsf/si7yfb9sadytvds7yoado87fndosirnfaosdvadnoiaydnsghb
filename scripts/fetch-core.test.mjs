@@ -15,8 +15,13 @@ describe("the artifact", () => {
 
   it("is the newest one that has not expired, or none", () => {
     const one = (id, created_at, expired = false) => ({ id, created_at, expired, workflow_run: { id: id * 10 } });
-    expect(newestArtifact([one(1, "2026-11-01T00:00:00Z"), one(2, "2026-11-03T00:00:00Z", true),
-      one(3, "2026-11-02T00:00:00Z")])?.id).toBe(3);
+    expect(
+      newestArtifact([
+        one(1, "2026-11-01T00:00:00Z"),
+        one(2, "2026-11-03T00:00:00Z", true),
+        one(3, "2026-11-02T00:00:00Z"),
+      ])?.id,
+    ).toBe(3);
     expect(newestArtifact([one(1, "2026-11-01T00:00:00Z", true)])).toBeNull();
     expect(newestArtifact([])).toBeNull();
   });
@@ -48,8 +53,9 @@ describe("a fetched module", () => {
   });
 
   it("is refused when it does not match its .sha256", async () => {
-    await expect(checkFetched(bytes, `${"0".repeat(64)}  riki-core.wasm`, { ref: PINNED }, PINNED))
-      .rejects.toThrow("the downloaded riki-core.wasm");
+    await expect(checkFetched(bytes, `${"0".repeat(64)}  riki-core.wasm`, { ref: PINNED }, PINNED)).rejects.toThrow(
+      "the downloaded riki-core.wasm",
+    );
   });
 
   // 218 the pin is mapsCore's

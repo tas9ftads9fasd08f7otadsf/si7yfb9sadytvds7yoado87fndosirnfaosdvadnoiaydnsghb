@@ -340,7 +340,7 @@ describe("the core's pipeline", () => {
   it("may be run by hand on another maps-core commit", () => {
     expect(core).toMatch(/workflow_dispatch:\s*\n(\s*#.*\n)*\s*inputs:\s*\n\s*ref:/);
     expect(core).toContain("ASKED: ${{ inputs.ref }}");
-    expect(core).toContain('echo "ref=${ASKED:-$(node -p "require(\'./package.json\').mapsCore?.ref');
+    expect(core).toContain("echo \"ref=${ASKED:-$(node -p \"require('./package.json').mapsCore?.ref");
     expect(core).toContain('echo "MAPS_CORE_REF=$ASKED" >> "$GITHUB_ENV"');
     expect(core.indexOf("MAPS_CORE_REF=")).toBeLessThan(core.indexOf("npm run build:core"));
   });
