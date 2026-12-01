@@ -114,6 +114,19 @@ describe("Details titles in other languages", () => {
     expect(ask).not.toHaveBeenCalled();
   });
 
+  // 232: removed before the phone's answer to its writing is read, it was never sent and came back
+  it("removes a language written but not yet read back from the phone", () => {
+    const ask = vi.fn((input: RequestInfo | URL) => new Promise<Response>(() => void input));
+    vi.stubGlobal("fetch", ask);
+    show();
+    const header = part("Header");
+    fireEvent.change(header.getByRole("combobox", { name: "Add a language · Header" }), { target: { value: "sk" } });
+    fireEvent.change(header.getByRole("textbox", { name: "Header · Slovak" }), { target: { value: "Linka" } });
+    fireEvent.click(header.getByRole("button", { name: "Remove · Header · Slovak" }));
+    const sent = ask.mock.calls.map((call) => Object.fromEntries(new URLSearchParams(String(call[0]).split("?")[1])));
+    expect(sent.map(({ language, text }) => [language, text])).toEqual([["sk", "Linka"], ["sk", ""]]);
+  });
+
   // 81: a section is named by its place.
   it("sets a section title's translation", () => {
     const query = asked();

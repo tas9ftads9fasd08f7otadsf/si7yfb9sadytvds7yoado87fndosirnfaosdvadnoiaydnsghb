@@ -12,6 +12,8 @@ export function Translations({ label, base, held, takes, send }: { label: string
   held?: Record<string, string> | null; takes?: boolean; send: (language: string, text: string) => void }) {
   const words = useViewer((state) => state.words);
   const [added, setAdded] = useState<string[]>([]);
+  // 232 written here, so on the phone though `held` may not have it read back yet
+  const written = useRef(new Set<string>());
   const part = useRef<HTMLDetailsElement>(null);
   const kept = held ?? {};
   const named = (code: string) => words[`language.${code}`] ?? code;
@@ -22,9 +24,12 @@ export function Translations({ label, base, held, takes, send }: { label: string
   if (!takes || (!shown.length && !free.length)) return null;
   const drop = (code: string) => setAdded(added.filter((one) => one !== code));
   const commit = (code: string, text: string) => {
-    if (text.trim()) return send(code, text);
+    if (text.trim()) {
+      written.current.add(code);
+      return send(code, text);
+    }
     drop(code);
-    if (kept[code] !== undefined) send(code, "");
+    if (kept[code] !== undefined || written.current.delete(code)) send(code, "");
   };
   const add = (code: string) => {
     if (!code) return;
