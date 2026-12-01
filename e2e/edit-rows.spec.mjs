@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { editTab, openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 const TRAILS = "6F1E2A10-0000-4000-8000-0000000000A1";
 const HUTS = "6F1E2A10-0000-4000-8000-0000000000A2";
@@ -13,15 +15,20 @@ async function openEdit(page) {
   await expect(page.locator("#editTitle")).toHaveText("Edit map");
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 const answered = (page) => page.waitForResponse((response) => response.url().includes("/edit?"));
 
 // 94 a layer's row with its settings, which fold out under its › button
-const layerRow = (page, name) => page.locator("#editBody .layer-item")
-  .filter({ has: page.getByRole("switch", { name }) });
-const openSettings = (page, name) => layerRow(page, name).getByRole("button", { name: `Options ${name}` }).click();
+const layerRow = (page, name) =>
+  page.locator("#editBody .layer-item").filter({ has: page.getByRole("switch", { name }) });
+const openSettings = (page, name) =>
+  layerRow(page, name)
+    .getByRole("button", { name: `Options ${name}` })
+    .click();
 
 test("the map's name and note are written on the phone", async ({ page }) => {
   await openEdit(page);
