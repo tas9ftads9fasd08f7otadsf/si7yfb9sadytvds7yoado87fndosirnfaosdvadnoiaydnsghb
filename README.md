@@ -77,8 +77,10 @@ hand for a test address (`without_core`). CI passes the secret `MAPS_CORE_READ_T
 
 **Taking a newer core** (maps-core's `README.md`, "How a change reaches the app and the site"): after a maps-core PR
 merges, a PR here sets `mapsCore.ref` to the merged commit (`git ls-remote https://github.com/blindspot-maps/maps-core
-master`) and `mapsCore.sha256` to the sum `npm run build:core` prints for it; the build refuses a module that is not
-the pinned one, and so does the Core workflow, which prints the sum it built. `MAPS_CORE_REF=<sha>` tries a commit
+master`) and `mapsCore.sha256` to the sum GitHub's runner builds for it: run Core on demand with that commit and
+take the sum its summary prints. Another machine's `npm run build:core` can build other bytes from the same commit
+(a Linux container gave `9aced583…` where the runner gave `83397ca8…`, 221), and the Core workflow refuses a module
+that is not the pinned one. `MAPS_CORE_REF=<sha>` tries a commit
 before it is pinned. Nothing follows maps-core's `master` by itself, and nobody pushes to it.
 The site's words come from rikimaps, which `rikimaps.ref` pins apart from the core: `npm run build:words` (`RIKIMAPS_DIR`
 a checkout of rikimaps at that commit, read only; `RIKIMAPS_REF` tries another) reads rikimaps' key list
