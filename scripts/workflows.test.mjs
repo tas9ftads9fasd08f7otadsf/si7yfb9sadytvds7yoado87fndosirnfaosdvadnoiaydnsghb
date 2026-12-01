@@ -319,43 +319,41 @@ describe("the app's update", () => {
   });
 });
 
-// 88 the core is built from a pinned rikimaps commit, before the site is packed, and a deploy needs it
+// 88 the core is built from a pinned commit, before the site is packed, and a deploy needs it
 describe("the core's pipeline", () => {
   const core = read("core.yml");
   const release = read("release.yml");
   const deploy = read("deploy-site.yml");
 
-  it("checks out the private rikimaps at the pinned commit with a secret token", () => {
+  // 218 rikimaps is checked out for the words, glyphs and sprite alone, at rikimaps.ref
+  it("checks out the private rikimaps at its pinned commit with a secret token", () => {
     expect(core).toContain("repository: skifahrer/rikimaps");
-    expect(core).toContain("ref: ${{ steps.pin.outputs.ref }}");
+    expect(core).toContain("ref: ${{ steps.pin.outputs.app }}");
     expect(core).toContain("token: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
-    expect(core).toContain("rikiCore?.ref");
+    expect(core).toContain("require('./package.json').rikimaps?.ref");
+    expect(core).not.toContain("rikiCore");
     expect(core).not.toMatch(/token:\s*["']?[^$\s"']/);
   });
 
-  // 146 a core cut is built and tested on Linux by hand, on its branch, before it is pinned
-  it("may be run by hand on another rikimaps branch or commit, built as that commit", () => {
+  // 146 a core cut is built and tested on Linux by hand, before it is pinned
+  // 218 the commit asked for is maps-core's
+  it("may be run by hand on another maps-core commit", () => {
     expect(core).toMatch(/workflow_dispatch:\s*\n(\s*#.*\n)*\s*inputs:\s*\n\s*ref:/);
     expect(core).toContain("ASKED: ${{ inputs.ref }}");
-    expect(core).toContain('echo "ref=${ASKED:-${maps:-$(node -p');
-    expect(core).toContain('echo "RIKI_CORE_REF=$(git -C rikimaps rev-parse HEAD)" >> "$GITHUB_ENV"');
-    expect(core.indexOf("RIKI_CORE_REF=")).toBeLessThan(core.indexOf("npm run build:core"));
+    expect(core).toContain('echo "ref=${ASKED:-$(node -p "require(\'./package.json\').mapsCore?.ref');
+    expect(core).toContain('echo "MAPS_CORE_REF=$ASKED" >> "$GITHUB_ENV"');
+    expect(core.indexOf("MAPS_CORE_REF=")).toBeLessThan(core.indexOf("npm run build:core"));
   });
 
-  // 213 the phase 4 switch to maps-core is only a pin change
-  it("builds from maps-core with its secret when mapsCore is pinned, and from rikimaps as before otherwise", () => {
-    expect(core).toContain("require('./package.json').mapsCore?.ref");
-    expect(core).toContain("echo maps-core || echo rikimaps");
+  // 218 the module comes from maps-core with its secret; rikimaps keeps the words, glyphs and sprite
+  it("builds the module from maps-core with its secret, and the words and assets from rikimaps", () => {
     expect(core).toContain("MAPS_CORE_READ_TOKEN:\n        description:");
-    expect(core).toContain(
-      "MAPS_CORE_TOKEN: ${{ steps.pin.outputs.source == 'maps-core' && secrets.MAPS_CORE_READ_TOKEN || '' }}",
-    );
-    expect(core).toContain('echo "MAPS_CORE_REF=$ASKED" >> "$GITHUB_ENV"');
+    expect(core).toContain("MAPS_CORE_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
     expect(core).not.toMatch(/echo[^\n]*MAPS_CORE_TOKEN/);
-    // rikimaps' own checkout, tests, words and assets stay with it; the module's test runs for either
-    const pinned = core.match(/if: steps\.pin\.outputs\.ref != ''[^\n]*/g);
-    expect(pinned.filter((line) => line.endsWith("&& steps.pin.outputs.source == 'rikimaps'"))).toHaveLength(6);
+    expect(core).toMatch(/Build, optimise and load it\n\s*if: steps\.pin\.outputs\.ref != ''\n/);
     expect(core).toMatch(/Test the module on recorded records\n\s*if: steps\.pin\.outputs\.ref != ''\n/);
+    expect(core.match(/if: steps\.pin\.outputs\.app != ''/g)).toHaveLength(5);
+    expect(core).toContain('echo "RIKIMAPS_REF=$(git -C rikimaps rev-parse HEAD)" >> "$GITHUB_ENV"');
     for (const caller of [release, read("deploy-latest.yml")])
       expect(caller).toContain("MAPS_CORE_READ_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
   });
@@ -367,10 +365,9 @@ describe("the core's pipeline", () => {
     expect(core).toMatch(/workflow_call:/);
   });
 
-  it("runs rikimaps' own core tests, which its CI no longer does, with the toolchain it built with", () => {
-    expect(core).toContain("rikimaps/tools/linux-core-tests.sh");
-    expect(core).toContain("SWIFT:");
-    expect(core.indexOf("npm run build:core")).toBeLessThan(core.indexOf("linux-core-tests.sh"));
+  // 218 maps-core's own CI runs the core's tests; rikimaps' runner goes with its copy of the core
+  it("leaves the core's own tests to maps-core's CI", () => {
+    for (const workflow of [core, read("core-on-demand.yml")]) expect(workflow).not.toContain("linux-core-tests.sh");
   });
 
   // 91 the words are made from the same checkout, and checked against the generator they replace
@@ -413,7 +410,7 @@ describe("the core's pipeline", () => {
   });
 });
 
-// 96 the core is built by hand for any rikimaps commit and kept where fetch:core finds it
+// 96 the core is built by hand for any maps-core commit and kept where fetch:core finds it
 describe("the core on demand", () => {
   const onDemand = read("core-on-demand.yml");
 
@@ -427,10 +424,13 @@ describe("the core on demand", () => {
   it("builds the commit asked for, or the pin, and names the artifact by the commit built", () => {
     expect(onDemand).toContain("ASKED: ${{ inputs.ref }}");
     expect(onDemand).not.toMatch(/run:[^\n]*\$\{\{ inputs\./);
-    expect(onDemand).toContain("RIKI_CORE_REF: ${{ steps.commit.outputs.sha }}");
+    // 218 a maps-core commit, resolved with its secret and cloned by build-core.mjs
+    expect(onDemand).toContain("MAPS_CORE_REF: ${{ steps.commit.outputs.sha }}");
+    expect(onDemand).toContain('gh api "repos/blindspot-maps/maps-core/commits/$REF" --jq .sha');
+    expect(onDemand).toContain("MAPS_CORE_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
+    expect(onDemand).not.toContain("skifahrer/rikimaps");
     expect(onDemand).toContain("name: riki-core-${{ steps.commit.outputs.sha }}");
     expect(onDemand).toContain("retention-days: 90");
-    expect(onDemand).toContain("rikimaps/tools/linux-core-tests.sh");
   });
 
   it("is the workflow fetch:core asks for", async () => {
@@ -493,9 +493,14 @@ describe("the deploy of the latest", () => {
     expect(latest).not.toContain("update-app.yml");
   });
 
-  it("names rikimaps' newest commit by its full sha and builds the core there", () => {
+  // 218 the module from maps-core's newest commit, the words and glyphs from rikimaps'
+  it("names maps-core's and rikimaps' newest commits by their full shas and builds there", () => {
+    expect(latest).toContain('gh api "repos/blindspot-maps/maps-core/commits/${BRANCH:-HEAD}" --jq .sha');
+    expect(latest).toContain("BRANCH: ${{ inputs.maps_core_branch }}");
+    expect(latest).toContain("GH_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
     expect(latest).toContain('gh api "repos/skifahrer/rikimaps/commits/${BRANCH:-HEAD}" --jq .sha');
     expect(latest).toContain("BRANCH: ${{ inputs.rikimaps_branch }}");
+    expect(latest).toContain("rikimaps_ref: ${{ needs.latest.outputs.app }}");
     expect(latest).not.toMatch(/run:[^\n]*\$\{\{ inputs\./);
     expect(latest).toMatch(/\^\[0-9a-f\]\{40\}\$/);
     expect(latest).toContain("uses: ./.github/workflows/core.yml");
@@ -519,7 +524,8 @@ describe("the deploy of the latest", () => {
     for (const step of ["npm run lint", "npm run typecheck", "npm test", "npm run test:php"])
       expect(pack).toContain(`run: ${step}`);
     expect(pack).toContain("RIKI_CORE_WASM: dist/riki-core/riki-core.wasm");
-    expect(pack).toContain("RIKI_CORE_REF: ${{ needs.latest.outputs.sha }}");
+    expect(pack).toContain("MAPS_CORE_REF: ${{ needs.latest.outputs.sha }}");
+    expect(pack).toContain("RIKIMAPS_REF: ${{ needs.latest.outputs.app }}");
     expect(pack.indexOf("npm test")).toBeLessThan(pack.indexOf("npm run pack:web"));
     expect(pack).toContain("name: web-site-latest");
   });

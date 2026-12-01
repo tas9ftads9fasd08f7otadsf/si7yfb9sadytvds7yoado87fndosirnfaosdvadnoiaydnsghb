@@ -1,11 +1,10 @@
-// Builds riki-core.wasm, the module the site loads, from the commit package.json pins: rikiCore.ref in rikimaps
-// or mapsCore.ref in maps-core, one of the two. The documented swift build, wasm-opt -Oz, a load as the site does
-// it, and dist/riki-core/ with the module, its .sha256 and its size. The contract is the wasm package's README.
+// Builds riki-core.wasm, the module the site loads, from the maps-core commit package.json pins (mapsCore.ref).
+// The documented swift build, wasm-opt -Oz, a load as the site does it, and dist/riki-core/ with the module, its
+// .sha256 and its size. The contract is maps-core's Wasm/README.md.
 //
-//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:core     # a checkout at rikiCore.ref; nothing is written in it
-//     RIKI_CORE_REF=<sha> npm run build:core               # try a commit before it is pinned
-//     MAPS_CORE_DIR, MAPS_CORE_REF                          # the same for mapsCore
-//     MAPS_CORE_TOKEN=<token> npm run build:core           # else maps-core, private, is cloned with it
+//     MAPS_CORE_TOKEN=<token> npm run build:core           # maps-core, private, is cloned with it
+//     MAPS_CORE_DIR=/path/to/maps-core npm run build:core  # or a checkout at mapsCore.ref; nothing is written in it
+//     MAPS_CORE_REF=<sha> npm run build:core               # try a commit before it is pinned
 //     SWIFT=/path/to/swift                                  # else swift on PATH, else the cache this script fills
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,9 +18,9 @@ import { WASI } from "@bjorn3/browser_wasi_shim";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** What rikimaps' tools/linux-core/wasm/README.md says to build with and to expect. */
+/** What maps-core's Wasm/README.md says to build with and to expect. */
 export const CONTRACT = {
-  package: "tools/linux-core/wasm",
+  package: "Wasm",
   product: "riki-core",
   toolchain: {
     release: "swift-6.2-RELEASE",
@@ -59,38 +58,23 @@ export const CONTRACT = {
   exports: ["memory", "riki_alloc", "riki_free", "riki_version"],
 };
 
-/** 213 The repositories a pin may name, the wasm package in each, and the fixed name each checkout builds as. */
-export const SOURCES = {
-  rikimaps: {
-    pin: "rikiCore",
-    package: CONTRACT.package,
-    prefix: "/rikimaps",
-    dirEnv: "RIKIMAPS_DIR",
-    refEnv: "RIKI_CORE_REF",
-  },
-  "maps-core": {
-    pin: "mapsCore",
-    package: "Wasm",
-    prefix: "/maps-core",
-    dirEnv: "MAPS_CORE_DIR",
-    refEnv: "MAPS_CORE_REF",
-    repository: "blindspot-maps/maps-core",
-    tokenEnv: "MAPS_CORE_TOKEN",
-  },
+/** 218 The repository the module comes from, its wasm package, and the fixed name its checkout builds as. */
+export const SOURCE = {
+  pin: "mapsCore",
+  package: CONTRACT.package,
+  prefix: "/maps-core",
+  dirEnv: "MAPS_CORE_DIR",
+  refEnv: "MAPS_CORE_REF",
+  repository: "blindspot-maps/maps-core",
+  tokenEnv: "MAPS_CORE_TOKEN",
 };
 
-/** 213 The source package.json pins, and its pin as the asked ref leaves it; both pins or neither is an error. */
+/** 218 The pin to build, as the asked ref leaves it; rikimaps no longer builds the module. */
 export function sourceFor(own, env = {}) {
-  const pinned = Object.values(SOURCES).filter((source) => readPin(own[source.pin]).ref);
-  if (pinned.length !== 1) {
-    const names = Object.values(SOURCES).map((source) => source.pin);
-    throw new Error(
-      `package.json pins ${pinned.length ? "both " : "neither "}${names.join(pinned.length ? " and " : " nor ")}: ` +
-        "set the ref of exactly one",
-    );
-  }
-  const source = pinned[0];
-  return { source, pin: pinFor(own[source.pin], env[source.refEnv]) };
+  if (own.rikiCore) throw new Error("package.json still pins rikiCore: the module comes from mapsCore alone");
+  const pin = pinFor(own[SOURCE.pin], env[SOURCE.refEnv]);
+  if (!pin.ref) throw new Error(`package.json pins no ${SOURCE.pin}.ref and ${SOURCE.refEnv} is not set`);
+  return { source: SOURCE, pin };
 }
 
 /** 213 The git calls that fetch one maps-core commit, the token in git's config by environment, never an argument. */
@@ -113,11 +97,6 @@ export function cloneSteps(source, ref, dir, token) {
 /** 213 The checkout to build: the source's dir from the environment, else maps-core cloned with its token. */
 export function checkoutFor(source, pin, env, run = gitRun) {
   if (env[source.dirEnv]) return env[source.dirEnv];
-  if (!source.tokenEnv) {
-    throw new Error(
-      `${source.dirEnv} is not set: point it at a checkout at ${source.pin}.ref (read only; nothing is written in it)`,
-    );
-  }
   const token = env[source.tokenEnv];
   if (!token)
     throw new Error(`neither ${source.dirEnv} nor ${source.tokenEnv} is set: ${source.repository} is private`);
@@ -141,7 +120,7 @@ const SEMVER = /^\d+\.\d+\.\d+$/;
 export const SCRATCH = "/tmp/riki-core-build";
 
 /** The arguments of the documented swift build, plus what makes its bytes the same at any checkout path. */
-export function swiftBuildArgs(dir, scratch = SCRATCH, prefix = SOURCES.rikimaps.prefix) {
+export function swiftBuildArgs(dir, scratch = SCRATCH, prefix = SOURCE.prefix) {
   return [
     "build",
     "--swift-sdk",
@@ -176,7 +155,7 @@ export function verifySize(size, budget = SIZE_BUDGET) {
   if (size.brotli > budget) {
     throw new Error(
       `riki-core.wasm is ${size.brotli} bytes brotli, over the budget of ${budget}: ` +
-        "rikimaps' tools/linux-core/wasm/README.md says what the module may not carry, ICU's data first",
+        "maps-core's Wasm/README.md says what the module may not carry, ICU's data first",
     );
   }
 }
@@ -187,7 +166,7 @@ export function sizes(bytes) {
   return { raw: bytes.length, brotli };
 }
 
-/** The pin from package.json: the rikimaps commit to build, and the checksum its module is expected to have. */
+/** A pin from package.json: the commit to build from, and the checksum its module is expected to have. */
 export function readPin(pin) {
   return { ref: pin?.ref || null, sha256: pin?.sha256 || null };
 }
@@ -204,7 +183,7 @@ export function checkoutProblem(
   dir,
   ref,
   git = (args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim(),
-  source = SOURCES.rikimaps,
+  source = SOURCE,
 ) {
   if (!existsSync(path.join(dir, source.package, "Package.swift"))) {
     return `${dir} has no ${source.package}/Package.swift: it is not a checkout of ${source.pin}'s wasm package`;
@@ -223,7 +202,7 @@ export function verifySum(bytes, wanted, what) {
 }
 
 /** The module's own checksum against the pin: a build that is not the pinned one is not shipped. */
-export function verifyPinned(got, pinned, name = SOURCES.rikimaps.pin) {
+export function verifyPinned(got, pinned, name = SOURCE.pin) {
   if (pinned && got !== pinned) {
     throw new Error(
       `riki-core.wasm built to ${got}, but ${name}.sha256 in package.json is ${pinned}: bump the pin if the commit changed`,
@@ -347,7 +326,7 @@ async function keepObjects(release, into) {
   }
 }
 
-export async function build({ dir, pin, out, source = SOURCES.rikimaps, env = process.env }) {
+export async function build({ dir, pin, out, source = SOURCE, env = process.env }) {
   const problem = checkoutProblem(dir, pin.ref, undefined, source);
   if (problem) throw new Error(problem);
   const scratch = SCRATCH;

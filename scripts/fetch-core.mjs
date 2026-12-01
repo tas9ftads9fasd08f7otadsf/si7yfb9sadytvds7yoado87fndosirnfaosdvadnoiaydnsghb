@@ -1,7 +1,7 @@
 // Takes riki-core.wasm that .github/workflows/core-on-demand.yml built into dist/riki-core/, checked as a build is.
 //
 //     npm run fetch:core                         # the commit package.json pins
-//     RIKI_CORE_REF=<40-char sha> npm run fetch:core
+//     MAPS_CORE_REF=<40-char sha> npm run fetch:core
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
@@ -23,23 +23,23 @@ export function newestArtifact(artifacts) {
 /** The commit to fetch: one asked for, else the pin; the artifact is named by the full sha. */
 export function refToFetch(pinned, asked) {
   const ref = asked || readPin(pinned).ref;
-  if (!ref) throw new Error("rikiCore.ref in package.json pins no rikimaps commit and RIKI_CORE_REF is not set");
+  if (!ref) throw new Error("mapsCore.ref in package.json pins no maps-core commit and MAPS_CORE_REF is not set");
   if (!COMMIT.test(ref)) throw new Error(`${ref} is not a full commit sha: the artifact is named by all 40 characters`);
   return ref;
 }
 
-/** The module against its .sha256, against rikiCore.sha256 when it is the pinned commit, then loaded. */
+/** The module against its .sha256, against mapsCore.sha256 when it is the pinned commit, then loaded. */
 export async function checkFetched(bytes, sumFile, pinned, ref) {
   const sum = sumFile.trim().split(/\s+/)[0];
   verifySum(bytes, sum, "the downloaded riki-core.wasm");
   const pin = readPin(pinned);
-  if (pin.ref === ref) verifyPinned(sum, pin.sha256);
+  if (pin.ref === ref) verifyPinned(sum, pin.sha256, "mapsCore");
   return smoke(bytes);
 }
 
 async function main() {
   const own = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-  const ref = refToFetch(own.rikiCore, process.env.RIKI_CORE_REF);
+  const ref = refToFetch(own.mapsCore, process.env.MAPS_CORE_REF);
   const name = artifactName(ref);
   const gh = (args) => execFileSync("gh", args, { cwd: ROOT, encoding: "utf8" });
   const listed = JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/artifacts?name=${name}&per_page=100`]));
@@ -52,8 +52,8 @@ async function main() {
   await mkdir(out, { recursive: true });
   gh(["run", "download", String(artifact.workflow_run.id), "-n", name, "-D", out]);
   const wasm = path.join(out, "riki-core.wasm");
-  const version = await checkFetched(await readFile(wasm), await readFile(`${wasm}.sha256`, "utf8"), own.rikiCore, ref);
-  console.log(`riki-core.wasm ${version.version} (rikimaps ${ref.slice(0, 10)}) fetched into ${out}`);
+  const version = await checkFetched(await readFile(wasm), await readFile(`${wasm}.sha256`, "utf8"), own.mapsCore, ref);
+  console.log(`riki-core.wasm ${version.version} (maps-core ${ref.slice(0, 10)}) fetched into ${out}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

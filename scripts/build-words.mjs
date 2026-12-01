@@ -1,8 +1,8 @@
-// Makes the site's words files from rikimaps' tables at the pinned commit (rikiCore.ref), as the contract in
+// Makes the site's words files from rikimaps' tables at the pinned commit (rikimaps.ref), as the contract in
 // rikimaps' .planning/web-icloud.md §2 says: `words/<lang>.json` for English and every language of the app, and
 // `words/languages.json`, written to dist/words/ (`<lang>.json` and `languages.json` in it).
 //
-//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:words      # a checkout at rikiCore.ref; read only
+//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:words      # a checkout at rikimaps.ref; read only
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -231,13 +231,13 @@ export async function write(files, out) {
 
 async function main() {
   const own = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-  const ref = process.env.RIKI_CORE_REF || own.rikiCore?.ref;
+  const ref = process.env.RIKIMAPS_REF || own.rikimaps?.ref;
   if (!ref) {
-    console.warn("the site's words are not made: rikiCore.ref in package.json pins no rikimaps commit yet");
+    console.warn("the site's words are not made: rikimaps.ref in package.json pins no rikimaps commit yet");
     return;
   }
   const dir = process.env.RIKIMAPS_DIR;
-  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikiCore.ref (read only)");
+  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikimaps.ref (read only)");
   const files = await fromCheckout(dir);
   const out = process.env.RIKI_WORDS_DIR || path.join(ROOT, "dist", "words");
   await write(files, path.join(out));

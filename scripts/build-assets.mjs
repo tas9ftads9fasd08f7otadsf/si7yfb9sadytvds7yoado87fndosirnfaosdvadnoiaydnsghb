@@ -1,8 +1,8 @@
-// Makes the site's glyphs and base sprite from the rikimaps checkout at the pinned commit (rikiCore.ref), read only:
+// Makes the site's glyphs and base sprite from the rikimaps checkout at the pinned commit (rikimaps.ref), read only:
 // dist/assets/glyphs/<font stack>/<range>.pbf and dist/assets/sprites/temaki-sprite{,@2x}.{json,png}, which
 // pack:web puts under out/.
 //
-//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:assets      # a checkout at rikiCore.ref
+//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:assets      # a checkout at rikimaps.ref
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
@@ -54,12 +54,12 @@ export async function write(files, out) {
 
 async function main() {
   const own = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-  if (!(process.env.RIKI_CORE_REF || own.rikiCore?.ref)) {
-    console.warn("the site's glyphs and sprite are not made: rikiCore.ref in package.json pins no rikimaps commit yet");
+  if (!(process.env.RIKIMAPS_REF || own.rikimaps?.ref)) {
+    console.warn("the site's glyphs and sprite are not made: rikimaps.ref in package.json pins no rikimaps commit yet");
     return;
   }
   const dir = process.env.RIKIMAPS_DIR;
-  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikiCore.ref (read only)");
+  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikimaps.ref (read only)");
   const files = await fromCheckout(dir);
   const out = process.env.RIKI_ASSETS_DIR || path.join(ROOT, "dist", "assets");
   await write(files, out);

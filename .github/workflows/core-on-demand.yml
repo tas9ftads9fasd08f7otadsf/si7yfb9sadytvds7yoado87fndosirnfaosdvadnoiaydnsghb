@@ -1,12 +1,12 @@
 name: Core on demand
 
-# riki-core.wasm for the pinned or any rikimaps commit, kept 90 days as riki-core-<commit> for
+# riki-core.wasm for the pinned or any maps-core commit, kept 90 days as riki-core-<commit> for
 # `npm run fetch:core`. Not a release: rikimaps takes the newest release as the editor's bundle.
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: rikimaps commit, branch or tag; empty builds the commit package.json pins
+        description: maps-core commit, branch or tag; empty builds the commit package.json pins
         type: string
         required: false
         default: ""
@@ -36,27 +36,27 @@ jobs:
         env:
           ASKED: ${{ inputs.ref }}
         run: |
-          ref="${ASKED:-$(node -p "require('./package.json').rikiCore.ref || ''")}"
+          ref="${ASKED:-$(node -p "require('./package.json').mapsCore?.ref || ''")}"
           if [ -z "$ref" ]; then
-            echo "::error::No ref given and rikiCore.ref in package.json pins no rikimaps commit"
+            echo "::error::No ref given and mapsCore.ref in package.json pins no maps-core commit"
             exit 1
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
-      # Private: the token is the repository secret RIKIMAPS_READ_TOKEN, which skifahrer creates.
-      - name: Check out rikimaps
-        uses: actions/checkout@v5
-        with:
-          repository: skifahrer/rikimaps
-          ref: ${{ steps.asked.outputs.ref }}
-          token: ${{ secrets.RIKIMAPS_READ_TOKEN }}
-          path: rikimaps
-          persist-credentials: false
-
       # A branch or tag moves; the artifact is named by the commit it was built from.
+      # Private: the token is the repository secret MAPS_CORE_READ_TOKEN, which skifahrer creates.
       - id: commit
         name: Name the commit
-        run: echo "sha=$(git -C rikimaps rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
+          REF: ${{ steps.asked.outputs.ref }}
+        run: |
+          sha="$(gh api "repos/blindspot-maps/maps-core/commits/$REF" --jq .sha)"
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::maps-core answered no commit for $REF"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Cache the Swift toolchain
         uses: actions/cache@v5
@@ -69,18 +69,13 @@ jobs:
           path: ~/.swiftpm/swift-sdks
           key: riki-swift-wasm-sdk-6.2-RELEASE-fe4e8648
 
+      # maps-core's own CI runs the core's and the wasm package's tests.
       - name: Build, optimise and load it
         env:
-          RIKIMAPS_DIR: ${{ github.workspace }}/rikimaps
-          RIKI_CORE_REF: ${{ steps.commit.outputs.sha }}
+          MAPS_CORE_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
+          MAPS_CORE_REF: ${{ steps.commit.outputs.sha }}
           RIKI_CORE_OBJECTS: ${{ runner.temp }}/objects
         run: npm run build:core
-
-      - name: Test the core at that commit
-        env:
-          SWIFT: ~/.cache/riki-swift/swift-6.2-RELEASE-ubuntu24.04/usr/bin/swift
-        run: |
-          SWIFT="${SWIFT/#\~/$HOME}" rikimaps/tools/linux-core-tests.sh
 
       - uses: actions/upload-artifact@v6
         if: success()
@@ -94,7 +89,7 @@ jobs:
         env:
           SHA: ${{ steps.commit.outputs.sha }}
         run: |
-          printf '### riki-core-%s\n\n`RIKI_CORE_REF=%s npm run fetch:core`\n' "$SHA" "$SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf '### riki-core-%s\n\n`MAPS_CORE_REF=%s npm run fetch:core`\n' "$SHA" "$SHA" >> "$GITHUB_STEP_SUMMARY"
 
       # 178 A build refused by its sum is kept under another name, for fetch:core never to take it.
       - uses: actions/upload-artifact@v6

@@ -1,12 +1,17 @@
 name: Deploy latest
 
-# 164 The site from master and riki-core.wasm, words and glyphs from rikimaps' newest commit, deployed by hand.
+# 164 The site from master, riki-core.wasm from maps-core's newest commit and words and glyphs from rikimaps', by hand.
 # No release is cut, so the app keeps its bundle, and the next merge's release deploys the pin again.
 on:
   workflow_dispatch:
     inputs:
+      maps_core_branch:
+        description: maps-core branch whose newest commit is built; its default branch when empty
+        type: string
+        required: false
+        default: ""
       rikimaps_branch:
-        description: rikimaps branch whose newest commit is built; its default branch when empty
+        description: rikimaps branch whose newest words and glyphs are taken; its default branch when empty
         type: string
         required: false
         default: ""
@@ -20,13 +25,30 @@ concurrency:
 
 jobs:
   latest:
-    name: Find rikimaps' newest commit
+    name: Find the newest commits
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       sha: ${{ steps.newest.outputs.sha }}
+      app: ${{ steps.app.outputs.sha }}
     steps:
       - id: newest
+        env:
+          GH_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
+          BRANCH: ${{ inputs.maps_core_branch }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::MAPS_CORE_READ_TOKEN is not set, so maps-core cannot be read"
+            exit 1
+          fi
+          sha="$(gh api "repos/blindspot-maps/maps-core/commits/${BRANCH:-HEAD}" --jq .sha)"
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::maps-core answered no commit for ${BRANCH:-its default branch}"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          printf '### maps-core %s\n' "$sha" >> "$GITHUB_STEP_SUMMARY"
+      - id: app
         env:
           GH_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}
           BRANCH: ${{ inputs.rikimaps_branch }}
@@ -49,6 +71,7 @@ jobs:
     uses: ./.github/workflows/core.yml
     with:
       ref: ${{ needs.latest.outputs.sha }}
+      rikimaps_ref: ${{ needs.latest.outputs.app }}
     secrets:
       RIKIMAPS_READ_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}
       MAPS_CORE_READ_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
@@ -92,9 +115,10 @@ jobs:
       - run: npm run test:php
       - name: Pack the site with the newest core
         env:
-          RIKI_CORE_REF: ${{ needs.latest.outputs.sha }}
+          MAPS_CORE_REF: ${{ needs.latest.outputs.sha }}
+          RIKIMAPS_REF: ${{ needs.latest.outputs.app }}
         run: |
-          WEB_EDITOR_VERSION="$(node -p "require('./package.json').version")+rikimaps.${RIKI_CORE_REF:0:10}"
+          WEB_EDITOR_VERSION="$(node -p "require('./package.json').version")+core.${MAPS_CORE_REF:0:10}"
           npm run build:web
           WEB_EDITOR_VERSION="$WEB_EDITOR_VERSION" npm run pack:web
       - uses: actions/upload-artifact@v6

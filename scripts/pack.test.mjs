@@ -95,11 +95,12 @@ describe("the site's core", async () => {
     expect(answer.said).toContain("not pinned");
   });
 
+  // 218 the module is maps-core's
   it("is taken when its sha256 matches", async () => {
     const bytes = Buffer.from("\0asm");
     const dir = await folder(bytes, createHash("sha256").update(bytes).digest("hex"));
     expect(await pinnedCore({ ref: "0123456789abcdef", sha256: null }, dir))
-      .toEqual({ wasm: path.join(dir, "riki-core.wasm"), said: "riki-core.wasm from rikimaps 0123456789" });
+      .toEqual({ wasm: path.join(dir, "riki-core.wasm"), said: "riki-core.wasm from maps-core 0123456789" });
   });
 
   // 88 the pin's own checksum is the one a build has to reproduce
@@ -110,10 +111,11 @@ describe("the site's core", async () => {
     expect(answer.said).toContain("packed without it");
   });
 
+  // 218 the pin is mapsCore's
   it("fails when the pin's sha256 is not the module's", async () => {
     const bytes = Buffer.from("\0asm");
     const dir = await folder(bytes, createHash("sha256").update(bytes).digest("hex"));
-    await expect(pinnedCore({ ref: "0123456789abcdef", sha256: "0".repeat(64) }, dir)).rejects.toThrow("rikiCore.sha256");
+    await expect(pinnedCore({ ref: "0123456789abcdef", sha256: "0".repeat(64) }, dir)).rejects.toThrow("mapsCore.sha256");
   });
 
   it("fails when a pinned release is not there, and when it was altered", async () => {
@@ -121,17 +123,20 @@ describe("the site's core", async () => {
     await expect(pinnedCore({ ref: "0123456789abcdef" }, await folder(Buffer.from("x"), "0".repeat(64)))).rejects.toThrow("its .sha256 says");
   });
 
-  // 164 the newest rikimaps commit's core is packed, held to its own .sha256 and not to the pin's
-  it("is taken from the commit RIKI_CORE_REF names, without the pin's sum", async () => {
-    const { packPin } = await import("./pack-web.mjs");
+  // 164 the newest commit's core is packed, held to its own .sha256 and not to the pin's
+  // 218 MAPS_CORE_REF names the module's commit, RIKIMAPS_REF the words' and glyphs'
+  it("is taken from the commit MAPS_CORE_REF names, without the pin's sum", async () => {
+    const { appPin, packPin } = await import("./pack-web.mjs");
     const pinned = { ref: "0123456789abcdef", sha256: "0".repeat(64) };
     const bytes = Buffer.from("\0asm");
     const dir = await folder(bytes, createHash("sha256").update(bytes).digest("hex"));
-    const pin = packPin(pinned, { RIKI_CORE_REF: "fedcba9876543210" });
+    const pin = packPin(pinned, { MAPS_CORE_REF: "fedcba9876543210", RIKIMAPS_REF: "aaaa" });
     expect(pin).toEqual({ ref: "fedcba9876543210", sha256: null });
-    expect((await pinnedCore(pin, dir)).said).toBe("riki-core.wasm from rikimaps fedcba9876");
+    expect((await pinnedCore(pin, dir)).said).toBe("riki-core.wasm from maps-core fedcba9876");
     expect(packPin(pinned, {})).toEqual(pinned);
-    await expect(pinnedCore(packPin(pinned, {}), dir)).rejects.toThrow("rikiCore.sha256");
+    await expect(pinnedCore(packPin(pinned, {}), dir)).rejects.toThrow("mapsCore.sha256");
+    expect(appPin({ ref: "abc" }, { RIKIMAPS_REF: "def", MAPS_CORE_REF: "fedcba9876543210" }).ref).toBe("def");
+    expect(appPin({ ref: "abc" }, {}).ref).toBe("abc");
   });
 });
 
