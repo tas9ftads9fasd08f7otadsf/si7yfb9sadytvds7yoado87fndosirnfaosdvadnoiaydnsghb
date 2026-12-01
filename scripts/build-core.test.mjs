@@ -20,6 +20,7 @@ import {
   sourceFor,
   stepLine,
   swiftBuildArgs,
+  builtModule,
   verifyPinned,
   verifySize,
   verifySum,
@@ -58,11 +59,17 @@ describe("the pin", () => {
     expect(pinFor(undefined, "abc123")).toEqual({ ref: "abc123", sha256: null });
   });
 
-  // 218 the contract is maps-core's Wasm/README.md
+  // 228 the module is where SwiftPM says, as 6.4.1 moved it from 6.2's folder
+  it("finds the module in the folder swift build prints", () => {
+    const bin = "/tmp/riki-core-build/build/wasm32-unknown-wasip1/release";
+    expect(builtModule(`warning: one\n${bin}\n`)).toBe(`${bin}/riki-core.wasm`);
+  });
+
+  // 218, 228 the contract is maps-core's Wasm/README.md, on Swift 6.4.1
   it("names the contract maps-core documents: the package, the product, both downloads and their sums", () => {
     expect(CONTRACT.package).toBe("Wasm");
     expect(CONTRACT.product).toBe("riki-core");
-    expect(CONTRACT.sdk.id).toBe("swift-6.2-RELEASE_wasm");
+    expect(CONTRACT.sdk.id).toBe("swift-6.4.1-RELEASE_wasm");
     expect(CONTRACT.sdk.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(CONTRACT.toolchain.sha256).toMatch(/^[0-9a-f]{64}$/);
     // 158 rikimaps 3560 lists riki_people, 175 3650 riki_switches, 176 3651 riki_export; others are refused
@@ -86,6 +93,8 @@ describe("the build's flags", () => {
     // 218 maps-core's checkout builds as /maps-core
     expect(here.join(" ")).toContain("-file-prefix-map -Xswiftc /home/runner/work/site/maps-core=/maps-core");
     expect(here[here.indexOf("--scratch-path") + 1]).toBe(`${SCRATCH}/build`);
+    // 228 Swift 6.4.1 defaults to Swift Build, whose layout the sums were not made on
+    expect(here.join(" ")).toContain("--build-system native");
     expect(there[there.indexOf("--scratch-path") + 1]).toBe(here[here.indexOf("--scratch-path") + 1]);
   });
 });

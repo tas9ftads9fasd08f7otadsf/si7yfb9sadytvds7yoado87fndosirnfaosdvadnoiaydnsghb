@@ -23,14 +23,14 @@ export const CONTRACT = {
   package: "Wasm",
   product: "riki-core",
   toolchain: {
-    release: "swift-6.2-RELEASE",
-    url: "https://download.swift.org/swift-6.2-release/ubuntu2404/swift-6.2-RELEASE/swift-6.2-RELEASE-ubuntu24.04.tar.gz",
-    sha256: "8e3d63a3371caad495e694414b9b9a22c5f68c6473077406c7296472a41bc077",
+    release: "swift-6.4.1-RELEASE",
+    url: "https://download.swift.org/swift-6.4.1-release/ubuntu2404/swift-6.4.1-RELEASE/swift-6.4.1-RELEASE-ubuntu24.04.tar.gz",
+    sha256: "7d246c7114077ad01dba4ad897628446ada4c489d6c7dbcf39ae3f25cbe17e8b",
   },
   sdk: {
-    id: "swift-6.2-RELEASE_wasm",
-    url: "https://download.swift.org/swift-6.2-release/wasm-sdk/swift-6.2-RELEASE/swift-6.2-RELEASE_wasm.artifactbundle.tar.gz",
-    sha256: "fe4e8648309fce86ea522e9e0d1dc48e82df6ba6e5743dbf0c53db8429fb5224",
+    id: "swift-6.4.1-RELEASE_wasm",
+    url: "https://download.swift.org/swift-6.4.1-release/wasm-sdk/swift-6.4.1-RELEASE/swift-6.4.1-RELEASE_wasm.artifactbundle.tar.gz",
+    sha256: "783e6128d174d9f975b4eda68be02a5960681b723ef372e6876a7c2543a365d8",
   },
   calls: [
     "riki_maps",
@@ -131,6 +131,9 @@ export function swiftBuildArgs(dir, scratch = SCRATCH, prefix = SOURCE.prefix) {
     CONTRACT.product,
     "--scratch-path",
     path.join(scratch, "build"),
+    // 228 6.4.1's default Swift Build lays out apart; the bytes were made the same on this one
+    "--build-system",
+    "native",
     "-debug-info-format",
     "none",
     "-Xswiftc",
@@ -265,7 +268,7 @@ function find(command, args = ["--version"]) {
   }
 }
 
-/** Swift 6.2's own `swift`: SWIFT, else the cache, which a missing toolchain is downloaded into. */
+/** Swift 6.4.1's own `swift`: SWIFT, else the cache, which a missing toolchain is downloaded into. */
 async function toolchain(download) {
   if (process.env.SWIFT) return process.env.SWIFT;
   const cache = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"), "riki-swift");
@@ -326,6 +329,11 @@ async function keepObjects(release, into) {
   }
 }
 
+/** The module in the folder `swift build --show-bin-path` printed, its last line. */
+export function builtModule(shown) {
+  return path.join(shown.trim().split("\n").pop(), `${CONTRACT.product}.wasm`);
+}
+
 export async function build({ dir, pin, out, source = SOURCE, env = process.env }) {
   const problem = checkoutProblem(dir, pin.ref, undefined, source);
   if (problem) throw new Error(problem);
@@ -340,7 +348,13 @@ export async function build({ dir, pin, out, source = SOURCE, env = process.env 
     stdio: "inherit",
     env: { ...env, PATH: `${path.dirname(swift)}:${env.PATH}` },
   });
-  const built = path.join(scratch, "build", "wasm32-unknown-wasip1", "release", `${CONTRACT.product}.wasm`);
+  // 228 Swift 6.4.1 lays its products out apart from 6.2: SwiftPM names the folder
+  const shown = execFileSync(swift, [...swiftBuildArgs(dir, scratch, source.prefix), "--show-bin-path"], {
+    cwd,
+    encoding: "utf8",
+    env: { ...env, PATH: `${path.dirname(swift)}:${env.PATH}` },
+  });
+  const built = builtModule(shown);
   const opt = path.join(ROOT, "node_modules", ".bin", "wasm-opt");
   if (!existsSync(opt)) throw new Error("wasm-opt is not installed: run npm ci");
   const wasm = path.join(out, "riki-core.wasm");

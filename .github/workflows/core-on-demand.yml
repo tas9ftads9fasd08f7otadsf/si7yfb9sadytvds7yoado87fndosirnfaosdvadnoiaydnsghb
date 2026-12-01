@@ -62,12 +62,12 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.cache/riki-swift
-          key: riki-swift-6.2-RELEASE-ubuntu24.04-8e3d63a3
+          key: riki-swift-6.4.1-RELEASE-ubuntu24.04-7d246c71
       - name: Cache the WebAssembly SDK
         uses: actions/cache@v5
         with:
           path: ~/.swiftpm/swift-sdks
-          key: riki-swift-wasm-sdk-6.2-RELEASE-fe4e8648
+          key: riki-swift-wasm-sdk-6.4.1-RELEASE-783e6128
 
       # maps-core's own CI runs the core's and the wasm package's tests.
       - name: Build, optimise and load it
