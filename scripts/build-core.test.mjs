@@ -20,6 +20,7 @@ import {
   sourceFor,
   stepLine,
   swiftBuildArgs,
+  builtModule,
   verifyPinned,
   verifySize,
   verifySum,
@@ -56,6 +57,12 @@ describe("the pin", () => {
     expect(pinFor(pinned, "b60e9e4c95")).toEqual(pinned);
     expect(pinFor(pinned, pinned.ref)).toEqual(pinned);
     expect(pinFor(undefined, "abc123")).toEqual({ ref: "abc123", sha256: null });
+  });
+
+  // 228 the module is where SwiftPM says, as 6.4.1 moved it from 6.2's folder
+  it("finds the module in the folder swift build prints", () => {
+    const bin = "/tmp/riki-core-build/build/wasm32-unknown-wasip1/release";
+    expect(builtModule(`warning: one\n${bin}\n`)).toBe(`${bin}/riki-core.wasm`);
   });
 
   // 218, 228 the contract is maps-core's Wasm/README.md, on Swift 6.4.1

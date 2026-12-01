@@ -326,6 +326,11 @@ async function keepObjects(release, into) {
   }
 }
 
+/** The module in the folder `swift build --show-bin-path` printed, its last line. */
+export function builtModule(shown) {
+  return path.join(shown.trim().split("\n").pop(), `${CONTRACT.product}.wasm`);
+}
+
 export async function build({ dir, pin, out, source = SOURCE, env = process.env }) {
   const problem = checkoutProblem(dir, pin.ref, undefined, source);
   if (problem) throw new Error(problem);
@@ -340,7 +345,13 @@ export async function build({ dir, pin, out, source = SOURCE, env = process.env 
     stdio: "inherit",
     env: { ...env, PATH: `${path.dirname(swift)}:${env.PATH}` },
   });
-  const built = path.join(scratch, "build", "wasm32-unknown-wasip1", "release", `${CONTRACT.product}.wasm`);
+  // 228 Swift 6.4.1 lays its products out apart from 6.2: SwiftPM names the folder
+  const shown = execFileSync(swift, [...swiftBuildArgs(dir, scratch, source.prefix), "--show-bin-path"], {
+    cwd,
+    encoding: "utf8",
+    env: { ...env, PATH: `${path.dirname(swift)}:${env.PATH}` },
+  });
+  const built = builtModule(shown);
   const opt = path.join(ROOT, "node_modules", ".bin", "wasm-opt");
   if (!existsSync(opt)) throw new Error("wasm-opt is not installed: run npm ci");
   const wasm = path.join(out, "riki-core.wasm");
