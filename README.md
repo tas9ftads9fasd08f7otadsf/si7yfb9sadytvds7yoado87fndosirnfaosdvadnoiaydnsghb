@@ -67,7 +67,7 @@ needs nothing. `config.php` is the one file tied to the address and is not in th
 core only once `mapsCore.ref` in `package.json` pins a commit of blindspot-maps/maps-core (private): `npm run build:core`
 builds `riki-core.wasm` from its `Wasm/`, cloned with `MAPS_CORE_TOKEN`, which it never prints, or taken from
 `MAPS_CORE_DIR`, a checkout at that commit, read only; the build writes `dist/riki-core/` here: the module, its
-`.sha256` and its size. It runs maps-core's documented swift build (`Wasm/README.md`, Swift 6.2 and its WebAssembly
+`.sha256` and its size. It runs maps-core's documented swift build (`Wasm/README.md`, Swift 6.4.1 and its WebAssembly
 SDK, both checked against their pinned sums), `wasm-opt -Oz` from the `binaryen` package, holds it to 5 MB brotli
 (`SIZE_BUDGET`; 4.8 MB at maps-core `4d0a9f19`, without ICU's data since rikimaps 3551), and loads the module as the
 site does, its name as the shim's one argument (Foundation traps without an `argv[0]`), calling `riki_version` and,

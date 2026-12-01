@@ -58,11 +58,11 @@ describe("the pin", () => {
     expect(pinFor(undefined, "abc123")).toEqual({ ref: "abc123", sha256: null });
   });
 
-  // 218 the contract is maps-core's Wasm/README.md
+  // 218, 228 the contract is maps-core's Wasm/README.md, on Swift 6.4.1
   it("names the contract maps-core documents: the package, the product, both downloads and their sums", () => {
     expect(CONTRACT.package).toBe("Wasm");
     expect(CONTRACT.product).toBe("riki-core");
-    expect(CONTRACT.sdk.id).toBe("swift-6.2-RELEASE_wasm");
+    expect(CONTRACT.sdk.id).toBe("swift-6.4.1-RELEASE_wasm");
     expect(CONTRACT.sdk.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(CONTRACT.toolchain.sha256).toMatch(/^[0-9a-f]{64}$/);
     // 158 rikimaps 3560 lists riki_people, 175 3650 riki_switches, 176 3651 riki_export; others are refused
