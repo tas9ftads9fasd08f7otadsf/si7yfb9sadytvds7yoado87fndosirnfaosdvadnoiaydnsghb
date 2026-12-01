@@ -64,21 +64,24 @@ needs nothing. `config.php` is the one file tied to the address and is not in th
 `composer install --working-dir=server` and `npm run test:php` run its PHPUnit tests, and
 `npm run test:e2e:web` runs the browser specs against the zip at `/` and under `/editor/`, with
 `e2e/mock-cloud.mjs` standing in for CloudKit and `e2e/fake-core.mjs` for `riki-core.wasm`. The site's zip carries the
-core only once `rikiCore.ref` in `package.json` pins a rikimaps commit: `npm run build:core` builds `riki-core.wasm` from
-it (`RIKIMAPS_DIR` is a checkout of rikimaps at that commit, read only; the build writes `dist/riki-core/` here:
-the module, its `.sha256` and its size). It runs rikimaps' documented swift build
-(`tools/linux-core/wasm/README.md`, Swift 6.2 and its WebAssembly SDK, both checked against their pinned sums),
-`wasm-opt -Oz` from the `binaryen` package, holds it to 5 MB brotli (`SIZE_BUDGET`; it is 4.4 MB at rikimaps 3731, without ICU's data since 3551), and loads the module as the site does, its name as the shim's one argument
-(Foundation traps without an `argv[0]`), calling `riki_version` and, once it is ready, `riki_maps`. The order is
-`npm run build:core`, `npm run build:web`, `npm run pack:web`; until a commit is pinned `pack:web` says so and packs
-without a core, and the deploy refuses such a zip unless it is run by hand for a test address (`without_core`). To
-take a newer core, set `rikiCore.ref` to the rikimaps commit and `rikiCore.sha256` to the module's (the build prints
-it, and refuses a module that is not the pinned one). `RIKI_CORE_REF=<sha>` tries a commit before it is pinned.
-Once the core lives in blindspot-maps/maps-core, `mapsCore: {ref, sha256}` replaces `rikiCore` (one of the two, never
-both): the build then takes maps-core's `Wasm/` from `MAPS_CORE_DIR`, or clones the private repository with
-`MAPS_CORE_TOKEN`, which it never prints, and `MAPS_CORE_REF` tries another commit. CI passes the secret
-`MAPS_CORE_READ_TOKEN`; the words, glyphs and sprite still come from rikimaps.
-The site's words come from the same pin: `npm run build:words` (same `RIKIMAPS_DIR`) reads rikimaps' key list
+core only once `mapsCore.ref` in `package.json` pins a commit of blindspot-maps/maps-core (private): `npm run build:core`
+builds `riki-core.wasm` from its `Wasm/`, cloned with `MAPS_CORE_TOKEN`, which it never prints, or taken from
+`MAPS_CORE_DIR`, a checkout at that commit, read only; the build writes `dist/riki-core/` here: the module, its
+`.sha256` and its size. It runs maps-core's documented swift build (`Wasm/README.md`, Swift 6.2 and its WebAssembly
+SDK, both checked against their pinned sums), `wasm-opt -Oz` from the `binaryen` package, holds it to 5 MB brotli
+(`SIZE_BUDGET`; 4.8 MB at maps-core `4d0a9f19`, without ICU's data since rikimaps 3551), and loads the module as the
+site does, its name as the shim's one argument (Foundation traps without an `argv[0]`), calling `riki_version` and,
+once it is ready, `riki_maps`. The order is `npm run build:core`, `npm run build:web`, `npm run pack:web`; until a
+commit is pinned `pack:web` says so and packs without a core, and the deploy refuses such a zip unless it is run by
+hand for a test address (`without_core`). CI passes the secret `MAPS_CORE_READ_TOKEN`, a token that reads maps-core.
+
+**Taking a newer core** (maps-core's `README.md`, "How a change reaches the app and the site"): after a maps-core PR
+merges, a PR here sets `mapsCore.ref` to the merged commit (`git ls-remote https://github.com/blindspot-maps/maps-core
+master`) and `mapsCore.sha256` to the sum `npm run build:core` prints for it; the build refuses a module that is not
+the pinned one, and so does the Core workflow, which prints the sum it built. `MAPS_CORE_REF=<sha>` tries a commit
+before it is pinned. Nothing follows maps-core's `master` by itself, and nobody pushes to it.
+The site's words come from rikimaps, which `rikimaps.ref` pins apart from the core: `npm run build:words` (`RIKIMAPS_DIR`
+a checkout of rikimaps at that commit, read only; `RIKIMAPS_REF` tries another) reads rikimaps' key list
 (`web-words.json`) and the `<lang>.lproj` tables and writes `dist/words/<lang>.json` and `languages.json`, which `pack:web`
 puts under `out/words/` (English alone, from the page's own sentences, while nothing is pinned; the contract is §2 of
 rikimaps' `.planning/web-icloud.md`). The page takes the language `languages.json` offers for `navigator.languages`:
@@ -110,11 +113,11 @@ built-in styles, Delete, the lock) is off.
 From rikimaps 3731 the module carries no field or case names (Swift's reflection metadata), only the type names Swift's runtime needs and the JSON keys of its answers; `real-core.test.ts` checks a few that only reflection would carry. The pinned module also lists the ten calls rikimaps 3671 to 3702 added (`riki_duplicate` to `riki_read_tiles`), which the site does not ask yet.
 A map the person shares is moved by Core Data into a private zone of its own, `com.apple.coredata.cloudkit.share.<UUID>`, so the site reads that zone beside the mirror zone and the shared database's.
 Without Swift, run `.github/workflows/core-on-demand.yml` by hand (`gh workflow run core-on-demand.yml`, with
-`-f ref=<rikimaps commit, branch or tag>` for another than the pin): it builds and tests the core and keeps
+`-f ref=<maps-core commit, branch or tag>` for another than the pin): it builds and loads the core and keeps
 `dist/riki-core/` for 90 days as the artifact `riki-core-<commit>`. `npm run fetch:core` (or
-`RIKI_CORE_REF=<40-character sha> npm run fetch:core`) downloads it with `gh` into `dist/riki-core/` and checks it as
+`MAPS_CORE_REF=<40-character sha> npm run fetch:core`) downloads it with `gh` into `dist/riki-core/` and checks it as
 a build is. It is not a release, since rikimaps takes the newest release as the editor's bundle.
-The site's glyphs and base sprite (item 110) come from the same pin: `npm run build:assets` (same `RIKIMAPS_DIR`) copies the
+The site's glyphs and base sprite (item 110) come from the words' pin, `rikimaps.ref`: `npm run build:assets` (same `RIKIMAPS_DIR`) copies the
 checkout's `Resources/Glyphs` and `temaki-sprite{,@2x}.{json,png}` into `dist/assets/glyphs/<font stack>/<range>.pbf` (the
 stack's folder named with spaces, as the app's `GlyphStore` places it) and `dist/assets/sprites/`, and `pack:web` puts them
 under `out/`, where `index.php` serves them (`application/x-protobuf` for glyphs). `riki_style`'s catalog is
@@ -160,9 +163,10 @@ site's server is the one thing that fetches for it (the plan's "no relay", excep
 Every merge to `master` runs CI, publishes a release and then deploys that release's
 `web-site.zip` to the PHP server over FTPS (`.github/workflows/deploy-site.yml`,
 `scripts/deploy-site.sh`). Actions › Deploy site › Run workflow deploys any release again by tag.
-Actions › Deploy latest › Run workflow (`.github/workflows/deploy-latest.yml`) skips the pin: it builds the core,
-words and glyphs from rikimaps' newest commit (or the newest on the branch it is given), runs the unit tests with that
-core, packs `master` with it (`RIKI_CORE_REF`, and `site.json` names the commit as `core`) and deploys the zip. It cuts
+Actions › Deploy latest › Run workflow (`.github/workflows/deploy-latest.yml`) skips the pins: it builds the core
+from maps-core's newest commit and the words and glyphs from rikimaps' (or the newest on the branches it is given),
+runs the unit tests with that core, packs `master` with them (`MAPS_CORE_REF` and `RIKIMAPS_REF`; `site.json` names
+the commits as `core` and `app`) and deploys the zip. It cuts
 no release, so the app keeps its bundle, and the next merge's release deploys the pinned core again.
 No step is left to do on the server: every deploy writes `config.php` itself, from the settings below, and
 replaces the one there. The deploy generates it with `php` (`var_export`, so no setting can end up as code; the
