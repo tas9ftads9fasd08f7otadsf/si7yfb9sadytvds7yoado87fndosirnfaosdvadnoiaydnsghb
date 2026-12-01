@@ -16,7 +16,7 @@ jobs:
       contents: read
       pull-requests: read
 
-  # The site ships riki-core.wasm, built from the pinned rikimaps commit.
+  # The site ships riki-core.wasm, built from the pinned maps-core commit, and rikimaps' words and glyphs.
   core:
     name: Build the core
     uses: ./.github/workflows/core.yml
@@ -44,7 +44,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Not there while rikiCore.ref pins no commit: pack:web says so, and the deploy refuses such a zip.
+      # Not there while mapsCore.ref or rikimaps.ref pins no commit: pack:web says so, and the deploy refuses it.
       - uses: actions/download-artifact@v7
         continue-on-error: true
         with:

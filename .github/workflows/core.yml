@@ -1,8 +1,8 @@
 name: Core
 
-# riki-core.wasm, the site's words, glyphs and sprite, made from the rikimaps commit package.json pins (rikiCore.ref):
-# scripts/build-core.mjs and scripts/build-words.mjs. With mapsCore.ref instead, the module comes from maps-core. Release calls
-# this before it packs the site; a pull request runs it when the pin or the build changes.
+# riki-core.wasm from the maps-core commit package.json pins (mapsCore.ref), and the site's words, glyphs and
+# sprite from the rikimaps commit it pins (rikimaps.ref): scripts/build-core.mjs, build-words.mjs and
+# build-assets.mjs. Release calls this before it packs the site; a pull request runs it when a pin or a build changes.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -12,9 +12,13 @@ on:
       - scripts/build-assets.mjs
       - .github/workflows/core.yml
   workflow_call:
-    # 164 Deploy latest hands it rikimaps' newest commit; the release names none and builds the pin.
+    # 164 Deploy latest hands it the newest commits; the release names none and builds the pins.
     inputs:
       ref:
+        type: string
+        required: false
+        default: ""
+      rikimaps_ref:
         type: string
         required: false
         default: ""
@@ -25,18 +29,18 @@ on:
       MAPS_CORE_READ_TOKEN:
         description: A token that reads blindspot-maps/maps-core, which is private
         required: false
-  # 146 A run by hand may name a rikimaps branch or commit, to test a core cut on Linux before it merges.
+  # 146 A run by hand may name a maps-core commit, to test a core change on Linux before it is pinned.
   workflow_dispatch:
     inputs:
       ref:
-        description: A rikimaps branch or commit; the pinned one when empty
+        description: A maps-core commit; the pinned one when empty
         required: false
         default: ""
 
 permissions:
   contents: read
 
-# 164 The ref keeps a build of another rikimaps commit out of the release's group at the same sha.
+# 164 The ref keeps a build of another maps-core commit out of the release's group at the same sha.
 concurrency:
   group: core-${{ github.head_ref || github.sha }}-${{ inputs.ref }}
   cancel-in-progress: true
@@ -55,23 +59,23 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # 213 mapsCore.ref, once set, names a maps-core commit; build-core.mjs refuses both pins at once.
+      # 218 the module's commit is maps-core's, the words' and glyphs' rikimaps'
       - id: pin
-        name: Read the pinned commit and its source
+        name: Read the pinned commits
         env:
           ASKED: ${{ inputs.ref }}
+          ASKED_APP: ${{ inputs.rikimaps_ref }}
         run: |
-          maps="$(node -p "require('./package.json').mapsCore?.ref || ''")"
-          echo "source=$([ -n "$maps" ] && echo maps-core || echo rikimaps)" >> "$GITHUB_OUTPUT"
-          echo "ref=${ASKED:-${maps:-$(node -p "require('./package.json').rikiCore?.ref || ''")}}" >> "$GITHUB_OUTPUT"
+          echo "ref=${ASKED:-$(node -p "require('./package.json').mapsCore?.ref || ''")}" >> "$GITHUB_OUTPUT"
+          echo "app=${ASKED_APP:-$(node -p "require('./package.json').rikimaps?.ref || ''")}" >> "$GITHUB_OUTPUT"
 
       # Private: the token is the repository secret RIKIMAPS_READ_TOKEN, which skifahrer creates.
       - name: Check out rikimaps at the pinned commit
-        if: steps.pin.outputs.ref != '' && steps.pin.outputs.source == 'rikimaps'
+        if: steps.pin.outputs.app != ''
         uses: actions/checkout@v5
         with:
           repository: skifahrer/rikimaps
-          ref: ${{ steps.pin.outputs.ref }}
+          ref: ${{ steps.pin.outputs.app }}
           token: ${{ secrets.RIKIMAPS_READ_TOKEN }}
           path: rikimaps
           persist-credentials: false
@@ -87,22 +91,22 @@ jobs:
           path: ~/.swiftpm/swift-sdks
           key: riki-swift-wasm-sdk-6.2-RELEASE-fe4e8648
 
-      # A named branch is built as its commit, which has no sum to be held to.
-      - name: Name the commit asked for
-        if: inputs.ref != '' && steps.pin.outputs.source == 'rikimaps'
-        run: echo "RIKI_CORE_REF=$(git -C rikimaps rev-parse HEAD)" >> "$GITHUB_ENV"
       # 213 build-core.mjs fetches maps-core by commit, so a run by hand names one.
       - name: Name the maps-core commit asked for
-        if: inputs.ref != '' && steps.pin.outputs.source == 'maps-core'
+        if: inputs.ref != ''
         env:
           ASKED: ${{ inputs.ref }}
         run: echo "MAPS_CORE_REF=$ASKED" >> "$GITHUB_ENV"
+      - name: Name the rikimaps commit asked for
+        if: inputs.rikimaps_ref != ''
+        run: echo "RIKIMAPS_REF=$(git -C rikimaps rev-parse HEAD)" >> "$GITHUB_ENV"
 
       # 213 maps-core is private: build-core.mjs clones it with the secret 4HA1 adds, never printed.
+      # Its own CI runs the core's and the wasm package's tests.
       - name: Build, optimise and load it
+        if: steps.pin.outputs.ref != ''
         env:
-          RIKIMAPS_DIR: ${{ github.workspace }}/rikimaps
-          MAPS_CORE_TOKEN: ${{ steps.pin.outputs.source == 'maps-core' && secrets.MAPS_CORE_READ_TOKEN || '' }}
+          MAPS_CORE_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
         run: npm run build:core
 
       # 159 the built module on records rikimaps' encoders wrote, read through rowOf as the site reads them
@@ -112,14 +116,6 @@ jobs:
           RIKI_CORE_WASM: dist/riki-core/riki-core.wasm
         run: npx vitest run src/targets/web/real-core.test.ts
 
-      # rikimaps runs none of these in its own CI: the core's Foundation-only files and the module's ABI tests.
-      - name: Test the core at the pinned commit
-        if: steps.pin.outputs.ref != '' && steps.pin.outputs.source == 'rikimaps'
-        env:
-          SWIFT: ~/.cache/riki-swift/swift-6.2-RELEASE-ubuntu24.04/usr/bin/swift
-        run: |
-          SWIFT="${SWIFT/#\~/$HOME}" rikimaps/tools/linux-core-tests.sh
-
       # A module refused by its sum is kept too, to be compared with the pinned one.
       - uses: actions/upload-artifact@v6
         if: always()
@@ -128,16 +124,16 @@ jobs:
           path: dist/riki-core
           if-no-files-found: ignore
 
-      # The site's words, from the same checkout: the key list and the .lproj tables.
+      # The site's words, from the rikimaps checkout: the key list and the .lproj tables.
       - name: Make the site's words
-        if: steps.pin.outputs.ref != '' && steps.pin.outputs.source == 'rikimaps'
+        if: steps.pin.outputs.app != ''
         env:
           RIKIMAPS_DIR: ${{ github.workspace }}/rikimaps
         run: npm run build:words
 
       # The glyphs and the base sprite, from the same checkout: the app's Glyphs folder and temaki-sprite files.
       - name: Make the site's glyphs and sprite
-        if: steps.pin.outputs.ref != '' && steps.pin.outputs.source == 'rikimaps'
+        if: steps.pin.outputs.app != ''
         env:
           RIKIMAPS_DIR: ${{ github.workspace }}/rikimaps
         run: npm run build:assets
@@ -150,7 +146,7 @@ jobs:
 
       # The generator the port replaced, at the commit its output is checked against (rikimaps' contract, §2).
       - name: Check out rikimaps where tools/site-words.py last made the words
-        if: steps.pin.outputs.ref != '' && steps.pin.outputs.source == 'rikimaps'
+        if: steps.pin.outputs.app != ''
         uses: actions/checkout@v5
         with:
           repository: skifahrer/rikimaps
@@ -159,7 +155,7 @@ jobs:
           path: rikimaps-words-check
           persist-credentials: false
       - name: Reproduce the generator's words
-        if: steps.pin.outputs.ref != '' && steps.pin.outputs.source == 'rikimaps'
+        if: steps.pin.outputs.app != ''
         env:
           RIKIMAPS_DIR: ${{ github.workspace }}/rikimaps
           RIKIMAPS_WORDS_CHECK_DIR: ${{ github.workspace }}/rikimaps-words-check

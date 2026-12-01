@@ -15,8 +15,13 @@ describe("the artifact", () => {
 
   it("is the newest one that has not expired, or none", () => {
     const one = (id, created_at, expired = false) => ({ id, created_at, expired, workflow_run: { id: id * 10 } });
-    expect(newestArtifact([one(1, "2026-11-01T00:00:00Z"), one(2, "2026-11-03T00:00:00Z", true),
-      one(3, "2026-11-02T00:00:00Z")])?.id).toBe(3);
+    expect(
+      newestArtifact([
+        one(1, "2026-11-01T00:00:00Z"),
+        one(2, "2026-11-03T00:00:00Z", true),
+        one(3, "2026-11-02T00:00:00Z"),
+      ])?.id,
+    ).toBe(3);
     expect(newestArtifact([one(1, "2026-11-01T00:00:00Z", true)])).toBeNull();
     expect(newestArtifact([])).toBeNull();
   });
@@ -24,14 +29,16 @@ describe("the artifact", () => {
 
 // 96 the commit fetched is the one asked for, else the pin, and always a full sha
 describe("the commit to fetch", () => {
-  it("is RIKI_CORE_REF when set, else rikiCore.ref", () => {
+  // 218 the commit is maps-core's
+  it("is MAPS_CORE_REF when set, else mapsCore.ref", () => {
     expect(refToFetch({ ref: PINNED }, undefined)).toBe(PINNED);
     expect(refToFetch({ ref: PINNED }, OTHER)).toBe(OTHER);
   });
 
+  // 218 an empty pin names mapsCore
   it("refuses a short sha and an empty pin", () => {
     expect(() => refToFetch({ ref: PINNED }, "b60e9e4c95")).toThrow("40 characters");
-    expect(() => refToFetch({ ref: null }, undefined)).toThrow("pins no rikimaps commit");
+    expect(() => refToFetch({ ref: null }, undefined)).toThrow("mapsCore.ref in package.json pins no maps-core commit");
   });
 });
 
@@ -46,13 +53,15 @@ describe("a fetched module", () => {
   });
 
   it("is refused when it does not match its .sha256", async () => {
-    await expect(checkFetched(bytes, `${"0".repeat(64)}  riki-core.wasm`, { ref: PINNED }, PINNED))
-      .rejects.toThrow("the downloaded riki-core.wasm");
+    await expect(checkFetched(bytes, `${"0".repeat(64)}  riki-core.wasm`, { ref: PINNED }, PINNED)).rejects.toThrow(
+      "the downloaded riki-core.wasm",
+    );
   });
 
-  it("is held to rikiCore.sha256 only when it is the pinned commit", async () => {
+  // 218 the pin is mapsCore's
+  it("is held to mapsCore.sha256 only when it is the pinned commit", async () => {
     const pinned = { ref: PINNED, sha256: "f".repeat(64) };
-    await expect(checkFetched(bytes, line, pinned, PINNED)).rejects.toThrow("rikiCore.sha256");
+    await expect(checkFetched(bytes, line, pinned, PINNED)).rejects.toThrow("mapsCore.sha256");
     expect((await checkFetched(bytes, line, pinned, OTHER)).version).toBe("0.1.0");
   });
 });

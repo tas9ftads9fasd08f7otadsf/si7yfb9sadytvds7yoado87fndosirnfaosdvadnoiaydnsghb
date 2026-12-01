@@ -1,8 +1,8 @@
-// Makes the site's glyphs and base sprite from the rikimaps checkout at the pinned commit (rikiCore.ref), read only:
+// Makes the site's glyphs and base sprite from the rikimaps checkout at the pinned commit (rikimaps.ref), read only:
 // dist/assets/glyphs/<font stack>/<range>.pbf and dist/assets/sprites/temaki-sprite{,@2x}.{json,png}, which
 // pack:web puts under out/.
 //
-//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:assets      # a checkout at rikiCore.ref
+//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:assets      # a checkout at rikimaps.ref
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
@@ -14,7 +14,12 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PLACES = { resources: ["Riki Maps", "Riki Maps", "Resources"], glyphs: "Glyphs" };
 
 /** The base sprite's four files, as MapLibre asks for them beside the name the style gives. */
-export const SPRITE_FILES = ["temaki-sprite.json", "temaki-sprite.png", "temaki-sprite@2x.json", "temaki-sprite@2x.png"];
+export const SPRITE_FILES = [
+  "temaki-sprite.json",
+  "temaki-sprite.png",
+  "temaki-sprite@2x.json",
+  "temaki-sprite@2x.png",
+];
 
 /** Where `GlyphStore` places a glyph file for MapLibre's `{fontstack}/{range}.pbf`, or null for any other file. */
 export function glyphPlacement(file) {
@@ -29,7 +34,8 @@ export function glyphPlacement(file) {
 export async function fromCheckout(dir) {
   const resources = path.join(dir, ...PLACES.resources);
   const glyphs = path.join(resources, PLACES.glyphs);
-  if (!existsSync(glyphs)) throw new Error(`${dir} has no ${[...PLACES.resources, PLACES.glyphs].join("/")}: not a rikimaps checkout`);
+  if (!existsSync(glyphs))
+    throw new Error(`${dir} has no ${[...PLACES.resources, PLACES.glyphs].join("/")}: not a rikimaps checkout`);
   const files = {};
   for (const file of (await readdir(glyphs)).sort()) {
     const placed = glyphPlacement(file);
@@ -54,12 +60,12 @@ export async function write(files, out) {
 
 async function main() {
   const own = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-  if (!(process.env.RIKI_CORE_REF || own.rikiCore?.ref)) {
-    console.warn("the site's glyphs and sprite are not made: rikiCore.ref in package.json pins no rikimaps commit yet");
+  if (!(process.env.RIKIMAPS_REF || own.rikimaps?.ref)) {
+    console.warn("the site's glyphs and sprite are not made: rikimaps.ref in package.json pins no rikimaps commit yet");
     return;
   }
   const dir = process.env.RIKIMAPS_DIR;
-  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikiCore.ref (read only)");
+  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikimaps.ref (read only)");
   const files = await fromCheckout(dir);
   const out = process.env.RIKI_ASSETS_DIR || path.join(ROOT, "dist", "assets");
   await write(files, out);

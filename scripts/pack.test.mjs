@@ -21,17 +21,27 @@ describe("what the bundle carries", () => {
 
   // 36 the app's bundle holds nothing of the site
   it("finds the site's parts in what the app would ship", () => {
-    expect(phoneLeaks([{ name: "index.html", text: "<script src=\"/web/app/a.js\">" },
-      { name: "_next/static/a.js", text: "fetch(\"/riki/v1/device\")" }])).toEqual([]);
-    expect(phoneLeaks([{ name: "server/index.php", text: null }, { name: "riki-core.wasm", text: null },
-      { name: "_next/static/b.js", text: "CloudKit.configure({})" },
-      { name: "index.html", text: "<link href=\"/__riki_base__/a.css\">" }]))
-      .toEqual(["server/index.php", "riki-core.wasm", "_next/static/b.js", "index.html"]);
+    expect(
+      phoneLeaks([
+        { name: "index.html", text: '<script src="/web/app/a.js">' },
+        { name: "_next/static/a.js", text: 'fetch("/riki/v1/device")' },
+      ]),
+    ).toEqual([]);
+    expect(
+      phoneLeaks([
+        { name: "server/index.php", text: null },
+        { name: "riki-core.wasm", text: null },
+        { name: "_next/static/b.js", text: "CloudKit.configure({})" },
+        { name: "index.html", text: '<link href="/__riki_base__/a.css">' },
+      ]),
+    ).toEqual(["server/index.php", "riki-core.wasm", "_next/static/b.js", "index.html"]);
   });
 
   it("reads what the page asks for", () => {
-    expect(asked(`<script src="/web/app/_next/static/a.js"></script><link href='/web/app/b.css'>`))
-      .toEqual(["_next/static/a.js", "b.css"]);
+    expect(asked(`<script src="/web/app/_next/static/a.js"></script><link href='/web/app/b.css'>`)).toEqual([
+      "_next/static/a.js",
+      "b.css",
+    ]);
   });
 
   it("describes a resource bundle, with no executable", () => {
@@ -42,9 +52,21 @@ describe("what the bundle carries", () => {
   });
 
   it("gathers the style facts from every layer's layout and paint", () => {
-    const facts = styleFacts({ layout_line: { "line-cap": {} }, paint_fill: { "fill-color": {} }, other: { nope: {} },
-      filter_operator: { values: { "!in": {} } }, terrain: { source: {} } }, ["get"]);
-    expect(facts).toEqual({ properties: ["fill-color", "line-cap"], operators: ["!in", "get"], terrainKeys: ["source"] });
+    const facts = styleFacts(
+      {
+        layout_line: { "line-cap": {} },
+        paint_fill: { "fill-color": {} },
+        other: { nope: {} },
+        filter_operator: { values: { "!in": {} } },
+        terrain: { source: {} },
+      },
+      ["get"],
+    );
+    expect(facts).toEqual({
+      properties: ["fill-color", "line-cap"],
+      operators: ["!in", "get"],
+      terrainKeys: ["source"],
+    });
   });
 });
 
@@ -52,12 +74,19 @@ describe("what the bundle carries", () => {
 describe("what the site's zip carries", () => {
   it("finds the phone's parts in what the site would ship", async () => {
     const { siteLeaks, SERVER_FILES } = await import("./pack-web.mjs");
-    expect(siteLeaks([{ name: "out/index.html", text: "<script src=\"/__riki_base__/_next/a.js\">" },
-      { name: "out/_next/static/a.js", text: "CloudKit.configure({})" }])).toEqual([]);
-    expect(siteLeaks([{ name: "out/_next/static/a.js", text: "fetch(\"/riki/v1/device\")" },
-      { name: "out/index.html", text: "<script src=\"/web/app/_next/a.js\">" },
-      { name: "WebEditor.bundle/Info.plist", text: null }]))
-      .toEqual(["out/_next/static/a.js", "out/index.html", "WebEditor.bundle/Info.plist"]);
+    expect(
+      siteLeaks([
+        { name: "out/index.html", text: '<script src="/__riki_base__/_next/a.js">' },
+        { name: "out/_next/static/a.js", text: "CloudKit.configure({})" },
+      ]),
+    ).toEqual([]);
+    expect(
+      siteLeaks([
+        { name: "out/_next/static/a.js", text: 'fetch("/riki/v1/device")' },
+        { name: "out/index.html", text: '<script src="/web/app/_next/a.js">' },
+        { name: "WebEditor.bundle/Info.plist", text: null },
+      ]),
+    ).toEqual(["out/_next/static/a.js", "out/index.html", "WebEditor.bundle/Info.plist"]);
     expect(SERVER_FILES).not.toContain("config.php");
   });
 
@@ -95,11 +124,14 @@ describe("the site's core", async () => {
     expect(answer.said).toContain("not pinned");
   });
 
+  // 218 the module is maps-core's
   it("is taken when its sha256 matches", async () => {
     const bytes = Buffer.from("\0asm");
     const dir = await folder(bytes, createHash("sha256").update(bytes).digest("hex"));
-    expect(await pinnedCore({ ref: "0123456789abcdef", sha256: null }, dir))
-      .toEqual({ wasm: path.join(dir, "riki-core.wasm"), said: "riki-core.wasm from rikimaps 0123456789" });
+    expect(await pinnedCore({ ref: "0123456789abcdef", sha256: null }, dir)).toEqual({
+      wasm: path.join(dir, "riki-core.wasm"),
+      said: "riki-core.wasm from maps-core 0123456789",
+    });
   });
 
   // 88 the pin's own checksum is the one a build has to reproduce
@@ -110,28 +142,36 @@ describe("the site's core", async () => {
     expect(answer.said).toContain("packed without it");
   });
 
+  // 218 the pin is mapsCore's
   it("fails when the pin's sha256 is not the module's", async () => {
     const bytes = Buffer.from("\0asm");
     const dir = await folder(bytes, createHash("sha256").update(bytes).digest("hex"));
-    await expect(pinnedCore({ ref: "0123456789abcdef", sha256: "0".repeat(64) }, dir)).rejects.toThrow("rikiCore.sha256");
+    await expect(pinnedCore({ ref: "0123456789abcdef", sha256: "0".repeat(64) }, dir)).rejects.toThrow(
+      "mapsCore.sha256",
+    );
   });
 
   it("fails when a pinned release is not there, and when it was altered", async () => {
     await expect(pinnedCore({ ref: "0123456789abcdef" }, await folder())).rejects.toThrow("npm run build:core");
-    await expect(pinnedCore({ ref: "0123456789abcdef" }, await folder(Buffer.from("x"), "0".repeat(64)))).rejects.toThrow("its .sha256 says");
+    await expect(
+      pinnedCore({ ref: "0123456789abcdef" }, await folder(Buffer.from("x"), "0".repeat(64))),
+    ).rejects.toThrow("its .sha256 says");
   });
 
-  // 164 the newest rikimaps commit's core is packed, held to its own .sha256 and not to the pin's
-  it("is taken from the commit RIKI_CORE_REF names, without the pin's sum", async () => {
-    const { packPin } = await import("./pack-web.mjs");
+  // 164 the newest commit's core is packed, held to its own .sha256 and not to the pin's
+  // 218 MAPS_CORE_REF names the module's commit, RIKIMAPS_REF the words' and glyphs'
+  it("is taken from the commit MAPS_CORE_REF names, without the pin's sum", async () => {
+    const { appPin, packPin } = await import("./pack-web.mjs");
     const pinned = { ref: "0123456789abcdef", sha256: "0".repeat(64) };
     const bytes = Buffer.from("\0asm");
     const dir = await folder(bytes, createHash("sha256").update(bytes).digest("hex"));
-    const pin = packPin(pinned, { RIKI_CORE_REF: "fedcba9876543210" });
+    const pin = packPin(pinned, { MAPS_CORE_REF: "fedcba9876543210", RIKIMAPS_REF: "aaaa" });
     expect(pin).toEqual({ ref: "fedcba9876543210", sha256: null });
-    expect((await pinnedCore(pin, dir)).said).toBe("riki-core.wasm from rikimaps fedcba9876");
+    expect((await pinnedCore(pin, dir)).said).toBe("riki-core.wasm from maps-core fedcba9876");
     expect(packPin(pinned, {})).toEqual(pinned);
-    await expect(pinnedCore(packPin(pinned, {}), dir)).rejects.toThrow("rikiCore.sha256");
+    await expect(pinnedCore(packPin(pinned, {}), dir)).rejects.toThrow("mapsCore.sha256");
+    expect(appPin({ ref: "abc" }, { RIKIMAPS_REF: "def", MAPS_CORE_REF: "fedcba9876543210" }).ref).toBe("def");
+    expect(appPin({ ref: "abc" }, {}).ref).toBe("abc");
   });
 });
 
@@ -161,11 +201,17 @@ describe("the site's glyphs and sprite", async () => {
     const dir = await made(whole);
     const answer = await pinnedAssets({ ref: "0123456789abcdef" }, dir);
     expect(Object.keys(answer.files).sort()).toEqual([...whole].sort());
-    expect(answer.files["glyphs/Noto Sans Regular/0-255.pbf"]).toBe(path.join(dir, "glyphs", "Noto Sans Regular", "0-255.pbf"));
+    expect(answer.files["glyphs/Noto Sans Regular/0-255.pbf"]).toBe(
+      path.join(dir, "glyphs", "Noto Sans Regular", "0-255.pbf"),
+    );
   });
 
   it("fails when pinned ones are not made or half made, unless the pack is for the specs", async () => {
-    for (const dir of [await made([]), await made(["sprites/temaki-sprite.json"]), await made(["glyphs/Noto Sans Regular/0-255.pbf"])]) {
+    for (const dir of [
+      await made([]),
+      await made(["sprites/temaki-sprite.json"]),
+      await made(["glyphs/Noto Sans Regular/0-255.pbf"]),
+    ]) {
       await expect(pinnedAssets({ ref: "0123456789abcdef" }, dir)).rejects.toThrow("npm run build:assets");
       expect((await pinnedAssets({ ref: "0123456789abcdef" }, dir, { optional: true })).files).toEqual({});
     }
@@ -180,7 +226,8 @@ describe("the site's words", async () => {
   const { pinnedWords } = await import("./pack-web.mjs");
   const made = async (languages) => {
     const dir = await mkdtemp(path.join(tmpdir(), "words-"));
-    for (const lang of languages) await writeFile(path.join(dir, `${lang}.json`), JSON.stringify({ language: lang, words: { maps: lang } }));
+    for (const lang of languages)
+      await writeFile(path.join(dir, `${lang}.json`), JSON.stringify({ language: lang, words: { maps: lang } }));
     await writeFile(path.join(dir, "languages.json"), JSON.stringify(languages));
     return dir;
   };

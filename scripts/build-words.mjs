@@ -1,8 +1,8 @@
-// Makes the site's words files from rikimaps' tables at the pinned commit (rikiCore.ref), as the contract in
+// Makes the site's words files from rikimaps' tables at the pinned commit (rikimaps.ref), as the contract in
 // rikimaps' .planning/web-icloud.md §2 says: `words/<lang>.json` for English and every language of the app, and
 // `words/languages.json`, written to dist/words/ (`<lang>.json` and `languages.json` in it).
 //
-//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:words      # a checkout at rikiCore.ref; read only
+//     RIKIMAPS_DIR=/path/to/rikimaps npm run build:words      # a checkout at rikimaps.ref; read only
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -15,7 +15,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const PLACES = {
   list: ["Riki Maps", "Riki Maps", "Resources", "web-words.json"],
   tables: { Localizable: ["Riki Maps", "Riki Maps"], Shared: ["Riki Maps", "Riki Maps Shared"] },
-  project: ["Riki Maps", "Riki Maps.xcodeproj", "project.pbxproj"]
+  project: ["Riki Maps", "Riki Maps.xcodeproj", "project.pbxproj"],
 };
 export const SOURCE = "en";
 
@@ -98,7 +98,8 @@ export function pluralKeys(plist) {
   for (const m of plist.matchAll(/<(\/?)(dict|key)(\/?)>([^<]*)/g)) {
     const [, closing, tag, , body] = m;
     if (tag === "dict") depth += closing ? -1 : 1;
-    else if (!closing && depth === 1) keys.push(body.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
+    else if (!closing && depth === 1)
+      keys.push(body.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
   }
   return keys;
 }
@@ -166,7 +167,12 @@ export function wordsIn(entries, tables, lang, app) {
 export function dumps(value) {
   const sorted = (v) => {
     if (Array.isArray(v)) return v.map(sorted);
-    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => [k, sorted(x)]));
+    if (v && typeof v === "object")
+      return Object.fromEntries(
+        Object.entries(v)
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([k, x]) => [k, sorted(x)]),
+      );
     return v;
   };
   return `${JSON.stringify(sorted(value), null, 1)}\n`;
@@ -175,7 +181,8 @@ export function dumps(value) {
 /** sha256 over each file's path, a zero byte, its bytes and a zero byte, in path order: the contract's check. */
 export function contentHash(files) {
   const digest = createHash("sha256");
-  for (const file of Object.keys(files).sort()) digest.update(Buffer.concat([Buffer.from(file), Buffer.from([0]), Buffer.from(files[file]), Buffer.from([0])]));
+  for (const file of Object.keys(files).sort())
+    digest.update(Buffer.concat([Buffer.from(file), Buffer.from([0]), Buffer.from(files[file]), Buffer.from([0])]));
   return digest.digest("hex");
 }
 
@@ -183,7 +190,8 @@ export function contentHash(files) {
 export function build(entries, tables, languages, app) {
   const files = {};
   const all = [...new Set([SOURCE, ...languages])];
-  for (const lang of all) files[`words/${lang}.json`] = dumps({ language: lang, words: wordsIn(entries, tables, lang, app) });
+  for (const lang of all)
+    files[`words/${lang}.json`] = dumps({ language: lang, words: wordsIn(entries, tables, lang, app) });
   files["words/languages.json"] = dumps([...all].sort());
   return files;
 }
@@ -199,7 +207,7 @@ export async function readTable(folder, table) {
     if (!existsSync(strings) && !existsSync(plurals)) continue;
     out[lang] = {
       strings: existsSync(strings) ? parseStrings(await readFile(strings, "utf8")) : {},
-      plurals: new Set(existsSync(plurals) ? pluralKeys(await readFile(plurals, "utf8")) : [])
+      plurals: new Set(existsSync(plurals) ? pluralKeys(await readFile(plurals, "utf8")) : []),
     };
   }
   return out;
@@ -208,8 +216,10 @@ export async function readTable(folder, table) {
 /** The `.lproj` folders of the app's target, less Base and English. */
 export async function languagesOf(folder) {
   return (await readdir(folder, { withFileTypes: true }))
-    .filter((each) => each.isDirectory() && each.name.endsWith(".lproj")).map((each) => each.name.slice(0, -".lproj".length))
-    .filter((lang) => lang !== "Base" && lang !== SOURCE).sort();
+    .filter((each) => each.isDirectory() && each.name.endsWith(".lproj"))
+    .map((each) => each.name.slice(0, -".lproj".length))
+    .filter((lang) => lang !== "Base" && lang !== SOURCE)
+    .sort();
 }
 
 /** The files a rikimaps checkout makes. */
@@ -231,13 +241,13 @@ export async function write(files, out) {
 
 async function main() {
   const own = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-  const ref = process.env.RIKI_CORE_REF || own.rikiCore?.ref;
+  const ref = process.env.RIKIMAPS_REF || own.rikimaps?.ref;
   if (!ref) {
-    console.warn("the site's words are not made: rikiCore.ref in package.json pins no rikimaps commit yet");
+    console.warn("the site's words are not made: rikimaps.ref in package.json pins no rikimaps commit yet");
     return;
   }
   const dir = process.env.RIKIMAPS_DIR;
-  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikiCore.ref (read only)");
+  if (!dir) throw new Error("RIKIMAPS_DIR is not set: point it at a rikimaps checkout at rikimaps.ref (read only)");
   const files = await fromCheckout(dir);
   const out = process.env.RIKI_WORDS_DIR || path.join(ROOT, "dist", "words");
   await write(files, path.join(out));
