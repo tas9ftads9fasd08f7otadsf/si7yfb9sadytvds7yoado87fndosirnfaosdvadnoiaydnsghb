@@ -38,11 +38,12 @@ test("the map's name and note are written on the phone", async ({ page }) => {
   expect((await asked).note).toBe("Huts open June to September");
 });
 
-test("a layer is renamed and its opacity set; the base layer has no opacity", async ({ page }) => {
+// 223 the ground fades too since 217 (TestFlight AM9d), so the base layer has its slider
+test("a layer is renamed and its opacity set; the base layer fades too", async ({ page }) => {
   await openEdit(page);
   await openSettings(page, "Trails");
   await expect(layerRow(page, "Trails").getByRole("button", { name: "Delete layer" })).toBeVisible();
-  await expect(layerRow(page, "Trails").getByRole("slider", { name: "Opacity" })).toHaveCount(0);
+  await expect(layerRow(page, "Trails").getByRole("slider", { name: "Opacity" })).toHaveCount(1);
 
   let asked = sent(page);
   const name = layerRow(page, "Huts").getByRole("textbox", { name: "Rename" });
