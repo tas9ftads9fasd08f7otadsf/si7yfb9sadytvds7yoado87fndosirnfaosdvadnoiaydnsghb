@@ -93,6 +93,8 @@ describe("the build's flags", () => {
     // 218 maps-core's checkout builds as /maps-core
     expect(here.join(" ")).toContain("-file-prefix-map -Xswiftc /home/runner/work/site/maps-core=/maps-core");
     expect(here[here.indexOf("--scratch-path") + 1]).toBe(`${SCRATCH}/build`);
+    // 228 Swift 6.4.1 defaults to Swift Build, whose layout the sums were not made on
+    expect(here.join(" ")).toContain("--build-system native");
     expect(there[there.indexOf("--scratch-path") + 1]).toBe(here[here.indexOf("--scratch-path") + 1]);
   });
 });

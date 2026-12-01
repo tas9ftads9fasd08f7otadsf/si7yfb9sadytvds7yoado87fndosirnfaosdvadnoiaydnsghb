@@ -131,6 +131,9 @@ export function swiftBuildArgs(dir, scratch = SCRATCH, prefix = SOURCE.prefix) {
     CONTRACT.product,
     "--scratch-path",
     path.join(scratch, "build"),
+    // 228 6.4.1's default Swift Build lays out apart; the bytes were made the same on this one
+    "--build-system",
+    "native",
     "-debug-info-format",
     "none",
     "-Xswiftc",
