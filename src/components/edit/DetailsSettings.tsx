@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { DetailsLayout, LayoutBlock, LayoutButton } from "@/lib/types";
+import { useEffect, useId, useRef, useState } from "react";
+import type { DetailsLayout, LayoutBlock, LayoutButton, WeatherCardSpec } from "@/lib/types";
+import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit } from "@/lib/weather";
 import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
@@ -557,6 +558,9 @@ export function BlockSettingsFields({
       </div>
     );
   }
+  if (block.kind === "weatherCard" && settings.weather) {
+    return <WeatherCardFields card={settings.weather} place={place} layout={layout} send={send} />;
+  }
   if (block.kind === "button" && settings.button) {
     return <ButtonFields button={settings.button} place={place} layout={layout} send={send} />;
   }
@@ -607,3 +611,107 @@ function AddRow({
     </form>
   );
 }
+
+/** 234 The weather card's settings as the app's `DetailWeatherCardSettings`, sent back whole. */
+function WeatherCardFields({
+  card,
+  place,
+  layout,
+  send,
+}: {
+  card: WeatherCardSpec;
+  place: Place;
+  layout: DetailsLayout;
+  send: Send;
+}) {
+  const { words } = layout;
+  const keysID = useId();
+  const quantities = layout.choices?.weatherQuantities ?? [];
+  const units = layout.choices?.weatherUnits ?? [];
+  const charts = layout.choices?.weatherCharts;
+  const order = quantities.map((quantity) => quantity.id);
+  const set = (changed: WeatherCardSpec) => send({ details: "weatherCard", ...place, card: JSON.stringify(changed) });
+  return (
+    <div className="block-fields weather-fields">
+      <small>{words.card}</small>
+      {cardNames(card, order).map((name) => {
+        const listed = quantities.find((quantity) => quantity.id === name);
+        const usual = listed?.detail ?? "";
+        const other = units.find((unit) => unit.id === usual)?.title;
+        const held = card.values.find((value) => value.quantity === name);
+        const title = listed?.title ?? name;
+        return (
+          <div className="row layout-row" key={name} data-quantity={name}>
+            <span className="words">{title}</span>
+            <CommitField
+              value={shownKey(keyOf(card, name))}
+              aria-label={title}
+              placeholder="{key}"
+              list={keysID}
+              spellCheck={false}
+              autoCapitalize="off"
+              onCommit={(line) => set(withKey(card, name, storedKey(line), order))}
+            />
+            {held && other ? (
+              <select
+                aria-label={`${words.unit} ${title}`}
+                value={held.unit ?? usual}
+                onChange={(event) => set(withUnit(card, name, event.target.value, usual))}
+              >
+                {[usual, other].map((unit) => (
+                  <option key={unit} value={unit}>
+                    {unitWritten(unit)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <small>{unitWritten(usual)}</small>
+            )}
+          </div>
+        );
+      })}
+      <div className="row layout-row" data-quantity="measured">
+        <span className="words">{words.measured}</span>
+        <CommitField
+          value={shownKey(card.timeKey)}
+          aria-label={words.measured}
+          placeholder="{key}"
+          list={keysID}
+          spellCheck={false}
+          autoCapitalize="off"
+          onCommit={(line) => set({ ...card, timeKey: storedKey(line) || null })}
+        />
+      </div>
+      <small>{words.weatherKeysNote}</small>
+      <datalist id={keysID}>
+        {layout.keys.map((key) => (
+          <option key={key} value={`{${key}}`} />
+        ))}
+      </datalist>
+      <CommitField
+        type="number"
+        min={30}
+        max={1440}
+        step={30}
+        value={String(card.oldAfterMinutes ?? WEATHER_OLD_AFTER)}
+        aria-label={words.oldAfter}
+        onCommit={(minutes) => {
+          const read = Math.round(Number(minutes) || WEATHER_OLD_AFTER);
+          set({ ...card, oldAfterMinutes: read === WEATHER_OLD_AFTER ? null : Math.min(1440, Math.max(30, read)) });
+        }}
+      />
+      <small>{words.oldAfterNote}</small>
+      {charts ? (
+        <Choice
+          label={words.charts ?? ""}
+          value={card.charts ?? "none"}
+          options={charts}
+          onPick={(picked) => set({ ...card, charts: picked })}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** The core's `DetailWeatherCard.oldAfterDefault`, stored as none. */
+const WEATHER_OLD_AFTER = 180;

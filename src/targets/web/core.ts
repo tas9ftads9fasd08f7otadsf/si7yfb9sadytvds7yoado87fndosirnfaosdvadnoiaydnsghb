@@ -2,6 +2,7 @@ import { WASI } from "@bjorn3/browser_wasi_shim";
 import { CoreNotReady } from "@/backend/types";
 import type {
   AddressReading,
+  DetailsSheet,
   Device,
   EsriListing,
   LayerOptions,
@@ -180,6 +181,13 @@ export interface Core {
     text: string,
     allowUnsigned: boolean,
   ): Imported | { refused: string; status?: number; said?: string };
+  /** 234 A drawn feature's sheet, null where nothing is laid out; none before maps-core 35. */
+  details(
+    rows: CoreRow[],
+    mapID: string,
+    layer: string,
+    values: Record<string, string>,
+  ): DetailsSheet | null | { refused: string; status?: number; said?: string };
 }
 
 /** 201 The rows an arrangement changes, and the list as it stands after. */
@@ -271,6 +279,8 @@ export interface CoreExports {
   riki_new_map?(pointer: number, length: number): number;
   /** 199 In modules from rikimaps 3680 on. */
   riki_import?(pointer: number, length: number): number;
+  /** 234 In modules from maps-core 35 on (ABI 0.21.0). */
+  riki_details?(pointer: number, length: number): number;
 }
 
 type Call =
@@ -293,7 +303,8 @@ type Call =
   | "riki_shelve"
   | "riki_delete"
   | "riki_new_map"
-  | "riki_import";
+  | "riki_import"
+  | "riki_details";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -353,6 +364,7 @@ export function coreOf(exports: CoreExports): Core {
     deleteMap: (rows, mapID, name) => callJSON(exports, "riki_delete", { rows, id: mapID, name }),
     newMap: (rows, name) => callJSON(exports, "riki_new_map", { rows, name }),
     importMap: (rows, text, allowUnsigned) => callJSON(exports, "riki_import", { rows, text, allowUnsigned }),
+    details: (rows, mapID, layer, values) => callJSON(exports, "riki_details", { rows, id: mapID, layer, values }),
   };
 }
 

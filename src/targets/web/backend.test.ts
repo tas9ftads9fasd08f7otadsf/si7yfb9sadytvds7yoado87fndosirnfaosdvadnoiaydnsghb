@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, expect, it, vi } from "vitest";
 import account from "../../../e2e/fixtures/cloud-account.json";
 import type {
+  DetailsSheet,
   Device,
   EsriListing,
   LayerOptions,
@@ -70,6 +71,7 @@ interface Options {
   duplicated?: () => Made | { refused: string; status?: number; said?: string };
   /** 205 What the core lists as the map's Esri services. */
   esri?: () => EsriListing | { refused: string; status?: number; said?: string };
+  details?: () => DetailsSheet | null | { refused: string; status?: number };
   /** 207 What the core lists as Edit layer's options. */
   options?: () => LayerOptions | { refused: string; status?: number; said?: string };
   /** 204 What the core lists as Add layer's Riki packages. */
@@ -278,6 +280,10 @@ function stack(options: Options = {}) {
     deleteMap: vi.fn(() => options.deleted?.() ?? (account.core.riki_delete as unknown as Deleted)),
     newMap: vi.fn(() => options.made?.() ?? (account.core.riki_new_map as unknown as Made)),
     importMap: vi.fn(() => options.imported?.() ?? (account.core.riki_import as unknown as Imported)),
+    details: vi.fn(() => {
+      if (!options.details) throw new CoreNotReady("riki-core.wasm has no riki_details yet");
+      return options.details();
+    }),
   };
   const kept = new Map<string, unknown>();
   const keeping: Keeping = {
@@ -1722,5 +1728,51 @@ describe("WebBackend's sealed keys", () => {
       assets[PAYLOAD] = before;
       setRequestHeaders({});
     }
+  });
+});
+
+describe("WebBackend's tap card", () => {
+  const TATRAS = "6F1E2A10-0000-4000-8000-000000000001";
+  const LAYER = "8a1b2c3d-0000-4000-8000-000000000009";
+
+  // 234 the site's tap card and Details preview were "not on the site yet"
+  it("fills a feature's sheet in the core, a weather card among its blocks", async () => {
+    const sheet: DetailsSheet = {
+      title: "Norderbergalm",
+      keys: ["LT"],
+      sections: [
+        {
+          title: "Now",
+          blocks: [
+            {
+              kind: "weather",
+              weather: {
+                isOld: false,
+                labels: { measured: "Measured %@", old: "Old, measured %@" },
+                tiles: [
+                  {
+                    kind: "temperature",
+                    title: "Temperature",
+                    lead: true,
+                    lines: [{ quantity: "airTemperature", value: -3.5, unit: "°C", doubtful: false }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const { backend, core } = stack({ details: () => sheet });
+    expect(await backend.details(TATRAS, LAYER, { LT: "-3.5" })).toEqual(sheet);
+    const [rows, id, layer, values] = vi.mocked(core.details).mock.calls[0]!;
+    expect([rows.length > 0, id, layer, values]).toEqual([true, TATRAS, LAYER, { LT: "-3.5" }]);
+  });
+
+  // 234 a module without riki_details, or a map the rows lack, keeps the plain card
+  it("answers no sheet from a module without the call, or for a map the rows lack", async () => {
+    expect(await stack().backend.details(TATRAS, LAYER, {})).toBeNull();
+    const missing = stack({ details: () => ({ refused: "noSuchMap", status: 404 }) });
+    expect(await missing.backend.details("nope", LAYER, {})).toBeNull();
   });
 });

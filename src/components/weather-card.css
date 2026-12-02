@@ -1,0 +1,37 @@
+.weather-card {
+  margin: 4px 0;
+}
+.weather-when {
+  display: block;
+  color: var(--secondary);
+  margin-bottom: 4px;
+}
+.weather-card.old .weather-when {
+  color: orange;
+}
+.weather-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.weather-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.weather-tile > small {
+  color: var(--secondary);
+}
+.weather-tile.lead b {
+  font-size: 1.5em;
+}
+.weather-line small {
+  color: var(--secondary);
+  margin-right: 4px;
+}
+.weather-line.doubtful {
+  color: var(--secondary);
+}
