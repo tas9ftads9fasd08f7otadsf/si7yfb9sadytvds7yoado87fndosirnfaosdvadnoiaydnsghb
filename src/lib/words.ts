@@ -608,6 +608,15 @@ export const ENGLISH = {
   takeOff: "Take it off",
   comesOff: "{name} comes off this map. Its downloads stay on this device.",
   drawOnMap: "Draw {name} on this map",
+  stationsShow: "What the stations show",
+  stationsNote:
+    "This address answers as a weather station network. Each station shows this value; a grey one lacks it or has sent nothing for 3 hours.",
+  stationsSnowDepth: "Snow depth",
+  stationsTemperature: "Temperature",
+  stationsNewSnow: "New snow, 24 h",
+  stationsPrecipitation: "Precipitation, 24 h",
+  stationsWind: "Wind",
+  stationsHumidity: "Humidity",
 };
 
 export type Words = typeof ENGLISH & Record<string, string>;

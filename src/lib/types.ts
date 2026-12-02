@@ -419,6 +419,36 @@ export interface DetailsLayout {
   samples?: LayoutSample[];
   /** The phone's words for a layer with no point to show yet. */
   sampleNote?: string;
+  /** 234 The weather card Add content adds, only where the points carry weather. */
+  weather?: WeatherCardSpec | null;
+}
+
+/** 234 One value of a weather card: its quantity, its key and the unit the key is in. */
+export interface WeatherValue {
+  quantity: string;
+  key: string;
+  unit?: string | null;
+}
+
+/** 234 A weather card as the core's `DetailWeatherCard` writes it, sent back whole. */
+export interface WeatherCardSpec {
+  values: WeatherValue[];
+  timeKey?: string | null;
+  oldAfterMinutes?: number | null;
+  charts?: string | null;
+}
+
+/** 234 A filled weather card as `PeerWebWeatherCard` words it; a label's `%@` is the time. */
+export interface DetailsWeather {
+  measured?: string | null;
+  isOld: boolean;
+  tiles: {
+    kind: string;
+    title: string;
+    lead: boolean;
+    lines: { quantity: string; label?: string | null; value: number; unit: string; doubtful: boolean }[];
+  }[];
+  labels: { measured: string; old: string };
 }
 
 /** 79: a point's tags and the phone's caption for it, as the app's editor words it. */
@@ -458,6 +488,8 @@ export interface BlockSettings {
   button?: LayoutButton;
   card?: Record<string, string>;
   live?: number | null;
+  /** 234 A weather card whole. */
+  weather?: WeatherCardSpec | null;
 }
 
 export interface LayoutBlock {
@@ -514,6 +546,8 @@ export interface DetailsBlock {
   warning?: boolean | null;
   /** 130 A connection card whole; `rows` still holds what a phone from before 3493 sends alone. */
   connection?: DetailsConnection | null;
+  /** 234 A `weather` block's card, filled by the core. */
+  weather?: DetailsWeather | null;
 }
 
 /** What the layers' servers said of a tap on empty ground, top layer's first. */
@@ -538,6 +572,8 @@ export interface APIReading {
   refreshSeconds?: number | null;
   detailRows?: APIDetailRow[] | null;
   cookies?: CookiePreflight | null;
+  /** 234 The answer is read as a weather station network (the core's `StationReading`). */
+  stations?: { shown: string; [other: string]: unknown } | null;
   [other: string]: unknown;
 }
 

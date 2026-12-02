@@ -1,6 +1,8 @@
 import { featureRows, featureTitle } from "@/lib/feature";
-import type { DetailsBlock, DetailsSheet } from "@/lib/types";
+import type { DetailsBlock, DetailsSheet, DetailsWeather } from "@/lib/types";
+import { valueWritten } from "@/lib/weather";
 import { ConnectionCard, LivePill } from "./Connection";
+import "./weather-card.css";
 
 interface Props {
   properties: Record<string, unknown>;
@@ -16,9 +18,7 @@ function Rows({ rows }: { rows: [string, string][] }) {
   // 151 A feature with no tags drew an empty grey block in the place panel.
   if (!rows.length) return null;
   return (
-    <dl>
-      {rows.flatMap(([key, value], index) => [<dt key={`${index}-k`}>{key}</dt>, <dd key={index}>{value}</dd>])}
-    </dl>
+    <dl>{rows.flatMap(([key, value], index) => [<dt key={`${index}-k`}>{key}</dt>, <dd key={index}>{value}</dd>])}</dl>
   );
 }
 
@@ -33,11 +33,47 @@ export function webAddress(text?: string | null): string | null {
   }
 }
 
+/** 234 When the values were measured, in the reader's own time, in the core's sentence. */
+export function weatherWhen(weather: DetailsWeather): string | null {
+  if (!weather.measured) return null;
+  const at = new Date(weather.measured);
+  if (Number.isNaN(at.getTime())) return null;
+  const written = at.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return (weather.isOld ? weather.labels.old : weather.labels.measured).replace("%@", written);
+}
+
+/** 234 The weather card as the app draws it, temperature and snow large, without its charts. */
+export function WeatherCard({ weather }: { weather: DetailsWeather }) {
+  const when = weatherWhen(weather);
+  return (
+    <div className={weather.isOld ? "weather-card old" : "weather-card"}>
+      {when ? <small className="weather-when">{when}</small> : null}
+      <div className="weather-tiles">
+        {weather.tiles.map((tile) => (
+          <div key={tile.kind} className={tile.lead ? "weather-tile lead" : "weather-tile"} data-tile={tile.kind}>
+            <small>{tile.title}</small>
+            {tile.lines.map((line, at) => (
+              <span key={`${line.quantity}-${at}`} className={line.doubtful ? "weather-line doubtful" : "weather-line"}>
+                {line.label ? <small>{line.label}</small> : null}
+                {at === 0 && tile.lead && !line.label ? <b>{valueWritten(line)}</b> : valueWritten(line)}
+                {line.doubtful ? " ?" : null}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Block({ block, tags, answeredAt }: { block: DetailsBlock; tags: [string, string][]; answeredAt?: Date }) {
   switch (block.kind) {
     case "rows":
-      return block.connection ? <ConnectionCard connection={block.connection} answeredAt={answeredAt} />
-        : <Rows rows={(block.rows ?? []).map((row) => [row.title, row.value])} />;
+      return block.connection ? (
+        <ConnectionCard connection={block.connection} answeredAt={answeredAt} />
+      ) : (
+        <Rows rows={(block.rows ?? []).map((row) => [row.title, row.value])} />
+      );
     case "text":
       return (
         <p className={block.warning ? "feature-note warning" : "feature-note"}>
@@ -47,15 +83,27 @@ function Block({ block, tags, answeredAt }: { block: DetailsBlock; tags: [string
       );
     case "link": {
       const href = webAddress(block.text);
-      return href ? <a className="feature-link" href={href} target="_blank" rel="noopener noreferrer">{block.title || href}</a> : null;
+      return href ? (
+        <a className="feature-link" href={href} target="_blank" rel="noopener noreferrer">
+          {block.title || href}
+        </a>
+      ) : null;
     }
     case "image": {
       const src = webAddress(block.text);
-      return src ? <div className="feature-image" role="img" aria-label={block.title ?? ""}
-        style={{ backgroundImage: `url(${JSON.stringify(src)})` }} /> : null;
+      return src ? (
+        <div
+          className="feature-image"
+          role="img"
+          aria-label={block.title ?? ""}
+          style={{ backgroundImage: `url(${JSON.stringify(src)})` }}
+        />
+      ) : null;
     }
     case "allTags":
       return <Rows rows={tags} />;
+    case "weather":
+      return block.weather ? <WeatherCard weather={block.weather} /> : null;
     default:
       return null;
   }
@@ -81,11 +129,17 @@ export function FeatureCard({ properties, layer, details, asked, title: listed }
     <div className="feature">
       {title ? <b>{title}</b> : null}
       {layer ? <small>{layer}</small> : null}
-      {live ? <div className="feature-live"><LivePill live={live} asked={asked} /></div> : null}
+      {live ? (
+        <div className="feature-live">
+          <LivePill live={live} asked={asked} />
+        </div>
+      ) : null}
       {details.sections.map((section, index) => (
         <section key={index}>
           {section.title ? <h4>{section.title}</h4> : null}
-          {section.blocks.map((block, at) => <Block key={at} block={block} tags={tags} answeredAt={answeredAt} />)}
+          {section.blocks.map((block, at) => (
+            <Block key={at} block={block} tags={tags} answeredAt={answeredAt} />
+          ))}
         </section>
       ))}
     </div>

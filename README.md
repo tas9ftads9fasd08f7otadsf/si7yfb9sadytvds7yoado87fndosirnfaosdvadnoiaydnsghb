@@ -112,6 +112,9 @@ owner, reader for a read-only participant, else the member row's `roleRaw` (not 
 built-in styles, Delete, the lock) is off.
 `riki_export` (rikimaps 3651, ABI 0.7.0) takes `{rows, id}` and answers `{name, text}`, the `.mapson` a phone's
 `GET /maps/<id>/mapson` hands out: signed, keys left out and named, no servers, proxies or header values.
+`riki_details` (maps-core 35, ABI 0.21.0) takes `{rows, id, layer, values}` and answers a drawn feature's sheet as a
+phone's `GET /maps/<id>/details` does, `null` where its layer lays nothing out; its `weather` blocks are the weather card
+the tap card draws without charts. A module from before it has none, and the site's tap card and Details preview stay plain.
 From rikimaps 3731 the module carries no field or case names (Swift's reflection metadata), only the type names Swift's runtime needs and the JSON keys of its answers; `real-core.test.ts` checks a few that only reflection would carry. The pinned module also lists the ten calls rikimaps 3671 to 3702 added (`riki_duplicate` to `riki_read_tiles`), which the site does not ask yet.
 A map the person shares is moved by Core Data into a private zone of its own, `com.apple.coredata.cloudkit.share.<UUID>`, so the site reads that zone beside the mirror zone and the shared database's.
 Without Swift, run `.github/workflows/core-on-demand.yml` by hand (`gh workflow run core-on-demand.yml`, with

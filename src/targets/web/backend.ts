@@ -1,4 +1,11 @@
-import { NotOnSite, type Answer, type Backend, type ChangedElsewhere, type Feature } from "@/backend/types";
+import {
+  CoreNotReady,
+  NotOnSite,
+  type Answer,
+  type Backend,
+  type ChangedElsewhere,
+  type Feature,
+} from "@/backend/types";
 import { siteSymbolURL } from "./symbols";
 import { createRegionPackages } from "./regions/packages";
 import { loadStored, registerArchives } from "./regions/source";
@@ -753,7 +760,17 @@ export function createBackend(parts: Parts): Backend {
     discardStored: adding,
     live: adding,
     identify: adding,
-    details: adding,
+    /** 234 A drawn feature's sheet, filled by the core as the phone fills it. */
+    async details(mapID, layerID, values) {
+      const [core, read] = await Promise.all([parts.core(), rows()]);
+      try {
+        const said = core.details(read, mapID, layerID, values);
+        return said && "refused" in said ? null : said;
+      } catch (error) {
+        if (error instanceof CoreNotReady) return null;
+        throw error;
+      }
+    },
     phoneLocation: adding,
     search: async () => null,
     iconURL: () => "",
