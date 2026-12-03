@@ -10,9 +10,17 @@ import { type AddSource, AddLayer, addSources } from "./AddLayer";
 const SOURCE_LOOK: Record<AddSource, { symbol: string; title: string; note: string }> = {
   builtin: { symbol: "map", title: "rikiMaps", note: "builtInNote" },
   tile: { symbol: "link", title: "tileURL", note: "tileNote" },
+  wms: { symbol: "square.stack.3d.up", title: "wms", note: "wmsNote" },
+  wmts: { symbol: "square.grid.3x3", title: "wmts", note: "wmtsNote" },
   file: { symbol: "doc", title: "files", note: "fileNote" },
   api: { symbol: "antenna.radiowaves.left.and.right", title: "apiLayers", note: "apiNote" },
   stations: { symbol: "cloud.sun", title: "weatherStations", note: "weatherStationsNote" },
+  geojson: {
+    symbol: "point.topleft.down.to.point.bottomright.curvepath",
+    title: "geojson",
+    note: "geojsonAddressNote",
+  },
+  archive: { symbol: "archivebox", title: "archiveFiles", note: "archiveAddressNote" },
   server: { symbol: "server.rack", title: "servers", note: "serverNote" },
   copy: { symbol: "square.and.arrow.down", title: "anotherMap", note: "anotherMapNote" },
 };

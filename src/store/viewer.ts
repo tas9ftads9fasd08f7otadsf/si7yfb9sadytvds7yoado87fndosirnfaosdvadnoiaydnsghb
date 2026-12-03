@@ -9,9 +9,60 @@ import { HEARTBEAT_EVERY, PLACE_LIVE_EVERY, RETRY_EVERY, THEME_KEY, TOKEN_KEY, t
 import { BY_NAME } from "@/lib/places";
 import { type EditTab, type Route, type ServerLayerKey, type ServerPart, mapOf, pathOf, readRoute } from "@/lib/route";
 import type { RegionOffer } from "@/lib/region";
-import type { APIAsk, APIRead, APIReading, DXFReading, Coverage, CoveragePlaces, EsriChange, EsriListing, CoverageSide, CoverageSideKey, CoverageSummary, Device, FoundPlace,
-  LayerOptions, LayerTest, MapSwitches, OtherLayers, RoadSigns, RoadSignsAsk, OfflineAsk, OfflinePlan, PackageRow, Packages, Pictures, Portable, Region, Server, ServerChange, ServerForm, ServerLayerPage, ServerLayerTyped, ServerList, ServerPreviewRead, FoundServers, ServerPick, ServerRow, ServerTune, ServiceRead,
-  Loading, SavedListing, SavedRow, SavedShape, SessionAnswer, SharedMap, DetailsSheet, RegionList, Standing, StackLayer, Start } from "@/lib/types";
+import type {
+  AddressFileKind,
+  AddressLook,
+  ServiceKind,
+  APIAsk,
+  APIRead,
+  APIReading,
+  DXFReading,
+  Coverage,
+  CoveragePlaces,
+  EsriChange,
+  EsriListing,
+  CoverageSide,
+  CoverageSideKey,
+  CoverageSummary,
+  Device,
+  FoundPlace,
+  LayerOptions,
+  LayerTest,
+  MapSwitches,
+  OtherLayers,
+  RoadSigns,
+  RoadSignsAsk,
+  OfflineAsk,
+  OfflinePlan,
+  PackageRow,
+  Packages,
+  Pictures,
+  Portable,
+  Region,
+  Server,
+  ServerChange,
+  ServerForm,
+  ServerLayerPage,
+  ServerLayerTyped,
+  ServerList,
+  ServerPreviewRead,
+  FoundServers,
+  ServerPick,
+  ServerRow,
+  ServerTune,
+  ServiceRead,
+  Loading,
+  SavedListing,
+  SavedRow,
+  SavedShape,
+  SessionAnswer,
+  SharedMap,
+  DetailsSheet,
+  RegionList,
+  Standing,
+  StackLayer,
+  Start,
+} from "@/lib/types";
 import { NO_FILTER, type SavedFilter, savedBox, shownSaved } from "@/lib/saved";
 import { ENGLISH, type Words, filledIn, readPhoneWords } from "@/lib/words";
 import { mapControl } from "@/map/control";
@@ -139,18 +190,77 @@ export interface Place {
 }
 
 const firstState = (): ViewerState => ({
-  route: { screen: "home" }, words: ENGLISH, standing: null, loading: null, loadFailed: null, edits: false, viewers: null, connected: null, gateDevice: "", signInUnanswered: false, picking: false, mapBusy: false, undrawn: new Set(),
-  editToken: null, device: null,
-  mapID: null, styleID: null, portable: null, hidden: new Set(), pictures: new Map(), sideShown: true,
-  editing: false, editEpoch: 0, theme: "auto", notice: null, sharesLocation: false, traffic: null, regionOffer: null,
-  pointerText: "", addedLanguages: new Set(), startKind: null, startFound: null, coverage: null,
-  coverageShown: false, coverageSide: "include", coverageOpen: new Map(), coverageQuery: "", coveragePlaces: null,
-  packages: null, packageTicks: new Set(), addingPackages: false, servers: null, serverID: null, serverPart: "layers",
-  otherLayers: null, copyTicks: new Set(), serverPicks: new Map(), serverTuning: null,
-  serviceRead: null, layerOptions: null, optionsOpen: new Set(), directAllowed: false, tilesDirect: false,
-  switches: null, originsOpen: new Set(), offline: null, offlineAsk: null, offlineOpen: false, esri: null, esriOpen: null,
-  switcherOpen: false, mapCardOpen: true, place: null, nameHits: null, foundPlaces: null, regionList: null, sideStyles: false,
-  saved: null, savedFilter: NO_FILTER, savedShape: null, savedReadable: true
+  route: { screen: "home" },
+  words: ENGLISH,
+  standing: null,
+  loading: null,
+  loadFailed: null,
+  edits: false,
+  viewers: null,
+  connected: null,
+  gateDevice: "",
+  signInUnanswered: false,
+  picking: false,
+  mapBusy: false,
+  undrawn: new Set(),
+  editToken: null,
+  device: null,
+  mapID: null,
+  styleID: null,
+  portable: null,
+  hidden: new Set(),
+  pictures: new Map(),
+  sideShown: true,
+  editing: false,
+  editEpoch: 0,
+  theme: "auto",
+  notice: null,
+  sharesLocation: false,
+  traffic: null,
+  regionOffer: null,
+  pointerText: "",
+  addedLanguages: new Set(),
+  startKind: null,
+  startFound: null,
+  coverage: null,
+  coverageShown: false,
+  coverageSide: "include",
+  coverageOpen: new Map(),
+  coverageQuery: "",
+  coveragePlaces: null,
+  packages: null,
+  packageTicks: new Set(),
+  addingPackages: false,
+  servers: null,
+  serverID: null,
+  serverPart: "layers",
+  otherLayers: null,
+  copyTicks: new Set(),
+  serverPicks: new Map(),
+  serverTuning: null,
+  serviceRead: null,
+  layerOptions: null,
+  optionsOpen: new Set(),
+  directAllowed: false,
+  tilesDirect: false,
+  switches: null,
+  originsOpen: new Set(),
+  offline: null,
+  offlineAsk: null,
+  offlineOpen: false,
+  esri: null,
+  esriOpen: null,
+  switcherOpen: false,
+  mapCardOpen: true,
+  place: null,
+  nameHits: null,
+  foundPlaces: null,
+  regionList: null,
+  sideStyles: false,
+  saved: null,
+  savedFilter: NO_FILTER,
+  savedShape: null,
+  savedReadable: true,
 });
 
 export const useViewer = create<ViewerState>(firstState);
@@ -159,24 +269,50 @@ const get = useViewer.getState;
 const set = useViewer.setState;
 
 // Guards and timers no screen shows.
-const busy = { sessionStarted: false, heartbeat: undefined as ReturnType<typeof setTimeout> | undefined,
-  notice: undefined as ReturnType<typeof setTimeout> | undefined, layerOptions: null as string | null,
-  packages: null as string | null, otherLayers: null as string | null, servers: false, coverage: null as string | null, addressKey: null as string | null,
-  coverageEdits: Promise.resolve(), optionsAsked: 0,
-  offline: undefined as ReturnType<typeof setTimeout> | undefined, offlineAsked: 0,
-  search: undefined as ReturnType<typeof setTimeout> | undefined, saved: false, savedAsked: 0, inSaved: false, savedDrawn: false,
+const busy = {
+  sessionStarted: false,
+  heartbeat: undefined as ReturnType<typeof setTimeout> | undefined,
+  notice: undefined as ReturnType<typeof setTimeout> | undefined,
+  layerOptions: null as string | null,
+  packages: null as string | null,
+  otherLayers: null as string | null,
+  servers: false,
+  coverage: null as string | null,
+  addressKey: null as string | null,
+  coverageEdits: Promise.resolve(),
+  optionsAsked: 0,
+  offline: undefined as ReturnType<typeof setTimeout> | undefined,
+  offlineAsked: 0,
+  search: undefined as ReturnType<typeof setTimeout> | undefined,
+  saved: false,
+  savedAsked: 0,
+  inSaved: false,
+  savedDrawn: false,
   placeLive: undefined as ReturnType<typeof setTimeout> | undefined,
   /** 129 The maps whose phone answered 404 to the places search, which an older phone does. */
-  noPlacesSearch: new Set<string>() };
+  noPlacesSearch: new Set<string>(),
+};
 
 export function resetViewer() {
   clearTimeout(busy.heartbeat);
   clearTimeout(busy.notice);
   clearTimeout(busy.offline);
   clearTimeout(busy.placeLive);
-  Object.assign(busy, { sessionStarted: false, layerOptions: null, packages: null, otherLayers: null, servers: false,
-    coverage: null, addressKey: null, coverageEdits: Promise.resolve(), noPlacesSearch: new Set<string>(), saved: false,
-    savedAsked: 0, inSaved: false, savedDrawn: false });
+  Object.assign(busy, {
+    sessionStarted: false,
+    layerOptions: null,
+    packages: null,
+    otherLayers: null,
+    servers: false,
+    coverage: null,
+    addressKey: null,
+    coverageEdits: Promise.resolve(),
+    noPlacesSearch: new Set<string>(),
+    saved: false,
+    savedAsked: 0,
+    inSaved: false,
+    savedDrawn: false,
+  });
   clearTimeout(busy.search);
   set(firstState(), true);
 }
@@ -232,7 +368,9 @@ export async function loadWords() {
       set({ words: said.words as Words });
       document.documentElement.lang = said.language;
     }
-  } catch { /* English */ }
+  } catch {
+    /* English */
+  }
 }
 
 export function restoreKept() {
@@ -240,17 +378,25 @@ export function restoreKept() {
   busy.addressKey = route.screen === "unlock" ? route.key : null;
   try {
     set({ editToken: sessionStorage.getItem(TOKEN_KEY) });
-  } catch { /* asked again */ }
+  } catch {
+    /* asked again */
+  }
   try {
     const kept = localStorage.getItem(THEME_KEY);
     if (kept === "auto" || kept === "light" || kept === "dark") set({ theme: kept });
-  } catch { /* no storage: Automatic */ }
+  } catch {
+    /* no storage: Automatic */
+  }
   try {
     set({ tilesDirect: localStorage.getItem(DIRECT_KEY) === "1" });
-  } catch { /* no storage: through the phone */ }
+  } catch {
+    /* no storage: through the phone */
+  }
   try {
     if (localStorage.getItem(SIDE_KEY) === "0") set({ sideShown: false });
-  } catch { /* no storage: the side bar opens */ }
+  } catch {
+    /* no storage: the side bar opens */
+  }
   applyTheme();
 }
 
@@ -264,7 +410,9 @@ export function setTilesDirect(tilesDirect: boolean) {
   set({ tilesDirect });
   try {
     localStorage.setItem(DIRECT_KEY, tilesDirect ? "1" : "0");
-  } catch { /* kept for this visit only */ }
+  } catch {
+    /* kept for this visit only */
+  }
   if (get().directAllowed) mapControl()?.draw();
 }
 
@@ -287,7 +435,9 @@ export function setTheme(theme: Theme) {
   set({ theme });
   try {
     localStorage.setItem(THEME_KEY, theme);
-  } catch { /* kept for this visit only */ }
+  } catch {
+    /* kept for this visit only */
+  }
   applyTheme();
   mapControl()?.draw();
 }
@@ -319,8 +469,12 @@ export function applySession(answer: SessionAnswer) {
   const was = get().standing;
   const drewDirect = loadsDirect(get());
   const edits = answer.edits === true;
-  set({ standing: answer.standing, edits, viewers: typeof answer.viewers === "number" ? answer.viewers : null,
-    signInUnanswered: answer.signInUnanswered === true });
+  set({
+    standing: answer.standing,
+    edits,
+    viewers: typeof answer.viewers === "number" ? answer.viewers : null,
+    signInUnanswered: answer.signInUnanswered === true,
+  });
   if (!edits && get().editToken) keepToken(null);
   else if (edits && answer.token && get().editToken !== answer.token) keepToken(answer.token);
   if (answer.device) set({ gateDevice: answer.device });
@@ -353,16 +507,24 @@ export function startSession() {
 /** 78 Names the maps changed elsewhere, reads the shown one and puts the open tab back. */
 async function tellChanged(changed: ChangedElsewhere[]) {
   const { words, mapID } = get();
-  notice(changed.map((each) => each.author
-    ? filledIn(filledIn(words.changedBy, "map", each.name), "author", each.author)
-    : filledIn(words.changedAway, "map", each.name)).join(" "));
+  notice(
+    changed
+      .map((each) =>
+        each.author
+          ? filledIn(filledIn(words.changedBy, "map", each.name), "author", each.author)
+          : filledIn(words.changedAway, "map", each.name),
+      )
+      .join(" "),
+  );
   if (!mapID || !changed.some((each) => each.mapID === mapID)) return;
   try {
     const portable = await backend.map(mapID);
     if (mapID !== get().mapID) return;
     set({ portable });
     if (get().editing) set({ editEpoch: get().editEpoch + 1 });
-  } catch { /* the next change reads it again */ }
+  } catch {
+    /* the next change reads it again */
+  }
 }
 
 // MARK: - Reading the phone
@@ -389,9 +551,13 @@ export function readAddress() {
 
 function followRoute(route: Route) {
   // 151 The layer switcher is open exactly where the address says so, /maps/<map>/layers.
-  set({ route, editing: route.screen === "edit", switcherOpen: route.screen === "map" && route.panel === "layers",
-    serverID: route.screen === "servers" ? route.server ?? null : null,
-    serverPart: route.screen === "servers" ? route.part ?? "layers" : "layers" });
+  set({
+    route,
+    editing: route.screen === "edit",
+    switcherOpen: route.screen === "map" && route.panel === "layers",
+    serverID: route.screen === "servers" ? (route.server ?? null) : null,
+    serverPart: route.screen === "servers" ? (route.part ?? "layers") : "layers",
+  });
   followSaved(route);
   const { device, mapID, styleID } = get();
   if (!device) return;
@@ -456,9 +622,13 @@ export async function readDevice() {
 }
 
 function picturesOf(portable: Portable | null): Pictures {
-  const url = (data?: string | null) => data ? `data:image/jpeg;base64,${data}` : null;
-  return { preview: url(portable?.previewPicture), icon: url(portable?.iconPicture),
-    symbol: portable?.symbol, tint: portable?.iconTintHex };
+  const url = (data?: string | null) => (data ? `data:image/jpeg;base64,${data}` : null);
+  return {
+    preview: url(portable?.previewPicture),
+    icon: url(portable?.iconPicture),
+    symbol: portable?.symbol,
+    tint: portable?.iconTintHex,
+  };
 }
 
 function keepPictures(id: string, pictures: Pictures) {
@@ -481,30 +651,55 @@ export async function pickMap(id: string, styleID: string | null) {
   busy.layerOptions = null;
   try {
     localStorage.setItem(LAST_MAP_KEY, id);
-  } catch { /* the first map next time */ }
-  set({ picking: true, mapID: id, addedLanguages: new Set(), startKind: null, startFound: null, coverage: null, coverageShown: false,
-    coverageOpen: new Map(), packages: null, addingPackages: false, switches: null, offline: null, offlineAsk: null, offlineOpen: false, esri: null,
+  } catch {
+    /* the first map next time */
+  }
+  set({
+    picking: true,
+    mapID: id,
+    addedLanguages: new Set(),
+    startKind: null,
+    startFound: null,
+    coverage: null,
+    coverageShown: false,
+    coverageOpen: new Map(),
+    packages: null,
+    addingPackages: false,
+    switches: null,
+    offline: null,
+    offlineAsk: null,
+    offlineOpen: false,
+    esri: null,
     esriOpen: null,
-    otherLayers: null, copyTicks: new Set(), serverPicks: new Map(), serverTuning: null, serviceRead: null,
-    layerOptions: null, optionsOpen: new Set(), originsOpen: new Set() });
+    otherLayers: null,
+    copyTicks: new Set(),
+    serverPicks: new Map(),
+    serverTuning: null,
+    serviceRead: null,
+    layerOptions: null,
+    optionsOpen: new Set(),
+    originsOpen: new Set(),
+  });
   let portable: Portable | null = null;
   try {
     portable = await backend.map(id);
     keepPictures(id, picturesOf(portable));
-  } catch { /* drawn with nothing to edit */ }
+  } catch {
+    /* drawn with nothing to edit */
+  }
   if (get().mapID !== id) return;
   set({ portable, picking: false });
   const styles = portable?.styles ?? [];
   const wanted = styles.find((style) => style.id === styleID);
-  pickStyle(wanted ? wanted.id : (portable?.selectedStyleID || styles[0]?.id || null));
+  pickStyle(wanted ? wanted.id : portable?.selectedStyleID || styles[0]?.id || null);
 }
 
 /** A style is an arrangement of the same layers: what it hides, the rest drawn. */
 export function pickStyle(styleID: string | null) {
   const { portable } = get();
   const style = (portable?.styles ?? []).find((each) => each.id === styleID);
-  const hidden = style?.arrangement?.hidden
-    ?? (portable?.stack ?? []).filter((layer) => !layer.isEnabled).map((layer) => layer.id);
+  const hidden =
+    style?.arrangement?.hidden ?? (portable?.stack ?? []).filter((layer) => !layer.isEnabled).map((layer) => layer.id);
   set({ styleID, hidden: new Set(hidden) });
   drawStyle();
 }
@@ -530,7 +725,9 @@ export function showSide(sideShown: boolean) {
   set({ sideShown });
   try {
     localStorage.setItem(SIDE_KEY, sideShown ? "1" : "0");
-  } catch { /* kept for this visit only */ }
+  } catch {
+    /* kept for this visit only */
+  }
   setTimeout(() => mapControl()?.resize(), 220);
 }
 
@@ -559,22 +756,26 @@ async function readLive(shown: Place) {
   if (isEditing || ["details", "data", "settings"].includes(route.screen)) return showPlace(shown);
   const box = mapControl()?.box();
   let at: [number, number] = [shown.lng, shown.lat];
-  const found = await Promise.all(shown.found.map(async (one) => {
-    if (!one.layerID || !one.details?.live) return one;
-    let properties = one.properties;
-    try {
-      const answer = box?.length === 4
-        ? await backend.live(mapID, one.layerID, box.map((value) => value.toFixed(5)).join(",")) : null;
-      const same = sameFeature(one.properties, answer, [shown.lng, shown.lat]);
-      if (!same?.properties) return one;
-      properties = same.properties;
-      at = pointOn(same.geometry) ?? at;
-      const details = await backend.details(mapID, one.layerID, textValues(properties));
-      return details ? { ...one, properties, details, asked: Date.now() } : one;
-    } catch {
-      return one;
-    }
-  }));
+  const found = await Promise.all(
+    shown.found.map(async (one) => {
+      if (!one.layerID || !one.details?.live) return one;
+      let properties = one.properties;
+      try {
+        const answer =
+          box?.length === 4
+            ? await backend.live(mapID, one.layerID, box.map((value) => value.toFixed(5)).join(","))
+            : null;
+        const same = sameFeature(one.properties, answer, [shown.lng, shown.lat]);
+        if (!same?.properties) return one;
+        properties = same.properties;
+        at = pointOn(same.geometry) ?? at;
+        const details = await backend.details(mapID, one.layerID, textValues(properties));
+        return details ? { ...one, properties, details, asked: Date.now() } : one;
+      } catch {
+        return one;
+      }
+    }),
+  );
   if (get().place !== shown) return;
   showPlace({ found, lng: at[0], lat: at[1] });
 }
@@ -593,8 +794,12 @@ export function search(text: string) {
   }
   go({ screen: "search", map: mapID, text: typed }, { replace: route.screen === "search" });
   const point = coordinatesIn(typed);
-  set({ nameHits: point ? [{ name: typed, layer: get().words.coordinates, lat: point[0], lng: point[1], properties: {} }]
-    : findNames(mapControl()?.namedFeatures() ?? [], typed), foundPlaces: null });
+  set({
+    nameHits: point
+      ? [{ name: typed, layer: get().words.coordinates, lat: point[0], lng: point[1], properties: {} }]
+      : findNames(mapControl()?.namedFeatures() ?? [], typed),
+    foundPlaces: null,
+  });
   clearTimeout(busy.search);
   busy.search = setTimeout(() => void askPlaces(mapID, typed, point != null), SEARCH_WAIT);
 }
@@ -611,7 +816,8 @@ async function askPlaces(mapID: string, typed: string, isPoint: boolean) {
       const centre = mapControl()?.camera();
       const places = await backend.search(mapID, typed, centre ? { lat: centre.lat, lng: centre.lng } : null);
       if (places) {
-        if (stands()) set({ nameHits: withPhoneHits(get().nameHits ?? [], places), foundPlaces: indexedPlaces(places) });
+        if (stands())
+          set({ nameHits: withPhoneHits(get().nameHits ?? [], places), foundPlaces: indexedPlaces(places) });
         return;
       }
       busy.noPlacesSearch.add(mapID);
@@ -637,8 +843,11 @@ export function coordinatesIn(typed: string): [number, number] | null {
 export function openHit(hit: NameHit) {
   if (hit.box) mapControl()?.flyTo(hit.lng, hit.lat, hit.box);
   else mapControl()?.flyTo(hit.lng, hit.lat);
-  const shown: Place = { found: [{ properties: hit.properties, layer: hit.layer, ...hit.layerID ? { title: hit.name } : {} }],
-    lng: hit.lng, lat: hit.lat };
+  const shown: Place = {
+    found: [{ properties: hit.properties, layer: hit.layer, ...(hit.layerID ? { title: hit.name } : {}) }],
+    lng: hit.lng,
+    lat: hit.lat,
+  };
   showPlace(shown);
   if (hit.layerID) void wearDetails(shown, hit.layerID);
 }
@@ -661,13 +870,19 @@ async function wearDetails(shown: Place, layerID: string) {
 /** 100 A place the phone found: the map frames it, and one of the phone's search opens in the panel. */
 export function openFound(found: FoundPlace) {
   const { start } = found;
-  const box = start.box ? [start.box.minLon, start.box.minLat, start.box.maxLon, start.box.maxLat] as [number, number, number, number]
+  const box = start.box
+    ? ([start.box.minLon, start.box.minLat, start.box.maxLon, start.box.maxLat] as [number, number, number, number])
     : undefined;
   if (start.longitude == null || start.latitude == null) return;
   mapControl()?.flyTo(start.longitude, start.latitude, box);
   if (!found.properties) return;
-  showPlace({ found: [{ properties: found.properties, layer: "", title: found.title, ...found.kind ? { kind: found.kind } : {} }],
-    lng: start.longitude, lat: start.latitude });
+  showPlace({
+    found: [
+      { properties: found.properties, layer: "", title: found.title, ...(found.kind ? { kind: found.kind } : {}) },
+    ],
+    lng: start.longitude,
+    lat: start.latitude,
+  });
 }
 
 // MARK: - 135 Saved
@@ -711,7 +926,8 @@ export function drawSaved() {
     return;
   }
   busy.savedDrawn = true;
-  const marks = shownSaved(saved.features, savedFilter).filter((row) => row.kind === "point")
+  const marks = shownSaved(saved.features, savedFilter)
+    .filter((row) => row.kind === "point")
     .map((row) => ({ id: row.id, lng: row.longitude, lat: row.latitude, ink: row.ink }));
   mapControl()?.showSaved(marks, savedShape);
 }
@@ -829,7 +1045,9 @@ function keepToken(token: string | null) {
   try {
     if (token) sessionStorage.setItem(TOKEN_KEY, token);
     else sessionStorage.removeItem(TOKEN_KEY);
-  } catch { /* kept for this page only */ }
+  } catch {
+    /* kept for this page only */
+  }
 }
 
 backend.useToken(() => get().editToken);
@@ -872,7 +1090,9 @@ export function told<T>(answer: Answer<T> | null): T | null {
 async function refreshDevice() {
   try {
     set({ device: await backend.maps() });
-  } catch { /* names wait */ }
+  } catch {
+    /* names wait */
+  }
 }
 
 /** Sends one change; the phone answers with the map as it now stands. */
@@ -887,8 +1107,13 @@ export async function change(edit: Edit, refused?: (said: string) => void): Prom
     return false;
   }
   if (!answer.ok) {
-    notice(answer.status === 409 && /layers/i.test(answer.said) ? get().words.layerCap
-      : answer.status === 412 ? get().words.changeRefused : answer.said);
+    notice(
+      answer.status === 409 && /layers/i.test(answer.said)
+        ? get().words.layerCap
+        : answer.status === 412
+          ? get().words.changeRefused
+          : answer.said,
+    );
     set({ editEpoch: get().editEpoch + 1 });
     return false;
   }
@@ -1007,13 +1232,19 @@ export async function readServerLayer(server: string, { layer, service }: Server
 }
 
 /** 190 One tile of the picture, drawn by the phone with its keys; nothing when it has none. */
-export async function serverPreviewTile(server: string, { layer, service }: ServerLayerKey,
-  tile: { z: number; x: number; y: number }): Promise<Blob | null> {
+export async function serverPreviewTile(
+  server: string,
+  { layer, service }: ServerLayerKey,
+  tile: { z: number; x: number; y: number },
+): Promise<Blob | null> {
   const answer = await editing(() => backend.serverPreviewTile(server, layer, service, tile), { quiet: true });
   return answer?.ok ? answer.value : null;
 }
 
-export async function loadServerLayer(server: string, { layer, service }: ServerLayerKey): Promise<ServerLayerPage | null> {
+export async function loadServerLayer(
+  server: string,
+  { layer, service }: ServerLayerKey,
+): Promise<ServerLayerPage | null> {
   return told(await editing(() => backend.serverLayer(server, layer, service)));
 }
 
@@ -1065,7 +1296,8 @@ async function saveFrom(asking: () => Promise<Answer<Saved>>) {
 }
 
 export function removeLayer(layer: StackLayer) {
-  if (confirm(get().words.removeAsk.replace("{name}", layer.name))) void change({ kind: "removeLayer", layer: layer.id });
+  if (confirm(get().words.removeAsk.replace("{name}", layer.name)))
+    void change({ kind: "removeLayer", layer: layer.id });
 }
 
 // MARK: - A layer's options
@@ -1136,7 +1368,8 @@ export async function setLayout(fields: Record<string, string>) {
 
 // MARK: - Add layer
 
-export const toggleAddingPackages = () => set({ addingPackages: !get().addingPackages, otherLayers: null, copyTicks: new Set() });
+export const toggleAddingPackages = () =>
+  set({ addingPackages: !get().addingPackages, otherLayers: null, copyTicks: new Set() });
 
 export async function loadPackages() {
   const { mapID } = get();
@@ -1184,7 +1417,7 @@ export function tickPackage(row: PackageRow) {
 
 export async function addPackages(overlays: string[]) {
   set({ addingPackages: false, packages: null });
-  if (!await change({ kind: "addPackages", overlays })) set({ addingPackages: true });
+  if (!(await change({ kind: "addPackages", overlays }))) set({ addingPackages: true });
 }
 
 export async function loadServers() {
@@ -1199,8 +1432,12 @@ export async function loadServers() {
 export const SERVER_KINDS = ["arcgis", "tilejson", "tiles", "wmts", "wms", "mapproxy", "api"] as const;
 
 /** The phone reads the address first and answers with its servers, the new one among them. */
-export async function addServer(kind: string, address: string, name: string,
-  found?: { id: string; page: string }): Promise<boolean> {
+export async function addServer(
+  kind: string,
+  address: string,
+  name: string,
+  found?: { id: string; page: string },
+): Promise<boolean> {
   const servers = told(await editing(() => backend.addServer(kind, address, name, found)));
   if (!servers) return false;
   set({ servers });
@@ -1311,7 +1548,7 @@ export async function addTunedServerLayer(tune: ServerTune) {
   const tuning = get().serverTuning;
   if (!tuning) return;
   const key = JSON.stringify(tuning.row.pick);
-  if (!await addedBy((mapID) => backend.addServerLayers(mapID, [{ ...tuning.row.pick, ...tune }]))) return;
+  if (!(await addedBy((mapID) => backend.addServerLayers(mapID, [{ ...tuning.row.pick, ...tune }])))) return;
   const serverPicks = new Map(get().serverPicks);
   serverPicks.delete(key);
   set({ serverPicks, serverTuning: null });
@@ -1359,6 +1596,26 @@ export async function addTiles(template: string) {
   await addedBy((mapID) => backend.addTiles(mapID, template));
 }
 
+/** 241 The WMS and WMTS rows read their address as the kind they name, then tick as Tile URL's. */
+export async function readService(address: string, kind: ServiceKind) {
+  set({ serviceRead: null });
+  const reading = told(await editing(() => backend.readAddress(address, kind)));
+  if (reading?.kind !== "layers") return;
+  set({ serviceRead: { address, kind, reading: reading as ServiceRead["reading"], ticks: new Set() } });
+}
+
+/** 241 An archive read before it is fetched, so the page can offer the whole file or the view. */
+export async function lookAddress(address: string): Promise<AddressLook | null> {
+  return told(await editing(() => backend.lookAddress(address)));
+}
+
+/** 241 The phone fetches the file by its address and adds it as a picked file. */
+export const addFileAddress = (address: string, wanted: AddressFileKind) =>
+  addedBy((mapID) => backend.addFileAddress(mapID, address, wanted));
+
+/** 241 A .pmtiles address drawn as it is, the tiles fetched as the map shows them. */
+export const streamAddress = (address: string) => addedBy((mapID) => backend.addTiles(mapID, address));
+
 export function tickServiceLayer(id: string) {
   const { serviceRead } = get();
   if (!serviceRead) return;
@@ -1370,7 +1627,9 @@ export function tickServiceLayer(id: string) {
 export async function addServiceLayers() {
   const { serviceRead } = get();
   if (!serviceRead) return;
-  await addedBy((mapID) => backend.addServiceLayers(mapID, serviceRead.address, [...serviceRead.ticks]));
+  await addedBy((mapID) =>
+    backend.addServiceLayers(mapID, serviceRead.address, [...serviceRead.ticks], serviceRead.kind),
+  );
 }
 
 // MARK: - Coverage
@@ -1381,7 +1640,8 @@ export async function loadCoverage() {
   busy.coverage = mapID;
   const [summary, places] = await Promise.all([
     editing(() => backend.coverage(mapID)),
-    coveragePlaces ? null : editing(() => backend.coveragePlaces())]);
+    coveragePlaces ? null : editing(() => backend.coveragePlaces()),
+  ]);
   busy.coverage = null;
   if (!summary?.ok || (!coveragePlaces && !places?.ok) || mapID !== get().mapID) return;
   if (places?.ok) set({ coveragePlaces: places.value });
@@ -1427,8 +1687,12 @@ export async function pickPlace(start: Start) {
 export function takeMapCentre() {
   const camera = mapControl()?.camera();
   if (!camera) return;
-  void change({ kind: "startAt", lat: camera.lat.toFixed(5), lon: camera.lng.toFixed(5),
-    zoom: (Math.round(camera.zoom * 10) / 10).toString() });
+  void change({
+    kind: "startAt",
+    lat: camera.lat.toFixed(5),
+    lon: camera.lng.toFixed(5),
+    zoom: (Math.round(camera.zoom * 10) / 10).toString(),
+  });
 }
 
 // MARK: - Other languages
@@ -1485,7 +1749,8 @@ export async function changeEsri(serviceID: string, asked: EsriChange) {
   const { mapID, words, esri } = get();
   if (!mapID) return;
   if (asked.kind === "remove") {
-    const name = esri?.services.find((one) => one.id === serviceID)?.layers.find((one) => one.id === asked.layer)?.name ?? "";
+    const name =
+      esri?.services.find((one) => one.id === serviceID)?.layers.find((one) => one.id === asked.layer)?.name ?? "";
     if (!confirm(`${words.takeOffAsk.replace("{name}", name)}\n\n${words.comesOff.replace("{name}", name)}`)) {
       set({ editEpoch: get().editEpoch + 1 });
       return;
@@ -1563,8 +1828,13 @@ export function tickOfflineLayer(id: string) {
 export async function offlineDownload(action: "start" | "cancel") {
   const { mapID, offlineAsk, offline } = get();
   if (!mapID || !offlineAsk || !offline) return;
-  const ask: OfflineAsk = { ...offlineAsk, box: offline.box, chosen: true, zoom: offline.zoom,
-    layers: offline.rows.filter((row) => row.isIncluded).map((row) => row.id) };
+  const ask: OfflineAsk = {
+    ...offlineAsk,
+    box: offline.box,
+    chosen: true,
+    zoom: offline.zoom,
+    layers: offline.rows.filter((row) => row.isIncluded).map((row) => row.id),
+  };
   const answer = await editing(() => backend.offlineDownload(mapID, ask, action));
   const plan = told(answer);
   if (!plan || mapID !== get().mapID) return;
@@ -1587,7 +1857,9 @@ export async function discardStored(layerID: string) {
   try {
     const portable = await backend.map(mapID);
     if (mapID === get().mapID) set({ portable });
-  } catch { /* the plan below still says what went */ }
+  } catch {
+    /* the plan below still says what went */
+  }
   mapControl()?.draw();
   await loadOffline();
 }
