@@ -1157,16 +1157,21 @@ const markOf = (layer) => (!layer.pointIcon ? "dot" : layer.pointIconAlone ? "al
 
 // 251 TestFlight AIKo: a GeoJSON file groups or overlaps its points, as the phone's core offers.
 function fileStacking(layer) {
-  return [{
-    kind: "choice",
-    title: "Points in one place",
-    footnote: "",
-    key: "stacking",
-    aspect: "stacking",
-    layerScoped: true,
-    value: layer.stacking || "grouped",
-    options: [["grouped", "Grouped"], ["overlap", "Overlap"]].map(([id, title]) => ({ id, title, detail: "" })),
-  }];
+  return [
+    {
+      kind: "choice",
+      title: "Points in one place",
+      footnote: "",
+      key: "stacking",
+      aspect: "stacking",
+      layerScoped: true,
+      value: layer.stacking || "grouped",
+      options: [
+        ["grouped", "Grouped"],
+        ["overlap", "Overlap"],
+      ].map(([id, title]) => ({ id, title, detail: "" })),
+    },
+  ];
 }
 
 function markSections(layer) {

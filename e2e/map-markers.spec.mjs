@@ -1,12 +1,16 @@
 import { test, expect } from "@playwright/test";
 import { openViewer, phone, reset } from "./phone.mjs";
 
-const layers = { "api-points": ["Buses", "6F1E2A10-0000-4000-8000-0000000000B7"],
+const layers = {
+  "api-points": ["Buses", "6F1E2A10-0000-4000-8000-0000000000B7"],
   "drawn-file": ["Trails", "6F1E2A10-0000-4000-8000-0000000000D1"],
   "crowded-file": ["Coffee", "6F1E2A10-0000-4000-8000-0000000000D2"],
-  "esri-layer": ["Bedrock", "6F1E2A10-0000-4000-8000-00000000009E"] };
+  "esri-layer": ["Bedrock", "6F1E2A10-0000-4000-8000-00000000009E"],
+};
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function open(page, request, which) {
   await phone(request, which);

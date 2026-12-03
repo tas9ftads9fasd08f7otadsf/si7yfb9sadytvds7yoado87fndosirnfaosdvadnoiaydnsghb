@@ -33,8 +33,13 @@ describe("map markers", () => {
 
   // 251 TestFlight AIKo: a GeoJSON file stacks where the phone sends Points in one place.
   it("offers Stacking on a file the phone sends it for", () => {
-    expect(aspectsOffered("Files", [mark, stack, lines])).toEqual(
-      ["colour", "mark", "text", "stacking", "linesAndAreas"]);
+    expect(aspectsOffered("Files", [mark, stack, lines])).toEqual([
+      "colour",
+      "mark",
+      "text",
+      "stacking",
+      "linesAndAreas",
+    ]);
     expect(aspectsOffered("Files", [mark, lines])).toEqual(["colour", "mark", "text", "linesAndAreas"]);
   });
 
@@ -48,7 +53,10 @@ describe("map markers", () => {
   it("names the colour for the mark", () => {
     expect(markOf([mark])).toBe("dot");
     expect(markOf([{ ...mark, value: "circled" }])).toBe("circled");
-    expect(["dot", "circled", "alone"].map((one) => colourTitleKey(one as "dot"))).toEqual(
-      ["dotColour", "circleColour", "iconColour"]);
+    expect(["dot", "circled", "alone"].map((one) => colourTitleKey(one as "dot"))).toEqual([
+      "dotColour",
+      "circleColour",
+      "iconColour",
+    ]);
   });
 });

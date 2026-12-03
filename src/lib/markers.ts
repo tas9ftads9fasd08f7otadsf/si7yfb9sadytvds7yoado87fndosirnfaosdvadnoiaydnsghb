@@ -3,8 +3,13 @@ import type { OptionSection } from "./types";
 export type Aspect = "colour" | "mark" | "text" | "stacking" | "linesAndAreas";
 export type MarkKind = "dot" | "circled" | "alone";
 
-export const ASPECT_WORDS = { colour: "apiColour", mark: "markAspect", text: "textAspect", stacking: "stackingAspect",
-  linesAndAreas: "linesAndAreas" } as const;
+export const ASPECT_WORDS = {
+  colour: "apiColour",
+  mark: "markAspect",
+  text: "textAspect",
+  stacking: "stackingAspect",
+  linesAndAreas: "linesAndAreas",
+} as const;
 
 const isAPI = (kind: string) => kind.trim().toLowerCase() === "api";
 
@@ -19,8 +24,13 @@ export function aspectsOffered(kind: string, sections: OptionSection[]): Aspect[
   const stacks = sections.some((one) => one.aspect === "stacking");
   // 173: a track file's lines are drawn as it says, so the phone sends no width for them.
   const lines = sections.some((one) => one.aspect === "linesAndAreas");
-  return ["colour", "mark", "text", ...(stacks ? ["stacking" as const] : []),
-    ...(lines ? ["linesAndAreas" as const] : [])];
+  return [
+    "colour",
+    "mark",
+    "text",
+    ...(stacks ? ["stacking" as const] : []),
+    ...(lines ? ["linesAndAreas" as const] : []),
+  ];
 }
 
 export const markOf = (sections: OptionSection[]): MarkKind => {
