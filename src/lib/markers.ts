@@ -11,13 +11,16 @@ const isAPI = (kind: string) => kind.trim().toLowerCase() === "api";
 /** A layer draws points where the phone offers a mark for them. */
 export const drawsPoints = (sections: OptionSection[]) => sections.some((one) => one.aspect === "mark");
 
-/** As the app's `FeatureStyleAspect.offered`: only an API stacks; lines and areas where the phone sends them. */
+/** As the app's `FeatureStyleAspect.offered`: an API stacks, a file where the phone sends it. */
 export function aspectsOffered(kind: string, sections: OptionSection[]): Aspect[] {
   if (!drawsPoints(sections)) return ["colour"];
   if (isAPI(kind)) return ["colour", "mark", "text", "stacking"];
+  // 251 TestFlight AIKo: a GeoJSON file groups its points; the phone sends the choice for it alone.
+  const stacks = sections.some((one) => one.aspect === "stacking");
   // 173: a track file's lines are drawn as it says, so the phone sends no width for them.
   const lines = sections.some((one) => one.aspect === "linesAndAreas");
-  return lines ? ["colour", "mark", "text", "linesAndAreas"] : ["colour", "mark", "text"];
+  return ["colour", "mark", "text", ...(stacks ? ["stacking" as const] : []),
+    ...(lines ? ["linesAndAreas" as const] : [])];
 }
 
 export const markOf = (sections: OptionSection[]): MarkKind => {

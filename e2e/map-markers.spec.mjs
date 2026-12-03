@@ -3,6 +3,7 @@ import { openViewer, phone, reset } from "./phone.mjs";
 
 const layers = { "api-points": ["Buses", "6F1E2A10-0000-4000-8000-0000000000B7"],
   "drawn-file": ["Trails", "6F1E2A10-0000-4000-8000-0000000000D1"],
+  "crowded-file": ["Coffee", "6F1E2A10-0000-4000-8000-0000000000D2"],
   "esri-layer": ["Bedrock", "6F1E2A10-0000-4000-8000-00000000009E"] };
 
 test.beforeEach(async ({ request }) => { await reset(request); });
@@ -36,6 +37,16 @@ test("a file layer offers Lines and areas and not Stacking", async ({ page, requ
   expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "Lines and areas"]);
   await panel.getByRole("tab", { name: "Lines and areas" }).click();
   await expect(panel.getByRole("slider", { name: "Line width" })).toBeVisible();
+});
+
+// 251 TestFlight AIKo: a GeoJSON file the phone groups offers Grouped or Overlap.
+test("a file the phone sends Points in one place for offers Stacking", async ({ page, request }) => {
+  const panel = await open(page, request, "crowded-file");
+  expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "Stacking", "Lines and areas"]);
+  await panel.getByRole("tab", { name: "Stacking" }).click();
+  const asked = page.waitForRequest((one) => one.url().includes("/edit?"));
+  await panel.getByRole("combobox", { name: "Points in one place" }).selectOption("overlap");
+  expect(new URL((await asked).url()).searchParams.get("stacking")).toBe("overlap");
 });
 
 // 168: an Esri layer offers Lines and areas beside its own questions.
