@@ -26,7 +26,7 @@ export function AddLayerModal() {
   const sources = addSources();
   const [source, setSource] = useState<AddSource>(sources[0] ?? "tile");
   if (!isOpen) return null;
-  const shown = sources.includes(source) ? source : sources[0] ?? "tile";
+  const shown = sources.includes(source) ? source : (sources[0] ?? "tile");
   return (
     <Modal labelledBy="addLayerTitle" onClose={toggleAddingPackages}>
       <div id="addLayerDialog" className="modal wide">
@@ -35,22 +35,35 @@ export function AddLayerModal() {
           {sources.map((each) => {
             const look = SOURCE_LOOK[each];
             return (
-              <button type="button" key={each} id={`addFrom-${each}`} aria-pressed={each === shown}
-                onClick={() => setSource(each)}>
+              <button
+                type="button"
+                key={each}
+                id={`addFrom-${each}`}
+                aria-pressed={each === shown}
+                onClick={() => setSource(each)}
+              >
                 <MarkTile symbol={look.symbol} small />
-                <span className="words">{words[look.title]}<small>{words[look.note]}</small></span>
+                <span className="words">
+                  {words[look.title]}
+                  <small>{words[look.note]}</small>
+                </span>
               </button>
             );
           })}
         </nav>
         <div className="source-body">
           <div className="modal-head">
-            <span className="into">{words.into} <b>{name}</b>{style ? ` · ${style}` : ""}</span>
+            <span className="into">
+              {words.into} <b>{name}</b>
+              {style ? ` · ${style}` : ""}
+            </span>
             <button type="button" className="tool round" aria-label={words.close} onClick={toggleAddingPackages}>
               <Sym name="xmark" />
             </button>
           </div>
-          <div className="source-part" id="addLayerPart"><AddLayer source={shown} /></div>
+          <div className="source-part" id="addLayerPart">
+            <AddLayer source={shown} />
+          </div>
         </div>
       </div>
     </Modal>
