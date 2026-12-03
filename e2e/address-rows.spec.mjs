@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { addFrom, openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openRow(page, row) {
   await openViewer(page, "/e/7q4-k29");

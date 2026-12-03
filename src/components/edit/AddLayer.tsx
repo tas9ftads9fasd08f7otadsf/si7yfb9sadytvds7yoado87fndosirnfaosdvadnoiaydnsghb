@@ -432,7 +432,13 @@ function AddressFile({ wanted }: { wanted: AddressFileKind }) {
           </div>
         </>
       ) : (
-        <button type="button" className="action" id="fileFirstStep" disabled={!address.trim() || working} onClick={first}>
+        <button
+          type="button"
+          className="action"
+          id="fileFirstStep"
+          disabled={!address.trim() || working}
+          onClick={first}
+        >
           <Sym name={wanted === "geojson" ? "arrow.down.circle" : "doc.text.magnifyingglass"} />
           {wanted === "geojson" ? words.downloadAddress : words.readFile}
         </button>
@@ -903,17 +909,7 @@ function FromMaps() {
 }
 
 export type AddSource =
-  | "builtin"
-  | "tile"
-  | "wms"
-  | "wmts"
-  | "file"
-  | "api"
-  | "stations"
-  | "geojson"
-  | "archive"
-  | "server"
-  | "copy";
+  "builtin" | "tile" | "wms" | "wmts" | "file" | "api" | "stations" | "geojson" | "archive" | "server" | "copy";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
