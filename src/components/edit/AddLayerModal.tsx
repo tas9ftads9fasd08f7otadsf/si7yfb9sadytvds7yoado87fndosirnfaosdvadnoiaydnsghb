@@ -12,6 +12,7 @@ const SOURCE_LOOK: Record<AddSource, { symbol: string; title: string; note: stri
   tile: { symbol: "link", title: "tileURL", note: "tileNote" },
   file: { symbol: "doc", title: "files", note: "fileNote" },
   api: { symbol: "antenna.radiowaves.left.and.right", title: "apiLayers", note: "apiNote" },
+  stations: { symbol: "cloud.sun", title: "weatherStations", note: "weatherStationsNote" },
   server: { symbol: "server.rack", title: "servers", note: "serverNote" },
   copy: { symbol: "square.and.arrow.down", title: "anotherMap", note: "anotherMapNote" },
 };
