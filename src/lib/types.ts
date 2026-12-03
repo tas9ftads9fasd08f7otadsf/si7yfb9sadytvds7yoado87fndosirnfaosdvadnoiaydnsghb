@@ -867,6 +867,20 @@ export interface ServiceRead {
   address: string;
   reading: AddressReading;
   ticks: Set<string>;
+  /** 241 The row that read it: WMS or WMTS by kind, or none for Tile URL's own sorting. */
+  kind?: ServiceKind;
+}
+
+export type ServiceKind = "wms" | "wmts";
+
+/** 241 A file Add layer takes by its address: a GeoJSON, or a PMTiles or MBTiles archive. */
+export type AddressFileKind = "geojson" | "archive";
+
+/** 241 What the phone read of an archive's address: its kind, its size, and whether it streams. */
+export interface AddressLook {
+  kind: string | null;
+  bytes: number | null;
+  streams: boolean;
 }
 
 /** 137 How far the site's first read has come: the engine's bytes, the zones, and what they held. */

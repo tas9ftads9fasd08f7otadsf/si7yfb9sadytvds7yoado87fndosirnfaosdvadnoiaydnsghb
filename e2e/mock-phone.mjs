@@ -1749,9 +1749,20 @@ async function answer(request, response) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     const address = url.searchParams.get("address") || "";
-    if (!/\/WMSServer(\?|$)/i.test(address)) return json(response, { kind: "direct", rows: [] });
+    // 241: the WMS and WMTS rows name the kind, so any service address is read as one
+    const asked = url.searchParams.get("kind");
+    if (!asked && !/\/WMSServer(\?|$)/i.test(address)) return json(response, { kind: "direct", rows: [] });
     if (address.includes("silent")) return send(response, 409, "That WMS did not say what it publishes.");
     return json(response, WMS_READING);
+  }
+  if (parts[2] === "look-address" && parts.length === 3) {
+    // 241: as `PeerWebAddressFile.look`: a .pmtiles streams, an .mbtiles does not.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const address = url.searchParams.get("address") || "";
+    const kind = /\.pmtiles$/i.test(address) ? "pmtiles" : /\.mbtiles$/i.test(address) ? "mbtiles" : null;
+    if (!kind) return send(response, 409, "That address did not answer with a file.");
+    return json(response, { kind, bytes: 84000000, streams: kind === "pmtiles" });
   }
   if (parts[2] === "servson" && parts.length === 3) {
     // 2997: as `PeerWebServson` writes them, keys left on the phone.
@@ -2269,6 +2280,18 @@ async function answer(request, response) {
     const guessed = body.includes("-568990");
     return json(response, { fileName: file, system: guessed ? "sjtsk" : null, systems: DXF_SYSTEMS, features: guessed ? 1 : 0,
       said: guessed ? "Guessed from its numbers. Check it on the map." : "The file does not say. Choose the system it was drawn in." });
+  }
+  if (method === "POST" && parts[4] === "add-file-address") {
+    // 241: as `PeerWebAddressFile.edit`: fetched by the phone, named for its address.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const address = url.searchParams.get("address") || "";
+    if (!/^https?:\/\//.test(address)) return send(response, 409, "That address does not start with http or https.");
+    const stem = (address.split("/").pop() || "layer").replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
+    each.layers.push({ id: randomUUID().toUpperCase(), name: stem.charAt(0).toUpperCase() + stem.slice(1),
+      kind: "Files on this device", symbol: "folder", isEnabled: true });
+    each.revision += 1;
+    return json(response, portable(each));
   }
   if (method === "POST" && parts[4] === "add-file") {
     // 2995: as `PeerWebAddFile` answers: DXF stays on the phone, an unreadable file is refused.

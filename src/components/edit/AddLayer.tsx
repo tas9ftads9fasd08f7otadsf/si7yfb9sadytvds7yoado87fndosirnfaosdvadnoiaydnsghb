@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { DXFReading, FoundServer, FoundServers, OtherMap, PackageRow, Server, ServerRow } from "@/lib/types";
+import type {
+  AddressFileKind,
+  AddressLook,
+  DXFReading,
+  FoundServer,
+  FoundServers,
+  OtherMap,
+  PackageRow,
+  Server,
+  ServerRow,
+  ServiceKind,
+} from "@/lib/types";
 import {
   FILE_KINDS,
   SERVER_KINDS,
@@ -11,6 +22,10 @@ import {
   readDXF,
   addPackages,
   addServer,
+  addFileAddress,
+  lookAddress,
+  readService,
+  streamAddress,
   addServerLayers,
   addServiceLayers,
   addTiles,
@@ -31,6 +46,7 @@ import {
 import { mapControl } from "@/map/control";
 import { filledIn } from "@/lib/words";
 import { Skeleton } from "../Overlays";
+import { formatBytes } from "./Offline";
 import { APILayer } from "./APILayer";
 import { ServerLayerPage } from "./ServerLayerPage";
 import { MarkTile } from "../ui/MarkTile";
@@ -307,6 +323,121 @@ function ServiceLayers() {
         <Sym name="plus" />
         {words.add}
       </button>
+    </>
+  );
+}
+
+/** 241 The WMS and WMTS rows: any service's address, read as the row's kind. */
+function ServiceAddress({ kind }: { kind: ServiceKind }) {
+  const words = useViewer((state) => state.words);
+  const isRead = useViewer((state) => state.serviceRead?.kind === kind);
+  const [address, setAddress] = useState("");
+  const [reading, setReading] = useState(false);
+  const read = async () => {
+    setReading(true);
+    await readService(address.trim(), kind);
+    setReading(false);
+  };
+  return (
+    <>
+      <h2 className="title">{words[kind]}</h2>
+      <div className="card tile-address">
+        <div className="field">
+          <input
+            type="url"
+            id="serviceAddress"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="https://…/ows"
+            aria-label={words.serverAddress}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+          />
+        </div>
+      </div>
+      {isRead ? (
+        <ServiceLayers />
+      ) : (
+        <button type="button" className="action" id="readService" disabled={!address.trim() || reading} onClick={read}>
+          <Sym name="doc.text.magnifyingglass" />
+          {words.readFile}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** 241 The whole file's choice, with its size when the server tells it. */
+export function wholeTitle(words: { wholeFile: string; wholeFileSize: string }, bytes: number | null): string {
+  return bytes == null ? words.wholeFile : filledIn(words.wholeFileSize, "size", formatBytes(bytes));
+}
+
+/** 241 The GeoJSON and PMTiles / MBTiles rows: a file the phone fetches by its address. */
+function AddressFile({ wanted }: { wanted: AddressFileKind }) {
+  const words = useViewer((state) => state.words);
+  const [address, setAddress] = useState("");
+  const [look, setLook] = useState<AddressLook | null>(null);
+  const [working, setWorking] = useState(false);
+  const doing = async (work: () => Promise<unknown>) => {
+    setWorking(true);
+    await work();
+    setWorking(false);
+  };
+  const first = () =>
+    doing(async () => {
+      if (wanted === "geojson") await addFileAddress(address.trim(), wanted);
+      else setLook(await lookAddress(address.trim()));
+    });
+  const choice = (id: string, symbol: string, title: string, note: string, take: () => Promise<unknown>) => (
+    <button type="button" className="row" id={id} disabled={working} onClick={() => doing(take)}>
+      <Sym name={symbol} />
+      <span className="words">
+        {title}
+        <small>{note}</small>
+      </span>
+    </button>
+  );
+  return (
+    <>
+      <h2 className="title">{wanted === "geojson" ? words.geojson : words.archiveFiles}</h2>
+      <div className="card tile-address">
+        <div className="field">
+          <input
+            type="url"
+            id="fileAddress"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={wanted === "geojson" ? "https://…/places.geojson" : "https://…/area.pmtiles"}
+            aria-label={words.serverAddress}
+            value={address}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              setLook(null);
+            }}
+          />
+        </div>
+      </div>
+      {look ? (
+        <>
+          <h2 className="title">{words.takeHow}</h2>
+          <div className="list" id="fileChoices">
+            {choice("fileWhole", "arrow.down.circle", wholeTitle(words, look.bytes), words.wholeFileNote, () =>
+              addFileAddress(address.trim(), wanted),
+            )}
+            {look.streams
+              ? choice("fileInView", "viewfinder", words.tilesInView, words.tilesInViewNote, () =>
+                  streamAddress(address.trim()),
+                )
+              : null}
+          </div>
+        </>
+      ) : (
+        <button type="button" className="action" id="fileFirstStep" disabled={!address.trim() || working} onClick={first}>
+          <Sym name={wanted === "geojson" ? "arrow.down.circle" : "doc.text.magnifyingglass"} />
+          {wanted === "geojson" ? words.downloadAddress : words.readFile}
+        </button>
+      )}
+      {wanted === "geojson" ? <div className="foot-note">{words.geojsonOnce}</div> : null}
     </>
   );
 }
@@ -771,7 +902,18 @@ function FromMaps() {
   );
 }
 
-export type AddSource = "builtin" | "tile" | "file" | "api" | "stations" | "server" | "copy";
+export type AddSource =
+  | "builtin"
+  | "tile"
+  | "wms"
+  | "wmts"
+  | "file"
+  | "api"
+  | "stations"
+  | "geojson"
+  | "archive"
+  | "server"
+  | "copy";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
@@ -781,8 +923,10 @@ export function addSources(): AddSource[] {
   return [
     ...(offers("addPackages") ? ["builtin" as const] : []),
     "tile" as const,
+    ...(offers("readService") ? ["wms" as const, "wmts" as const] : []),
     ...(offers("addFile") ? ["file" as const] : []),
     ...(offers("addAPI") ? ["api" as const, "stations" as const] : []),
+    ...(offers("addFile") ? ["geojson" as const, "archive" as const] : []),
     ...(offers("servers") ? ["server" as const] : []),
     ...(offers("fromMaps") ? ["copy" as const] : []),
   ];
@@ -835,7 +979,7 @@ function ServersPart() {
 }
 
 export function AddLayer({ source }: { source: AddSource }) {
-  const hasRead = useViewer((state) => state.serviceRead != null);
+  const hasRead = useViewer((state) => state.serviceRead != null && state.serviceRead.kind == null);
   switch (source) {
     case "builtin":
       return <Packages />;
@@ -846,8 +990,14 @@ export function AddLayer({ source }: { source: AddSource }) {
           {hasRead ? <ServiceLayers /> : null}
         </>
       );
+    case "wms":
+    case "wmts":
+      return <ServiceAddress key={source} kind={source} />;
     case "file":
       return <FileLayer />;
+    case "geojson":
+    case "archive":
+      return <AddressFile key={source} wanted={source} />;
     case "api":
       return <APILayer key="api" />;
     case "stations":

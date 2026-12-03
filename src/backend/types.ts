@@ -2,6 +2,8 @@ import type { Protocol } from "pmtiles";
 import type { Edit, Shelving } from "@/lib/edit";
 import type { PeopleAsk, Sharer } from "@/lib/people";
 import type {
+  AddressFileKind,
+  AddressLook,
   APIAsk,
   APIRead,
   DXFReading,
@@ -12,6 +14,7 @@ import type {
   DetailsSheet,
   EsriChange,
   EsriListing,
+  ServiceKind,
   FoundPlace,
   IdentifyListing,
   PublishAnswer,
@@ -78,6 +81,8 @@ export type Feature =
   | "addPackages"
   | "addFile"
   | "addAPI"
+  /** 241 WMS and WMTS rows of their own, read by the kind the row names. */
+  | "readService"
   | "servers"
   | "fromMaps"
   | "coverage"
@@ -270,9 +275,13 @@ export interface Backend {
   esriServices(mapID: string): Promise<Answer<EsriListing>>;
   /** 67 A layer ticked or taken off, the service read again or forgotten; the map comes back. */
   changeEsriService(mapID: string, serviceID: string, asked: EsriChange): Promise<Answer<Portable>>;
-  readAddress(address: string): Promise<Answer<{ kind: string }>>;
+  readAddress(address: string, kind?: ServiceKind): Promise<Answer<{ kind: string }>>;
   addTiles(mapID: string, template: string): Promise<Answer<Portable>>;
-  addServiceLayers(mapID: string, address: string, picks: string[]): Promise<Answer<Portable>>;
+  addServiceLayers(mapID: string, address: string, picks: string[], kind?: ServiceKind): Promise<Answer<Portable>>;
+  /** 241 An archive's kind and size, read from its first bytes before it is fetched. */
+  lookAddress(address: string): Promise<Answer<AddressLook>>;
+  /** 241 A GeoJSON or tile archive the phone fetches from its address and adds. */
+  addFileAddress(mapID: string, address: string, wanted: AddressFileKind): Promise<Answer<Portable>>;
 
   coverage(mapID: string): Promise<Answer<CoverageSummary>>;
   coveragePlaces(): Promise<Answer<CoveragePlaces>>;

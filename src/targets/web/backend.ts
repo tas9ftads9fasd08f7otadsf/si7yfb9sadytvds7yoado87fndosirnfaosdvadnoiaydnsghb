@@ -735,6 +735,8 @@ export function createBackend(parts: Parts): Backend {
     addAPI: adding,
     addFile: adding,
     readDXF: adding,
+    lookAddress: adding,
+    addFileAddress: adding,
     /** 205 Edit map's Esri services as the core reads them from the map's rows. */
     async esriServices(mapID) {
       const [core, read] = await Promise.all([parts.core(), rows()]);

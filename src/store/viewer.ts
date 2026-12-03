@@ -9,7 +9,7 @@ import { HEARTBEAT_EVERY, PLACE_LIVE_EVERY, RETRY_EVERY, THEME_KEY, TOKEN_KEY, t
 import { BY_NAME } from "@/lib/places";
 import { type EditTab, type Route, type ServerLayerKey, type ServerPart, mapOf, pathOf, readRoute } from "@/lib/route";
 import type { RegionOffer } from "@/lib/region";
-import type { APIAsk, APIRead, APIReading, DXFReading, Coverage, CoveragePlaces, EsriChange, EsriListing, CoverageSide, CoverageSideKey, CoverageSummary, Device, FoundPlace,
+import type { AddressFileKind, AddressLook, ServiceKind, APIAsk, APIRead, APIReading, DXFReading, Coverage, CoveragePlaces, EsriChange, EsriListing, CoverageSide, CoverageSideKey, CoverageSummary, Device, FoundPlace,
   LayerOptions, LayerTest, MapSwitches, OtherLayers, RoadSigns, RoadSignsAsk, OfflineAsk, OfflinePlan, PackageRow, Packages, Pictures, Portable, Region, Server, ServerChange, ServerForm, ServerLayerPage, ServerLayerTyped, ServerList, ServerPreviewRead, FoundServers, ServerPick, ServerRow, ServerTune, ServiceRead,
   Loading, SavedListing, SavedRow, SavedShape, SessionAnswer, SharedMap, DetailsSheet, RegionList, Standing, StackLayer, Start } from "@/lib/types";
 import { NO_FILTER, type SavedFilter, savedBox, shownSaved } from "@/lib/saved";
@@ -1359,6 +1359,26 @@ export async function addTiles(template: string) {
   await addedBy((mapID) => backend.addTiles(mapID, template));
 }
 
+/** 241 The WMS and WMTS rows read their address as the kind they name, then tick as Tile URL's. */
+export async function readService(address: string, kind: ServiceKind) {
+  set({ serviceRead: null });
+  const reading = told(await editing(() => backend.readAddress(address, kind)));
+  if (reading?.kind !== "layers") return;
+  set({ serviceRead: { address, kind, reading: reading as ServiceRead["reading"], ticks: new Set() } });
+}
+
+/** 241 An archive read before it is fetched, so the page can offer the whole file or the view. */
+export async function lookAddress(address: string): Promise<AddressLook | null> {
+  return told(await editing(() => backend.lookAddress(address)));
+}
+
+/** 241 The phone fetches the file by its address and adds it as a picked file. */
+export const addFileAddress = (address: string, wanted: AddressFileKind) =>
+  addedBy((mapID) => backend.addFileAddress(mapID, address, wanted));
+
+/** 241 A .pmtiles address drawn as it is, the tiles fetched as the map shows them. */
+export const streamAddress = (address: string) => addedBy((mapID) => backend.addTiles(mapID, address));
+
 export function tickServiceLayer(id: string) {
   const { serviceRead } = get();
   if (!serviceRead) return;
@@ -1370,7 +1390,9 @@ export function tickServiceLayer(id: string) {
 export async function addServiceLayers() {
   const { serviceRead } = get();
   if (!serviceRead) return;
-  await addedBy((mapID) => backend.addServiceLayers(mapID, serviceRead.address, [...serviceRead.ticks]));
+  await addedBy((mapID) =>
+    backend.addServiceLayers(mapID, serviceRead.address, [...serviceRead.ticks], serviceRead.kind),
+  );
 }
 
 // MARK: - Coverage

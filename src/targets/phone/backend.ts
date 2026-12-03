@@ -245,12 +245,20 @@ export const backend: Backend = {
   esriServices: (mapID) => editing(`${ROOT}/maps/${mapID}/esri-services`, "GET"),
   changeEsriService: (mapID, serviceID, asked) =>
     editing(`${ROOT}/maps/${mapID}/esri-service?${new URLSearchParams(esriQueryOf(serviceID, asked))}`),
-  readAddress: (address) => editing(`${ROOT}/read-address?${new URLSearchParams({ address })}`, "GET"),
+  readAddress: (address, kind) =>
+    editing(`${ROOT}/read-address?${new URLSearchParams({ address, ...(kind ? { kind } : {}) })}`, "GET"),
   addTiles: (mapID, template) => editing(`${ROOT}/maps/${mapID}/add-tiles?${new URLSearchParams({ template })}`),
-  addServiceLayers: (mapID, address, picks) =>
+  addServiceLayers: (mapID, address, picks, kind) =>
     editing(
-      `${ROOT}/maps/${mapID}/add-service-layers?${new URLSearchParams({ address, picks: JSON.stringify(picks) })}`,
+      `${ROOT}/maps/${mapID}/add-service-layers?${new URLSearchParams({
+        address,
+        picks: JSON.stringify(picks),
+        ...(kind ? { kind } : {}),
+      })}`,
     ),
+  lookAddress: (address) => editing(`${ROOT}/look-address?${new URLSearchParams({ address })}`, "GET"),
+  addFileAddress: (mapID, address, wanted) =>
+    editing(`${ROOT}/maps/${mapID}/add-file-address?${new URLSearchParams({ address, wanted })}`),
 
   coverage: (mapID) => editing(`${ROOT}/maps/${mapID}/coverage`, "GET"),
   coveragePlaces: () => editing(`${ROOT}/coverage-places`, "GET"),
