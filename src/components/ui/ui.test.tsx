@@ -54,6 +54,12 @@ describe("marks", () => {
     expect(ground(null)).toBeUndefined();
   });
 
+  // 236 TestFlight AKYm: the barrel is one filled shape, without the rim's line on top
+  it("draws the barrel without a rim", () => {
+    const mark = render(<MarkTile symbol="server.rack" barrel />).container.querySelector(".mark");
+    expect(mark?.querySelector('span[aria-hidden="true"]')).toBeNull();
+  });
+
   // 214 TestFlight AGAs: a server's tile is a barrel; a picture keeps its own frame
   it("draws a barrel only where there is no picture", () => {
     expect(render(<MarkTile symbol="server.rack" barrel />).container.querySelector(".mark")?.className).toContain(
