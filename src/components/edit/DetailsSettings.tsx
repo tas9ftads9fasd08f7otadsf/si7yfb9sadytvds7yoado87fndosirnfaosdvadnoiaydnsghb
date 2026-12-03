@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { DetailsLayout, LayoutBlock, LayoutButton, WeatherCardSpec } from "@/lib/types";
 import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit } from "@/lib/weather";
 import { useViewer } from "@/store/viewer";
@@ -456,47 +456,60 @@ export function BlockSettingsFields({
     return (
       <div className="block-fields">
         {(settings.rows ?? []).map((row) => (
-          <div className="row layout-row" key={row.index} data-row={row.index}>
-            {groups ? (
-              <RowIcon
-                label={`${words.icon} ${row.index + 1}`}
-                worn={row.symbol}
-                groups={groups}
-                onPick={(symbol) =>
-                  send({
-                    details: "editRow",
-                    ...place,
-                    row: String(row.index),
-                    title: row.title,
-                    value: row.value,
-                    symbol,
-                  })
+          <Fragment key={row.index}>
+            <div className="row layout-row" data-row={row.index}>
+              {groups ? (
+                <RowIcon
+                  label={`${words.icon} ${row.index + 1}`}
+                  worn={row.symbol}
+                  groups={groups}
+                  onPick={(symbol) =>
+                    send({
+                      details: "editRow",
+                      ...place,
+                      row: String(row.index),
+                      title: row.title,
+                      value: row.value,
+                      symbol,
+                    })
+                  }
+                />
+              ) : null}
+              <CommitField
+                value={row.title}
+                aria-label={`${words.name} ${row.index + 1}`}
+                onCommit={(title) =>
+                  title.trim() &&
+                  send({ details: "editRow", ...place, row: String(row.index), title, value: row.value })
                 }
               />
-            ) : null}
-            <CommitField
-              value={row.title}
-              aria-label={`${words.name} ${row.index + 1}`}
-              onCommit={(title) =>
-                title.trim() && send({ details: "editRow", ...place, row: String(row.index), title, value: row.value })
+              <CommitField
+                value={row.value}
+                aria-label={`${words.value} ${row.index + 1}`}
+                spellCheck={false}
+                onCommit={(value) =>
+                  value.trim() &&
+                  send({ details: "editRow", ...place, row: String(row.index), title: row.title, value })
+                }
+              />
+              <button
+                type="button"
+                aria-label={`${shared.remove} ${row.title}`}
+                onClick={() => send({ details: "removeRow", ...place, row: String(row.index) })}
+              >
+                <Sym name="minus.circle" />
+              </button>
+            </div>
+            <Translations
+              label={row.title || `${words.name} ${row.index + 1}`}
+              base={row.title}
+              held={row.titleTranslations}
+              takes={layout.takesTranslations}
+              send={(language, text) =>
+                send({ details: "translation", target: "row", ...place, row: String(row.index), language, text })
               }
             />
-            <CommitField
-              value={row.value}
-              aria-label={`${words.value} ${row.index + 1}`}
-              spellCheck={false}
-              onCommit={(value) =>
-                value.trim() && send({ details: "editRow", ...place, row: String(row.index), title: row.title, value })
-              }
-            />
-            <button
-              type="button"
-              aria-label={`${shared.remove} ${row.title}`}
-              onClick={() => send({ details: "removeRow", ...place, row: String(row.index) })}
-            >
-              <Sym name="minus.circle" />
-            </button>
-          </div>
+          </Fragment>
         ))}
         <AddRow
           words={words}

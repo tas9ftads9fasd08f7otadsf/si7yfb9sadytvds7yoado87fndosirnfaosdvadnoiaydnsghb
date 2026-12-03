@@ -214,4 +214,17 @@ describe("Details titles in other languages", () => {
     show(old, "");
     expect(document.querySelector("details.translations")).toBeNull();
   });
+
+  // 239: a row's name is named by its block's place and handle and the row's own place.
+  it("sets a row name's translation", () => {
+    const query = asked();
+    const rows = { handle: "r1", kind: "rows", name: "Info rows", counts: true, settings: { rows: [
+      { index: 0, title: "Speed", value: "{speed}", titleTranslations: { de: "Tempo" } }] } };
+    show(layout({ sections: [{ title: null, name: "Section 1", blocks: [rows] }] }));
+    pick("Info rows");
+    expect((part("Speed").getByRole("textbox", { name: "Speed · German" }) as HTMLInputElement).value).toBe("Tempo");
+    fireEvent.change(part("Speed").getByRole("textbox", { name: "Speed · German" }), { target: { value: "Schnelle" } });
+    expect(query()).toMatchObject({ details: "translation", target: "row", row: "0", section: "0", block: "0",
+      was: "r1", language: "de", text: "Schnelle" });
+  });
 });
