@@ -31,9 +31,21 @@ describe("map markers", () => {
     expect(aspectsOffered("GPX", [mark, colour])).toEqual(["colour", "mark", "text"]);
   });
 
+  // 251 TestFlight AIKo: a GeoJSON file stacks where the phone sends Points in one place.
+  it("offers Stacking on a file the phone sends it for", () => {
+    expect(aspectsOffered("Files", [mark, stack, lines])).toEqual([
+      "colour",
+      "mark",
+      "text",
+      "stacking",
+      "linesAndAreas",
+    ]);
+    expect(aspectsOffered("Files", [mark, lines])).toEqual(["colour", "mark", "text", "linesAndAreas"]);
+  });
+
   // 168: a phone that sends too much is held to what the kind is offered.
   it("drops sections of an aspect the layer is not offered", () => {
-    expect(offeredSections("GeoJSON", [mark, colour, stack, lines])).toEqual([mark, colour, lines]);
+    expect(offeredSections("Tiles", [colour, stack])).toEqual([colour]);
     expect(offeredSections("API", [mark, colour, stack, lines])).toEqual([mark, colour, stack]);
   });
 
@@ -41,7 +53,10 @@ describe("map markers", () => {
   it("names the colour for the mark", () => {
     expect(markOf([mark])).toBe("dot");
     expect(markOf([{ ...mark, value: "circled" }])).toBe("circled");
-    expect(["dot", "circled", "alone"].map((one) => colourTitleKey(one as "dot"))).toEqual(
-      ["dotColour", "circleColour", "iconColour"]);
+    expect(["dot", "circled", "alone"].map((one) => colourTitleKey(one as "dot"))).toEqual([
+      "dotColour",
+      "circleColour",
+      "iconColour",
+    ]);
   });
 });

@@ -1128,7 +1128,7 @@ function editFeatures(layer, query, key) {
     else layer.colourKey = bare(value);
   }
   if (FEATURE_SWITCHES.includes(key)) layer[key] = value === "1";
-  if (key === "stacking") layer.stacking = value === "1";
+  if (key === "stacking") layer.stacking = layer.picksStacking ? value : value === "1";
   if (key === "lineWidth") layer.lineWidthScale = Number(value);
   if (key === "valueTint") layer.valueTints = { ...layer.valueTints, [value]: query.get("ink") || undefined };
   const shown = new Set(layer.shownValues || DRAWN_VALUES);
@@ -1154,6 +1154,25 @@ const MARK_ICONS = [
 ];
 
 const markOf = (layer) => (!layer.pointIcon ? "dot" : layer.pointIconAlone ? "alone" : "circled");
+
+// 251 TestFlight AIKo: a GeoJSON file groups or overlaps its points, as the phone's core offers.
+function fileStacking(layer) {
+  return [
+    {
+      kind: "choice",
+      title: "Points in one place",
+      footnote: "",
+      key: "stacking",
+      aspect: "stacking",
+      layerScoped: true,
+      value: layer.stacking || "grouped",
+      options: [
+        ["grouped", "Grouped"],
+        ["overlap", "Overlap"],
+      ].map(([id, title]) => ({ id, title, detail: "" })),
+    },
+  ];
+}
 
 function markSections(layer) {
   const kind = markOf(layer);
@@ -2144,7 +2163,7 @@ function layerOptions(each) {
     if (layer.layout) return detailsSections(layer);
     if (layer.apiPoints) return apiPointSections(layer);
     return layer.drawn
-      ? [...featureSections(layer), ...markSections(layer)]
+      ? [...featureSections(layer), ...markSections(layer), ...(layer.picksStacking ? fileStacking(layer) : [])]
       : layer.net
         ? networkSections(layer)
         : layer.esri
@@ -4169,6 +4188,17 @@ function testControl(route, query, response) {
         symbol: "figure.walk",
         isEnabled: true,
         drawn: true,
+      });
+      break;
+    case "/__test/crowded-file":
+      phone.maps[0].layers.push({
+        id: "6F1E2A10-0000-4000-8000-0000000000D2",
+        name: "Coffee",
+        kind: "Files",
+        symbol: "cup.and.saucer",
+        isEnabled: true,
+        drawn: true,
+        picksStacking: true,
       });
       break;
     case "/__test/network-tiles":
