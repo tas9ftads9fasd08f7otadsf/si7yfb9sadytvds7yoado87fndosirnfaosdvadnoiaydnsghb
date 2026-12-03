@@ -54,6 +54,7 @@ export const CONTRACT = {
     "riki_road_signs",
     "riki_read_tiles",
     "riki_layer_options",
+    "riki_details",
   ],
   exports: ["memory", "riki_alloc", "riki_free", "riki_version"],
 };
