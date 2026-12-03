@@ -2,6 +2,7 @@ import { featureRows, featureTitle } from "@/lib/feature";
 import type { DetailsBlock, DetailsSheet, DetailsWeather } from "@/lib/types";
 import { valueWritten } from "@/lib/weather";
 import { ConnectionCard, LivePill } from "./Connection";
+import "./feature-part.css";
 import "./weather-card.css";
 
 interface Props {

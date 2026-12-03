@@ -1,0 +1,10 @@
+/* 240 The app's parts in the editor's preview; Lorem ipsum stands where the sample has nothing. */
+.feature-part {
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.feature-part dd.stand-in {
+  color: var(--tertiary);
+}
