@@ -2590,15 +2590,13 @@ function otherLayers(each) {
       name: one.name,
       symbol: one.symbol ?? "map",
       iconTintHex: one.iconTintHex ?? null,
-      rows: [...one.layers]
-        .reverse()
-        .map((layer) => ({
-          layer: layer.id,
-          title: layer.name,
-          subtitle: layer.kind,
-          symbol: layer.symbol,
-          blocked: each.layers.some((mine) => mine.name === layer.name) ? ALREADY : null,
-        })),
+      rows: [...one.layers].reverse().map((layer) => ({
+        layer: layer.id,
+        title: layer.name,
+        subtitle: layer.kind,
+        symbol: layer.symbol,
+        blocked: each.layers.some((mine) => mine.name === layer.name) ? ALREADY : null,
+      })),
     }));
   return { groups: groups.filter((group) => group.rows.some((row) => !row.blocked)) };
 }
