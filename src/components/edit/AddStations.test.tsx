@@ -14,8 +14,8 @@ describe("Weather stations in Add layer", () => {
     else expect(sources).not.toContain("stations");
   });
 
-  // 238 TestFlight AOh_: it opens the API part on LWD Tirol's network
-  it("starts the API part from the example network", () => {
+  // 245 TestFlight ABrh: it opens its own page on LWD Tirol's network
+  it("starts its own page from the example network", () => {
     render(<AddLayer source="stations" />);
     const fields = [...document.querySelectorAll("input")].map((field) => field.value);
     expect(fields).toContain(STATION_EXAMPLE);

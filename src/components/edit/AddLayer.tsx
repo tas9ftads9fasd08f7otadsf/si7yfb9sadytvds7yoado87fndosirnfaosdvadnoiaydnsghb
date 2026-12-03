@@ -48,6 +48,7 @@ import { filledIn } from "@/lib/words";
 import { Skeleton } from "../Overlays";
 import { formatBytes } from "./Offline";
 import { APILayer } from "./APILayer";
+import { StationsLayer } from "./StationsLayer";
 import { ServerLayerPage } from "./ServerLayerPage";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
@@ -997,7 +998,7 @@ export function AddLayer({ source }: { source: AddSource }) {
     case "api":
       return <APILayer key="api" />;
     case "stations":
-      return <APILayer key="stations" start={STATION_EXAMPLE} />;
+      return <StationsLayer key="stations" start={STATION_EXAMPLE} />;
     case "server":
       return <ServersPart />;
     case "copy":

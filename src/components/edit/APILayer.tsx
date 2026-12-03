@@ -219,7 +219,7 @@ function Explore({ onOpen }: { onOpen: (page: "points" | "keys") => void }) {
 }
 
 /** 234 A station network asks only what its stations show, as the app's Add layer. */
-function Stations({ shown, onShown }: { shown: StationShown; onShown: (shown: StationShown) => void }) {
+export function Stations({ shown, onShown }: { shown: StationShown; onShown: (shown: StationShown) => void }) {
   const words = useViewer((state) => state.words);
   return (
     <>
