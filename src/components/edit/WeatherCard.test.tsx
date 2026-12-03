@@ -267,7 +267,7 @@ describe("Add layer › API on a station network", () => {
       nameKey: "riki_name",
       colourKey: "riki_color",
       headingKey: "riki_heading",
-      refreshSeconds: 300,
+      refreshSeconds: 600, // 242 every 10 min, as stations send
     });
   });
 });

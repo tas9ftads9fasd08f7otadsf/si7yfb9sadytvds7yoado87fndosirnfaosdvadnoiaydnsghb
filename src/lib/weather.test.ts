@@ -68,7 +68,8 @@ describe("weather stations", () => {
       keepsLastAnswer: true,
       stations: { shown: "wind", weekSeries: "w" },
     });
-    expect(readingStations(plain, "snowDepth")).toMatchObject({ headingKey: null, refreshSeconds: 300 });
+    // 242 as often as stations send, as the core's StationShown.refreshSeconds
+    expect(readingStations(plain, "snowDepth")).toMatchObject({ headingKey: null, refreshSeconds: 600 });
     expect(stationShown(read)).toBe("wind");
     expect(stationShown(plain)).toBeNull();
     expect(readingNoStations(read)).toMatchObject({ stations: null, nameKey: null, colourKey: null });
