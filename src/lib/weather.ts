@@ -16,7 +16,8 @@ export const STATION_WORDS: Record<StationShown, string> = {
 
 /** The keys the core's `FeatureKey` writes on each station. */
 const FEATURE_KEY = { name: "riki_name", colour: "riki_color", heading: "riki_heading" };
-const STATIONS_REFRESH = 300;
+/** Stations send every 10 minutes, so asking more often only fetches the same answer. */
+const STATIONS_REFRESH = 600;
 
 const NETWORK_KEYS = new Set([
   "LT",
