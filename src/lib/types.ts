@@ -484,7 +484,7 @@ export interface BlockSettings {
   look?: string;
   icons?: boolean;
   hidesEmpty?: boolean;
-  rows?: { index: number; title: string; value: string; symbol?: string }[];
+  rows?: { index: number; title: string; value: string; symbol?: string; titleTranslations?: Translated }[];
   button?: LayoutButton;
   card?: Record<string, string>;
   live?: number | null;
