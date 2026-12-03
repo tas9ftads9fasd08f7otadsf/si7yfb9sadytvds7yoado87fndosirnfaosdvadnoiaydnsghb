@@ -49,6 +49,13 @@ describe("DetailsPreview", () => {
     expect(JSON.parse(asked[0]?.get("values") ?? "{}")).toEqual({ line: "4", note: "Detour" });
   });
 
+  // 240: the preview asks for the app's parts as examples, which a tap on the map does not.
+  it("asks the phone for the app's parts as examples", async () => {
+    render(<DetailsPreview layout={layout()} layer="L" />);
+    expect(await screen.findByText("Detour")).toBeTruthy();
+    expect(asked[0]?.get("preview")).toBe("1");
+  });
+
   // 79: Another moves on to the next point, and round again at the last.
   it("switches to another sample point and wraps around", async () => {
     render(<DetailsPreview layout={layout()} layer="L" />);

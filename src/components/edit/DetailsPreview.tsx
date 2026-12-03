@@ -20,7 +20,7 @@ export function DetailsPreview({ layout, layer }: { layout: DetailsLayout; layer
   useEffect(() => {
     if (!mapID || !point) return;
     let current = true;
-    backend.details(mapID, layer, point.properties).then(
+    backend.details(mapID, layer, point.properties, true).then(
       (sheet) => current && setAnswered({ point, sheet, at: Date.now() }),
       () => current && setAnswered({ point, sheet: null, at: Date.now() }));
     return () => { current = false; };

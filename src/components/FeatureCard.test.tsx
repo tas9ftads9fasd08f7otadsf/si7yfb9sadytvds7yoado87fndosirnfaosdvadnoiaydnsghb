@@ -92,4 +92,17 @@ describe("FeatureCard's live connection", () => {
       details={sheet({ live: { ...live, isLive: false, ageSeconds: 500 } })} asked={Date.now()} />);
     expect(screen.getByText("Not live")).toBeTruthy();
   });
+
+  // 240 the editor's preview draws the app's parts as the phone's editor draws their examples
+  it("draws an app part's example, its stand-ins greyed", () => {
+    const parts: DetailsSheet = { title: "Chata", keys: [], sections: [{ title: "Source", blocks: [
+      { kind: "app", part: "place", title: "Place", rows: [
+        { title: "Coordinates", value: "00.00000, 00.00000", standIn: true },
+        { title: "Category", value: "Hut" }] }] }] };
+    const { container } = render(<FeatureCard properties={{ name: "Chata" }} layer="" details={parts} />);
+    const part = container.querySelector('[data-part="place"]');
+    expect(part?.textContent).toContain("Place");
+    expect(screen.getByText("Hut").className).toBe("");
+    expect(screen.getByText("00.00000, 00.00000").className).toBe("stand-in");
+  });
 });

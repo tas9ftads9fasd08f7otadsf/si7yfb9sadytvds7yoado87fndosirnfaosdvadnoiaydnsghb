@@ -213,7 +213,8 @@ export interface Backend {
 
   live(mapID: string, layerID: string, box: string): Promise<unknown>;
   identify(mapID: string, ask: AddressAsk): Promise<IdentifyListing>;
-  details(mapID: string, layerID: string, values: Record<string, string>): Promise<DetailsSheet | null>;
+  /** 240 `preview` asks for the app's parts as the phone's editor draws their examples. */
+  details(mapID: string, layerID: string, values: Record<string, string>, preview?: boolean): Promise<DetailsSheet | null>;
   /** 129 The phone's places for the words, near where the map looks; null from a phone that has no such answer. */
   search(mapID: string, text: string, near: { lat: number; lng: number } | null): Promise<PhonePlace[] | null>;
   phoneLocation(): Promise<{ lat: number; lon: number }>;
