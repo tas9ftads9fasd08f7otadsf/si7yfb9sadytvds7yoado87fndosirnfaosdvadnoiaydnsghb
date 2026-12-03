@@ -13,19 +13,11 @@ interface Props {
   barrel?: boolean;
 }
 
-/** 214 The app's barrel: narrower than the tile, its ends the rim's ellipse. */
+/** 214 The app's barrel: narrower than the tile, its ends curved; 237 one filled shape. */
 export const BARREL: CSSProperties = { position: "relative", borderRadius: "50% / 13%", transform: "scaleX(0.84)" };
 
-const RIM: CSSProperties = {
-  position: "absolute",
-  inset: "0 0 auto",
-  height: "26%",
-  borderRadius: "50%",
-  border: "1px solid color-mix(in srgb, var(--label) 22%, transparent)",
-};
-
-/** The glyph undoes the barrel's narrowing and sits below its rim. */
-const BARREL_GLYPH: CSSProperties = { display: "inline-flex", transform: "scale(0.98, 0.82) translateY(6%)" };
+/** The glyph undoes the barrel's narrowing. */
+const BARREL_GLYPH: CSSProperties = { display: "inline-flex", transform: "scale(0.98, 0.82)" };
 
 export function MarkTile({ symbol, tint, small, picture, pending, barrel }: Props) {
   const isBarrel = barrel === true && !picture;
@@ -38,7 +30,6 @@ export function MarkTile({ symbol, tint, small, picture, pending, barrel }: Prop
   if (isBarrel) {
     return (
       <span className={name} style={style}>
-        <span style={RIM} aria-hidden="true" />
         <span style={BARREL_GLYPH}>
           <Sym name={symbol} />
         </span>
