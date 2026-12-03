@@ -5,32 +5,98 @@ import { ENGLISH, type Words } from "@/lib/words";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { DetailsLayoutPanel } from "./DetailsLayoutPanel";
 
-const words = { addContent: "Add content", addSection: "Add section", removeSection: "Remove section",
-  sectionTitle: "Title", fromTheApp: "From the app", name: "Name", value: "Value", label: "Label",
-  link: "Link", heading: "Title", plain: "Plain", box: "Box", warning: "Warning", used: "3 of 10", full: "Full",
-  header: "Header", icon: "Icon", layerIcon: "As the app shows it", headerTitleNote: "Left empty…",
-  actions: "Action buttons", addActions: "Add action buttons", removeActions: "Remove from Details",
-  addButton: "Add custom button", buttonsShow: "Buttons show", highlight: "Highlight the first one",
-  look: "Look", whenTapped: "When tapped", subject: "Subject", body: "Message", place: "Place",
-  withActions: "With action buttons", belowRows: "Below the rows" };
+const words = {
+  addContent: "Add content",
+  addSection: "Add section",
+  removeSection: "Remove section",
+  sectionTitle: "Title",
+  fromTheApp: "From the app",
+  name: "Name",
+  value: "Value",
+  label: "Label",
+  link: "Link",
+  heading: "Title",
+  plain: "Plain",
+  box: "Box",
+  warning: "Warning",
+  used: "3 of 10",
+  full: "Full",
+  header: "Header",
+  icon: "Icon",
+  layerIcon: "As the app shows it",
+  headerTitleNote: "Left empty…",
+  actions: "Action buttons",
+  addActions: "Add action buttons",
+  removeActions: "Remove from Details",
+  addButton: "Add custom button",
+  buttonsShow: "Buttons show",
+  highlight: "Highlight the first one",
+  look: "Look",
+  whenTapped: "When tapped",
+  subject: "Subject",
+  body: "Message",
+  place: "Place",
+  withActions: "With action buttons",
+  belowRows: "Below the rows",
+};
 
-const button = { id: "b1", label: "Timetable", look: "tinted", action: "link", template: "https://t.test/{id}",
-  hides: false, labelTranslations: { sk: "Cestovný poriadok" } };
+const button = {
+  id: "b1",
+  label: "Timetable",
+  look: "tinted",
+  action: "link",
+  template: "https://t.test/{id}",
+  hides: false,
+  labelTranslations: { sk: "Cestovný poriadok" },
+};
 
 const layout = (over: Partial<DetailsLayout> = {}): DetailsLayout => ({
   sections: [
-    { title: "Facts", titleTranslations: { de: "Fakten" }, name: "Facts", blocks: [
-      { handle: "t1", kind: "text", name: "Text", value: "{note}", heading: "About", style: "box", counts: true,
-        headingTranslations: { sk: "O mieste" }, settings: { icon: false, hides: true } },
-      { handle: "k1", kind: "button", name: "Button", counts: true,
-        settings: { button: { ...button, id: "b2", label: "Tickets", labelTranslations: undefined } } }] },
-    { title: null, name: "Section 2", blocks: [] }],
-  used: 2, limit: 10, parts: [], keys: [], offers: [], words, takesTranslations: true,
+    {
+      title: "Facts",
+      titleTranslations: { de: "Fakten" },
+      name: "Facts",
+      blocks: [
+        {
+          handle: "t1",
+          kind: "text",
+          name: "Text",
+          value: "{note}",
+          heading: "About",
+          style: "box",
+          counts: true,
+          headingTranslations: { sk: "O mieste" },
+          settings: { icon: false, hides: true },
+        },
+        {
+          handle: "k1",
+          kind: "button",
+          name: "Button",
+          counts: true,
+          settings: { button: { ...button, id: "b2", label: "Tickets", labelTranslations: undefined } },
+        },
+      ],
+    },
+    { title: null, name: "Section 2", blocks: [] },
+  ],
+  used: 2,
+  limit: 10,
+  parts: [],
+  keys: [],
+  offers: [],
+  words,
+  takesTranslations: true,
   header: { title: "{line}", symbol: null, layerSymbol: "tram", titleTranslations: { de: "Linie" } },
-  actions: { items: [{ id: "b1", name: "Timetable", note: "Open link", isOn: true, button }], labels: "iconAndLabel",
-    highlightsFirst: false },
-  choices: { labels: [{ id: "iconAndLabel", title: "Icon and label" }],
-    buttonKinds: [{ id: "link", title: "Open link", detail: "Link" }], buttonLooks: [{ id: "tinted", title: "Tinted" }] },
+  actions: {
+    items: [{ id: "b1", name: "Timetable", note: "Open link", isOn: true, button }],
+    labels: "iconAndLabel",
+    highlightsFirst: false,
+  },
+  choices: {
+    labels: [{ id: "iconAndLabel", title: "Icon and label" }],
+    buttonKinds: [{ id: "link", title: "Open link", detail: "Link" }],
+    buttonLooks: [{ id: "tinted", title: "Tinted" }],
+  },
   ...over,
 });
 
@@ -40,8 +106,12 @@ const asked = () => {
   return () => Object.fromEntries(new URLSearchParams(String(ask.mock.calls[0]?.[0]).split("?")[1]));
 };
 
-const speak = (languages = "de,sk") => useViewer.setState({ mapID: "a", editToken: "t",
-  words: { ...ENGLISH, languages, "language.de": "German", "language.sk": "Slovak", "language.cs": "Czech" } as Words });
+const speak = (languages = "de,sk") =>
+  useViewer.setState({
+    mapID: "a",
+    editToken: "t",
+    words: { ...ENGLISH, languages, "language.de": "German", "language.sk": "Slovak", "language.cs": "Czech" } as Words,
+  });
 
 const show = (shown = layout(), languages = "de,sk") => {
   speak(languages);
@@ -49,8 +119,10 @@ const show = (shown = layout(), languages = "de,sk") => {
 };
 
 // 95 a part's settings show once its card is picked
-const pick = (name: string) => fireEvent.click([...document.querySelectorAll<HTMLElement>(".part-card")]
-  .find((card) => card.textContent?.startsWith(name))!);
+const pick = (name: string) =>
+  fireEvent.click(
+    [...document.querySelectorAll<HTMLElement>(".part-card")].find((card) => card.textContent?.startsWith(name))!,
+  );
 const part = (label: string) => within(document.querySelector<HTMLElement>(`[data-translations="${label}"]`)!);
 
 describe("Details titles in other languages", () => {
@@ -124,16 +196,26 @@ describe("Details titles in other languages", () => {
     fireEvent.change(header.getByRole("textbox", { name: "Header · Slovak" }), { target: { value: "Linka" } });
     fireEvent.click(header.getByRole("button", { name: "Remove · Header · Slovak" }));
     const sent = ask.mock.calls.map((call) => Object.fromEntries(new URLSearchParams(String(call[0]).split("?")[1])));
-    expect(sent.map(({ language, text }) => [language, text])).toEqual([["sk", "Linka"], ["sk", ""]]);
+    expect(sent.map(({ language, text }) => [language, text])).toEqual([
+      ["sk", "Linka"],
+      ["sk", ""],
+    ]);
   });
 
   // 81: a section is named by its place.
   it("sets a section title's translation", () => {
     const query = asked();
     show();
-    fireEvent.change(part("Title 1").getByRole("textbox", { name: "Title 1 · German" }), { target: { value: "Daten" } });
-    expect(query()).toMatchObject({ details: "translation", target: "section", section: "0", language: "de",
-      text: "Daten" });
+    fireEvent.change(part("Title 1").getByRole("textbox", { name: "Title 1 · German" }), {
+      target: { value: "Daten" },
+    });
+    expect(query()).toMatchObject({
+      details: "translation",
+      target: "section",
+      section: "0",
+      language: "de",
+      text: "Daten",
+    });
   });
 
   // 81: a text block is named by its place and handle, so a stale page is refused.
@@ -141,9 +223,18 @@ describe("Details titles in other languages", () => {
     const query = asked();
     show();
     pick("Text");
-    fireEvent.change(part("Text 1.1").getByRole("textbox", { name: "Text 1.1 · Slovak" }), { target: { value: "Miesto" } });
-    expect(query()).toMatchObject({ details: "translation", target: "text", section: "0", block: "0", was: "t1",
-      language: "sk", text: "Miesto" });
+    fireEvent.change(part("Text 1.1").getByRole("textbox", { name: "Text 1.1 · Slovak" }), {
+      target: { value: "Miesto" },
+    });
+    expect(query()).toMatchObject({
+      details: "translation",
+      target: "text",
+      section: "0",
+      block: "0",
+      was: "t1",
+      language: "sk",
+      text: "Miesto",
+    });
   });
 
   // 81: a button among the action buttons is named by its id alone.
@@ -151,8 +242,9 @@ describe("Details titles in other languages", () => {
     const query = asked();
     show();
     pick("Action buttons");
-    fireEvent.change(part("Timetable").getByRole("textbox", { name: "Timetable · Slovak" }),
-      { target: { value: "Cestovný poriadok 2" } });
+    fireEvent.change(part("Timetable").getByRole("textbox", { name: "Timetable · Slovak" }), {
+      target: { value: "Cestovný poriadok 2" },
+    });
     const sent = query();
     expect(sent).toMatchObject({ details: "translation", target: "button", button: "b1", language: "sk" });
     expect(sent).not.toHaveProperty("was");
@@ -166,8 +258,15 @@ describe("Details titles in other languages", () => {
     const tickets = part("Tickets");
     fireEvent.change(tickets.getByRole("combobox", { name: "Add a language · Tickets" }), { target: { value: "de" } });
     fireEvent.change(tickets.getByRole("textbox", { name: "Tickets · German" }), { target: { value: "Karten" } });
-    expect(query()).toMatchObject({ details: "translation", target: "button", section: "0", block: "1", was: "k1",
-      language: "de", text: "Karten" });
+    expect(query()).toMatchObject({
+      details: "translation",
+      target: "button",
+      section: "0",
+      block: "1",
+      was: "k1",
+      language: "de",
+      text: "Karten",
+    });
   });
 
   // 81: a title not written yet takes no translation, so nothing is offered for it.
@@ -218,13 +317,26 @@ describe("Details titles in other languages", () => {
   // 239: a row's name is named by its block's place and handle and the row's own place.
   it("sets a row name's translation", () => {
     const query = asked();
-    const rows = { handle: "r1", kind: "rows", name: "Info rows", counts: true, settings: { rows: [
-      { index: 0, title: "Speed", value: "{speed}", titleTranslations: { de: "Tempo" } }] } };
+    const rows = {
+      handle: "r1",
+      kind: "rows",
+      name: "Info rows",
+      counts: true,
+      settings: { rows: [{ index: 0, title: "Speed", value: "{speed}", titleTranslations: { de: "Tempo" } }] },
+    };
     show(layout({ sections: [{ title: null, name: "Section 1", blocks: [rows] }] }));
     pick("Info rows");
     expect((part("Speed").getByRole("textbox", { name: "Speed · German" }) as HTMLInputElement).value).toBe("Tempo");
     fireEvent.change(part("Speed").getByRole("textbox", { name: "Speed · German" }), { target: { value: "Schnelle" } });
-    expect(query()).toMatchObject({ details: "translation", target: "row", row: "0", section: "0", block: "0",
-      was: "r1", language: "de", text: "Schnelle" });
+    expect(query()).toMatchObject({
+      details: "translation",
+      target: "row",
+      row: "0",
+      section: "0",
+      block: "0",
+      was: "r1",
+      language: "de",
+      text: "Schnelle",
+    });
   });
 });
