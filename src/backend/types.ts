@@ -1,9 +1,51 @@
 import type { Protocol } from "pmtiles";
 import type { Edit, Shelving } from "@/lib/edit";
 import type { PeopleAsk, Sharer } from "@/lib/people";
-import type { APIAsk, APIRead, DXFReading, APIReading, CoveragePlaces, CoverageSummary, Device, DetailsSheet, EsriChange, EsriListing, FoundPlace, IdentifyListing, PublishAnswer, PublishOffer, PublishRequest, PublishStarted, SavedListing, SavedShape,
-  LayerOptions, LayerTest, Loading, MapSwitches, OtherLayers, RoadSigns, RoadSignsAsk, OfflineAsk, OfflinePlan, Packages, PhonePlace, Portable, RegionList, ServerChange, ServerForm, FoundServers, ServerLayerPage, ServerLayerTyped, ServerPreviewRead, ServerList, ServerPick, SessionAnswer,
-  SharePeople, RegionNeed, RegionRow } from "@/lib/types";
+import type {
+  APIAsk,
+  APIRead,
+  DXFReading,
+  APIReading,
+  CoveragePlaces,
+  CoverageSummary,
+  Device,
+  DetailsSheet,
+  EsriChange,
+  EsriListing,
+  FoundPlace,
+  IdentifyListing,
+  PublishAnswer,
+  PublishOffer,
+  PublishRequest,
+  PublishStarted,
+  SavedListing,
+  SavedShape,
+  LayerOptions,
+  LayerTest,
+  Loading,
+  MapSwitches,
+  OtherLayers,
+  RoadSigns,
+  RoadSignsAsk,
+  OfflineAsk,
+  OfflinePlan,
+  Packages,
+  PhonePlace,
+  Portable,
+  RegionList,
+  ServerChange,
+  ServerForm,
+  FoundServers,
+  ServerLayerPage,
+  ServerLayerTyped,
+  ServerPreviewRead,
+  ServerList,
+  ServerPick,
+  SessionAnswer,
+  SharePeople,
+  RegionNeed,
+  RegionRow,
+} from "@/lib/types";
 
 /** What was asked for, or why not: the status and the words that came with it. */
 /** 92 An ask to edit, shown as a QR code and the four letters the phone shows too. */
@@ -25,11 +67,34 @@ export class CoreNotReady extends NotOnSite {}
  * with a tile address and a service's layers; its packages, files, API layers and servers are offered apart.
  * 108 `people` reads who shares a map. 119 `fromMaps` copies the other maps' layers. 135 `saved` reads the phone's
  * saved places. 136 `publish` goes to the Gallery. 3701 `offline` downloads for offline: the phone, not the site. */
-export type Feature = "places" | "newMap" | "shelf" | "exportMap" | "duplicateMap" | "pictures" | "addLayer" | "addPackages" | "addFile" | "addAPI" | "servers" | "fromMaps" | "coverage" | "pairing" | "people" | "regionPackages" | "category" | "saved" | "publish" | "offline";
+export type Feature =
+  | "places"
+  | "newMap"
+  | "shelf"
+  | "exportMap"
+  | "duplicateMap"
+  | "pictures"
+  | "addLayer"
+  | "addPackages"
+  | "addFile"
+  | "addAPI"
+  | "servers"
+  | "fromMaps"
+  | "coverage"
+  | "pairing"
+  | "people"
+  | "regionPackages"
+  | "category"
+  | "saved"
+  | "publish"
+  | "offline";
 
 /** 112 Why a region package did not come: no room, the host said no, the connection, a wrong size or an unreadable zip. */
 export class RegionFailed extends Error {
-  constructor(readonly why: "full" | "host" | "network" | "size" | "unreadable", detail = "") {
+  constructor(
+    readonly why: "full" | "host" | "network" | "size" | "unreadable",
+    detail = "",
+  ) {
     super(detail || why);
   }
 }
@@ -39,7 +104,12 @@ export interface RegionPackages {
   /** The regions of these needs and of what is held, with what each lacks. */
   rows(needs: RegionNeed[]): Promise<RegionRow[]>;
   /** Fetches what the region lacks, one piece after another; rejects with `RegionFailed`. */
-  download(region: string, needs: RegionNeed[], progress: (done: number, total: number) => void, signal?: AbortSignal): Promise<void>;
+  download(
+    region: string,
+    needs: RegionNeed[],
+    progress: (done: number, total: number) => void,
+    signal?: AbortSignal,
+  ): Promise<void>;
   remove(region: string): Promise<void>;
 }
 
@@ -144,7 +214,12 @@ export interface Backend {
   /** 50 What Availability and the Styles card's rows read, which the portable copy leaves out. */
   switches(mapID: string): Promise<Answer<MapSwitches>>;
   /** 65 `styleIcon` is the picture of the style named, as its style page sets one. */
-  setPicture(mapID: string, kind: "icon" | "preview" | "styleIcon", picture: ArrayBuffer, style?: string): Promise<Answer<Portable>>;
+  setPicture(
+    mapID: string,
+    kind: "icon" | "preview" | "styleIcon",
+    picture: ArrayBuffer,
+    style?: string,
+  ): Promise<Answer<Portable>>;
   /** 59 Who a map, or since 68 a folder, is shared with, read off the phone's share. */
   people(of: Sharer): Promise<Answer<SharePeople>>;
   /** 59 One change to the share, carried out by the phone; it answers with the people again. */
@@ -163,7 +238,12 @@ export interface Backend {
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;
-  addServer(kind: string, address: string, name: string, found?: { id: string; page: string }): Promise<Answer<ServerList>>;
+  addServer(
+    kind: string,
+    address: string,
+    name: string,
+    found?: { id: string; page: string },
+  ): Promise<Answer<ServerList>>;
   findServers(page: string): Promise<Answer<FoundServers>>;
   editServer(id: string, change: ServerChange): Promise<Answer<ServerList>>;
   duplicateServer(id: string): Promise<Answer<ServerList>>;
@@ -173,8 +253,12 @@ export interface Backend {
   saveServerForm(id: string, form: ServerForm): Promise<Answer<ServerList>>;
   serverLayer(id: string, layer: string, service?: string): Promise<Answer<ServerLayerPage>>;
   serverPreview(id: string, layer: string, service?: string): Promise<Answer<ServerPreviewRead>>;
-  serverPreviewTile(id: string, layer: string, service: string | undefined, tile: { z: number; x: number; y: number }):
-    Promise<Answer<Blob>>;
+  serverPreviewTile(
+    id: string,
+    layer: string,
+    service: string | undefined,
+    tile: { z: number; x: number; y: number },
+  ): Promise<Answer<Blob>>;
   importServers(file: Blob): Promise<Answer<ServerList>>;
   exportServers(id?: string): Promise<Answer<Saved>>;
   addServerLayers(mapID: string, picks: ServerPick[]): Promise<Answer<Portable>>;
@@ -214,7 +298,12 @@ export interface Backend {
   live(mapID: string, layerID: string, box: string): Promise<unknown>;
   identify(mapID: string, ask: AddressAsk): Promise<IdentifyListing>;
   /** 240 `preview` asks for the app's parts as the phone's editor draws their examples. */
-  details(mapID: string, layerID: string, values: Record<string, string>, preview?: boolean): Promise<DetailsSheet | null>;
+  details(
+    mapID: string,
+    layerID: string,
+    values: Record<string, string>,
+    preview?: boolean,
+  ): Promise<DetailsSheet | null>;
   /** 129 The phone's places for the words, near where the map looks; null from a phone that has no such answer. */
   search(mapID: string, text: string, near: { lat: number; lng: number } | null): Promise<PhonePlace[] | null>;
   phoneLocation(): Promise<{ lat: number; lon: number }>;
