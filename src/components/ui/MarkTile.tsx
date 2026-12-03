@@ -13,7 +13,7 @@ interface Props {
   barrel?: boolean;
 }
 
-/** 214 The app's barrel: narrower than the tile, its ends curved; 236 one filled shape. */
+/** 214 The app's barrel: narrower than the tile, its ends curved; 237 one filled shape. */
 export const BARREL: CSSProperties = { position: "relative", borderRadius: "50% / 13%", transform: "scaleX(0.84)" };
 
 /** The glyph undoes the barrel's narrowing. */
