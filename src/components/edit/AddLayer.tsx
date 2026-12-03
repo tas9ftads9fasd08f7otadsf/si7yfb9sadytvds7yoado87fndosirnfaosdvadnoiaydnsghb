@@ -771,7 +771,10 @@ function FromMaps() {
   );
 }
 
-export type AddSource = "builtin" | "tile" | "file" | "api" | "server" | "copy";
+export type AddSource = "builtin" | "tile" | "file" | "api" | "stations" | "server" | "copy";
+
+/** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
+export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
 
 /** 97 The sources this phone or site adds from, in the order Add layer lists them. */
 export function addSources(): AddSource[] {
@@ -779,7 +782,7 @@ export function addSources(): AddSource[] {
     ...(offers("addPackages") ? ["builtin" as const] : []),
     "tile" as const,
     ...(offers("addFile") ? ["file" as const] : []),
-    ...(offers("addAPI") ? ["api" as const] : []),
+    ...(offers("addAPI") ? ["api" as const, "stations" as const] : []),
     ...(offers("servers") ? ["server" as const] : []),
     ...(offers("fromMaps") ? ["copy" as const] : []),
   ];
@@ -846,7 +849,9 @@ export function AddLayer({ source }: { source: AddSource }) {
     case "file":
       return <FileLayer />;
     case "api":
-      return <APILayer />;
+      return <APILayer key="api" />;
+    case "stations":
+      return <APILayer key="stations" start={STATION_EXAMPLE} />;
     case "server":
       return <ServersPart />;
     case "copy":

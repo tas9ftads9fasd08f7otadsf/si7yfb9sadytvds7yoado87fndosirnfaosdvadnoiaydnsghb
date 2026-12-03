@@ -73,6 +73,8 @@ export const ENGLISH = {
   tileNote: "Tile address, TileJSON or WMS",
   fileNote: "GeoJSON, KML, GPX, PMTiles…",
   apiNote: "Live points from an API",
+  weatherStations: "Weather stations",
+  weatherStationsNote: "A station network's GeoJSON, as LWD Tirol's",
   serverNote: "WMS, WMTS, ArcGIS and more",
   newMap: "New map",
   importMap: "Import",

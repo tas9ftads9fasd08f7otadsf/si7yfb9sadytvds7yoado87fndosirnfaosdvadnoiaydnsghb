@@ -418,10 +418,10 @@ export function withStations(read: APIRead | null): APIRead | null {
 }
 
 /** 3003: an API read on the phone, its keys guessed there and picked here; 3397 in the phone's three parts. */
-export function APILayer() {
+export function APILayer({ start = "" }: { start?: string } = {}) {
   const words = useViewer((state) => state.words);
   const [part, setPart] = useState<Part>("source");
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(start);
   const [cookies, setCookies] = useState<CookiePreflight>(NO_COOKIES);
   const [cookie, setCookie] = useState("");
   const [name, setName] = useState("");
