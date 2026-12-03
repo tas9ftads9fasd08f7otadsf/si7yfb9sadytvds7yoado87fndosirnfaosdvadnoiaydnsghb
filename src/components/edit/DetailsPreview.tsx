@@ -12,7 +12,9 @@ export function DetailsPreview({ layout, layer }: { layout: DetailsLayout; layer
   const mapID = useViewer((state) => state.mapID);
   const samples = layout.samples;
   const [at, setAt] = useState(0);
-  const [answered, setAnswered] = useState<{ point: LayoutSample; sheet: DetailsSheet | null; at: number } | null>(null);
+  const [answered, setAnswered] = useState<{ point: LayoutSample; sheet: DetailsSheet | null; at: number } | null>(
+    null,
+  );
   const point = samples?.[Math.min(at, samples.length - 1)];
   // Each change is saved on the phone at once, so a new layout is a new fill.
   const laidOut = JSON.stringify([layout.sections, layout.header]);
@@ -20,24 +22,35 @@ export function DetailsPreview({ layout, layer }: { layout: DetailsLayout; layer
   useEffect(() => {
     if (!mapID || !point) return;
     let current = true;
-    backend.details(mapID, layer, point.properties).then(
+    backend.details(mapID, layer, point.properties, true).then(
       (sheet) => current && setAnswered({ point, sheet, at: Date.now() }),
-      () => current && setAnswered({ point, sheet: null, at: Date.now() }));
-    return () => { current = false; };
+      () => current && setAnswered({ point, sheet: null, at: Date.now() }),
+    );
+    return () => {
+      current = false;
+    };
   }, [mapID, layer, point, laidOut]);
 
   if (!samples) return null;
   return (
     <div className="details-preview" role="group" aria-label={words.sheetPreview}>
       <div className="row">
-        <span className="words"><small>{point?.caption ?? layout.sampleNote}</small></span>
+        <span className="words">
+          <small>{point?.caption ?? layout.sampleNote}</small>
+        </span>
         {samples.length > 1 ? (
-          <button type="button" className="link" onClick={() => setAt((at + 1) % samples.length)}>{words.another}</button>
+          <button type="button" className="link" onClick={() => setAt((at + 1) % samples.length)}>
+            {words.another}
+          </button>
         ) : null}
       </div>
       {point ? (
-        <FeatureCard properties={point.properties} layer=""
-          details={answered?.point === point ? answered.sheet : null} asked={answered?.at} />
+        <FeatureCard
+          properties={point.properties}
+          layer=""
+          details={answered?.point === point ? answered.sheet : null}
+          asked={answered?.at}
+        />
       ) : null}
     </div>
   );

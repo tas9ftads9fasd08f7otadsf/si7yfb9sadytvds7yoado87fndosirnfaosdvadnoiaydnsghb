@@ -306,8 +306,9 @@ export const backend: Backend = {
     return readJSON(`${ROOT}/maps/${mapID}/identify?${query}`);
   },
 
-  details(mapID, layerID, values) {
+  details(mapID, layerID, values, preview) {
     const query = new URLSearchParams({ layer: layerID, values: JSON.stringify(values) });
+    if (preview) query.set("preview", "1");
     return readJSONIfAny(`${ROOT}/maps/${mapID}/details?${query}`);
   },
 

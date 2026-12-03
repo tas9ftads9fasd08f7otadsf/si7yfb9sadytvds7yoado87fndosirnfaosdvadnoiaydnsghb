@@ -540,7 +540,9 @@ export interface DetailsConnection {
 /** `rows`, `text`, `link`, `image` or `allTags`; a kind this page does not know is skipped. */
 export interface DetailsBlock {
   kind: string;
-  rows?: { title: string; value: string }[] | null;
+  /** 240 An `app` block's part; its rows are the example, `standIn` where the sample had nothing. */
+  part?: string | null;
+  rows?: { title: string; value: string; standIn?: boolean | null }[] | null;
   title?: string | null;
   text?: string | null;
   warning?: boolean | null;

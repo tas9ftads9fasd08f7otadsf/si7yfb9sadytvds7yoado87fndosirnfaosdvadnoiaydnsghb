@@ -2,6 +2,7 @@ import { featureRows, featureTitle } from "@/lib/feature";
 import type { DetailsBlock, DetailsSheet, DetailsWeather } from "@/lib/types";
 import { valueWritten } from "@/lib/weather";
 import { ConnectionCard, LivePill } from "./Connection";
+import "./feature-part.css";
 import "./weather-card.css";
 
 interface Props {
@@ -102,6 +103,22 @@ function Block({ block, tags, answeredAt }: { block: DetailsBlock; tags: [string
     }
     case "allTags":
       return <Rows rows={tags} />;
+    case "app":
+      return (
+        <div className="feature-part" data-part={block.part ?? ""}>
+          {block.title ? <small>{block.title}</small> : null}
+          {block.rows?.length ? (
+            <dl>
+              {block.rows.flatMap((row, index) => [
+                <dt key={`${index}-k`}>{row.title}</dt>,
+                <dd key={index} className={row.standIn ? "stand-in" : undefined}>
+                  {row.value}
+                </dd>,
+              ])}
+            </dl>
+          ) : null}
+        </div>
+      );
     case "weather":
       return block.weather ? <WeatherCard weather={block.weather} /> : null;
     default:
