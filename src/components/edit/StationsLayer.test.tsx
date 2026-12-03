@@ -25,7 +25,13 @@ vi.mock("@backend", async (original) => {
   return { backend: { ...phone.backend, readAPI: async () => fake.answer } };
 });
 const read = (answer: unknown): APIRead => ({
-  reading: plain, paths: ["features"], keys: [], points: 2, name: "ogd", said: "", answer,
+  reading: plain,
+  paths: ["features"],
+  keys: [],
+  points: 2,
+  name: "ogd",
+  said: "",
+  answer,
 });
 
 beforeEach(() => resetViewer());
@@ -37,12 +43,16 @@ describe("Weather stations' own page", () => {
     render(<StationsLayer start={STATION_EXAMPLE} />);
     expect((document.getElementById("stationsAddress") as HTMLInputElement).value).toBe(STATION_EXAMPLE);
     expect(document.getElementById("readStations")).not.toBeNull();
-    for (const id of ["apiParts", "apiCard", "apiCookies", "apiItemsPath"]) expect(document.getElementById(id)).toBeNull();
+    for (const id of ["apiParts", "apiCard", "apiCookies", "apiItemsPath"])
+      expect(document.getElementById(id)).toBeNull();
   });
 
   // 245 read, it counts the stations and asks what they show, then Add
   it("shows the stations found and what they show", async () => {
-    const network = { type: "FeatureCollection", features: [station("a", { LT: -3, HS: "145" }), station("b", { LT: 1 })] };
+    const network = {
+      type: "FeatureCollection",
+      features: [station("a", { LT: -3, HS: "145" }), station("b", { LT: 1 })],
+    };
     fake.answer = { ok: true, value: read(network) };
     render(<StationsLayer start={STATION_EXAMPLE} />);
     await act(async () => fireEvent.click(document.getElementById("readStations")!));
