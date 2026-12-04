@@ -3,7 +3,7 @@
 // rules of `PeerWebGuestBook`; `/__test/*` is the phone's side, for the specs to press.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { PAGE_SEGMENTS } from "../src/lib/segments.ts";
@@ -108,6 +108,7 @@ let phone = {
   pictureKinds: [],
   dxfAdds: [],
   detailsAsked: [],
+  assetCalls: [],
   laysOutDetails: false,
   trainDelay: 3,
   liveWindow: 120,
@@ -318,6 +319,7 @@ function reset() {
     pictureKinds: [],
     dxfAdds: [],
     detailsAsked: [],
+    assetCalls: [],
     laysOutDetails: false,
     trainDelay: 3,
     liveWindow: 120,
@@ -1621,6 +1623,123 @@ function apiRead(query, cookie) {
   };
 }
 
+// 260: what the core does with a layout when a layer's asset is renamed or deleted.
+const assetNameIn = (value) => /^asset:([a-z0-9-]{1,40})$/.exec((value ?? "").trim())?.[1];
+
+function rewriteAsset(layer, name, to) {
+  for (const block of layer.layout?.flatMap((section) => section.blocks) ?? []) {
+    if (block.kind !== "image") continue;
+    const swap = (each) => (each !== name ? each : to);
+    if (assetNameIn(block.value) === name) block.value = to ? `asset:${to}` : "";
+    const picture = block.settings?.picture;
+    if (!picture) continue;
+    if (picture.asset === name) picture.asset = to ?? "";
+    if (picture.byValue) {
+      const kept = Object.entries(picture.byValue.map).filter(([, each]) => to !== undefined || each !== name);
+      picture.byValue.map = Object.fromEntries(kept.map(([key, each]) => [key, swap(each)]));
+      if (picture.byValue.otherwise === name) {
+        if (to === undefined) delete picture.byValue.otherwise;
+        else picture.byValue.otherwise = to;
+      }
+    }
+    if (picture.fromData?.otherwise === name) {
+      if (to === undefined) delete picture.fromData.otherwise;
+      else picture.fromData.otherwise = to;
+    }
+  }
+}
+
+const ASSET_TYPES = ["image/png", "image/svg+xml", "image/jpeg"];
+const ASSET_FILE_LIMIT = 2 * 1024 * 1024;
+const ASSET_LAYER_LIMIT = 10 * 1024 * 1024;
+
+// 260: as `PeerWebAssets` answers a layer's pictures: list, add, replace, rename and remove.
+async function assetsRoute(request, response, url, parts, each) {
+  const method = request.method;
+  const layer = each.layers.find((one) => one.id === url.searchParams.get("layer"));
+  const name = parts[5] ? decodeURIComponent(parts[5]) : null;
+  if (method === "GET" && parts[6] === "file") {
+    const held = layer?.assets?.find((one) => one.name === name);
+    if (!held?.file) return send(response, 404, "");
+    return send(response, 200, PIXEL, "image/png", { "Cache-Control": "no-store" });
+  }
+  if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+  if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+  if (!layer?.assets) return send(response, 404, "This phone keeps no pictures for that layer");
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const body = Buffer.concat(chunks);
+  const type = (request.headers["content-type"] || "").split(";")[0];
+  phone.assetCalls.push({
+    method,
+    path: url.pathname,
+    query: Object.fromEntries(url.searchParams),
+    type: body.length ? type : undefined,
+    bytes: body.length,
+  });
+  const listing = () => ({
+    assets: layer.assets,
+    limits: { file: ASSET_FILE_LIMIT, layer: ASSET_LAYER_LIMIT },
+    accepts: ASSET_TYPES,
+  });
+  const entryOf = (called) => {
+    const address = url.searchParams.get("url");
+    if (address !== null) {
+      if (!/^https:\/\/[^\s/]+/.test(address)) return refusal(422, "A link starts with https://");
+      return { name: called, url: address, ...(url.searchParams.get("offline") === "1" ? { offline: true } : {}) };
+    }
+    if (!ASSET_TYPES.includes(type)) return refusal(415, "Only PNG, SVG or JPG pictures");
+    if (body.length > ASSET_FILE_LIMIT) return refusal(413, "A picture may be up to 2 MB");
+    const total = layer.assets.reduce((sum, one) => sum + (one.name === called ? 0 : (one.bytes ?? 0)), 0);
+    if (total + body.length > ASSET_LAYER_LIMIT) return refusal(413, "A layer's pictures may be up to 10 MB");
+    return {
+      name: called,
+      file: `assets/${called}.${type === "image/svg+xml" ? "svg" : type === "image/jpeg" ? "jpg" : "png"}`,
+      sha256: createHash("sha256").update(body).digest("hex"),
+      bytes: body.length,
+    };
+  };
+  const answer = (made) => (Array.isArray(made) ? send(response, made[0], made[1]) : json(response, listing()));
+  if (method === "POST" && !name) {
+    const called = url.searchParams.get("name") || "";
+    if (!/^[a-z0-9-]{1,40}$/.test(called)) return send(response, 400, "Use a-z, 0-9 and dashes, up to 40 letters.");
+    if (layer.assets.some((one) => one.name === called)) return send(response, 409, "That name is taken.");
+    const copied = url.searchParams.get("copyOf");
+    if (copied !== null) {
+      const source = layer.assets.find((one) => one.name === copied);
+      if (!source) return send(response, 404, "This layer has no such picture");
+      layer.assets.push({ ...source, name: called });
+      return answer(null);
+    }
+    const entry = entryOf(called);
+    if (Array.isArray(entry)) return answer(entry);
+    layer.assets.push(entry);
+    return answer(null);
+  }
+  const at = layer.assets.findIndex((one) => one.name === name);
+  if (at < 0) return send(response, 404, "This layer has no such picture");
+  if (method === "PUT" && parts.length === 6) {
+    const entry = entryOf(name);
+    if (Array.isArray(entry)) return answer(entry);
+    layer.assets[at] = entry;
+    return answer(null);
+  }
+  if (method === "POST" && parts[6] === "rename") {
+    const to = url.searchParams.get("to") || "";
+    if (!/^[a-z0-9-]{1,40}$/.test(to)) return send(response, 400, "Use a-z, 0-9 and dashes, up to 40 letters.");
+    if (layer.assets.some((one) => one.name === to)) return send(response, 409, "That name is taken.");
+    layer.assets[at].name = to;
+    rewriteAsset(layer, name, to);
+    return answer(null);
+  }
+  if (method === "DELETE" && parts.length === 6) {
+    layer.assets.splice(at, 1);
+    rewriteAsset(layer, name, undefined);
+    return answer(null);
+  }
+  return send(response, 405, "");
+}
+
 // 29: a layer's Details layout as `PeerWebLayerOptions+Details` lists it, and its edits.
 const LAYOUT_WORDS = {
   addContent: "Add content",
@@ -1665,6 +1784,70 @@ const LAYOUT_WORDS = {
   belowRows: "Below the rows",
   taps: "A tap opens Details on",
   tapsNote: "A tap on a shape that is off goes through to the map under it.",
+  // 260 Show when, the Picture block and the Assets screen
+  rules: "Rules",
+  showWhen: "Show when",
+  showAlways: "Always",
+  showOnlyWhen: "Only when",
+  showHideWhen: "Hide when",
+  rulesMatch: "Match",
+  matchAll: "All rules",
+  matchAny: "Any rule",
+  rulesCount: "{count} rules",
+  ruleKey: "Key",
+  ruleOp: "Operator",
+  ruleValue: "Value of rule",
+  addRule: "Add a rule",
+  removeRule: "Remove rule",
+  checkWithPoint: "Check with a point",
+  ruleHolds: "holds",
+  ruleFails: "does not hold",
+  pointShows: "This point shows the block",
+  pointHides: "This point hides the block",
+  blocksWithRules: "{count} with rules",
+  pictureFrom: "Picture from",
+  fromAsset: "Layer asset",
+  fromValue: "By value",
+  fromData: "From data",
+  fromDataNote: "The key or address this point's data holds.",
+  pictureAsset: "Asset",
+  pictureKey: "Key of the value",
+  pictureValue: "Value to match",
+  pictureOtherwise: "Anything else",
+  pictureOtherwiseData: "When it does not load",
+  pictureNone: "No picture",
+  pictureChecks: "Each point",
+  addValue: "Add value",
+  removeValue: "Remove value",
+  assets: "Assets",
+  assetsTotals: "{count} pictures · {unused} not used",
+  assetsFilter: "Show",
+  assets_all: "All",
+  assets_files: "Files",
+  assets_links: "Links",
+  assets_unused: "Not used",
+  assetUsed: "Used {count}×",
+  assetNotUsed: "Not used",
+  assetsNone: "No pictures here.",
+  assetPick: "Pick a picture",
+  addPictureFile: "Add from a file",
+  addPictureLink: "Link to a picture",
+  assetOffline: "Keep offline",
+  assetLink: "Address of the picture",
+  assetOne: "Picture",
+  assetName: "Name",
+  assetRenameNote: "Renaming changes every use.",
+  assetUsedIn: "Used in",
+  assetReplace: "Replace",
+  assetDuplicate: "Duplicate",
+  assetDelete: "Delete",
+  assetDeleteNote: "Its uses then show an empty frame.",
+  assetBytes: "{bytes} bytes · {width}×{height}",
+  assetBadName: "Use a-z, 0-9 and dashes, up to 40 letters.",
+  assetNameTaken: "A picture of this layer has that name.",
+  assetBadLink: "A link starts with https://",
+  assetWrongType: "Only PNG, SVG or JPG pictures",
+  assetTooBig: "A picture may be up to 2 MB",
 };
 
 function detailsSections(layer) {
@@ -1680,9 +1863,11 @@ function detailsSections(layer) {
         used,
         limit: 10,
         parts: [],
-        keys: ["line", "note"],
+        keys: layer.keys ?? ["line", "note"],
         offers: [{ id: "text", title: "Text" }],
         ...(phone.takesTranslations ? { takesTranslations: true } : {}),
+        ...(layer.takesRules ? { takesRules: true } : {}),
+        ...(layer.assets ? { assets: layer.assets } : {}),
         ...(layer.samples ? { samples: layer.samples, sampleNote: "Tap a point on the map first" } : {}),
         words: { ...LAYOUT_WORDS, used: `${used} of 10 content blocks used` },
         header: {
@@ -1740,6 +1925,53 @@ function allowsRowSymbol(symbol, worn) {
   );
 }
 
+// 260: stands in for the core's rule evaluation: numbers, yes/no, then text; an unknown op is false.
+const asNumber = (text) => (text.trim() !== "" && Number.isFinite(Number(text)) ? Number(text) : null);
+const asYesNo = (text) => ({ yes: true, no: false, true: true, false: false })[text.trim().toLowerCase()] ?? null;
+function ruleHolds(rule, values) {
+  const held = values[rule.key] ?? "";
+  const wanted = rule.value ?? "";
+  const same = () => {
+    if (asNumber(held) !== null && asNumber(wanted) !== null) return asNumber(held) === asNumber(wanted);
+    if (asYesNo(held) !== null && asYesNo(wanted) !== null) return asYesNo(held) === asYesNo(wanted);
+    return held.trim().toLowerCase() === wanted.trim().toLowerCase();
+  };
+  const order = () => {
+    if (asNumber(held) !== null && asNumber(wanted) !== null) return asNumber(held) - asNumber(wanted);
+    if (asYesNo(held) !== null && asYesNo(wanted) !== null) return 0;
+    return held.trim().toLowerCase().localeCompare(wanted.trim().toLowerCase());
+  };
+  switch (rule.op) {
+    case "is":
+      return same();
+    case "isNot":
+      return !same();
+    case "contains":
+      return held.toLowerCase().includes(wanted.trim().toLowerCase());
+    case "startsWith":
+      return held.trim().toLowerCase().startsWith(wanted.trim().toLowerCase());
+    case "greaterThan":
+      return order() > 0;
+    case "lessThan":
+      return order() < 0;
+    case "hasValue":
+      return held.trim() !== "";
+    case "isEmpty":
+      return held.trim() === "";
+    default:
+      return false;
+  }
+}
+
+function showsFor(showWhen, values) {
+  if (!showWhen || !(showWhen.rules ?? []).length) return true;
+  const match = showWhen.match ?? "all";
+  if (!["show", "hide"].includes(showWhen.mode) || !["all", "any"].includes(match)) return false;
+  const results = showWhen.rules.map((rule) => ruleHolds(rule, values));
+  const holds = match === "any" ? results.some(Boolean) : results.every(Boolean);
+  return showWhen.mode === "hide" ? !holds : holds;
+}
+
 // 79: stands in for `LayerDetails.filled(from:)`: a `{key}` read from the point, empty ones dropped.
 function filledSheet(layer, values) {
   const fill = (text) => (text || "").replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "").trim();
@@ -1760,7 +1992,13 @@ function filledSheet(layer, values) {
     return block.part === "allTags" ? { kind: "allTags" } : null;
   };
   const sections = layer.layout
-    .map((section) => ({ title: section.title, blocks: section.blocks.map(filled).filter(Boolean) }))
+    .map((section) => ({
+      title: section.title,
+      blocks: section.blocks
+        .filter((block) => showsFor(block.showWhen, values))
+        .map(filled)
+        .filter(Boolean),
+    }))
     .filter((section) => section.blocks.length);
   return { title: values.line ? `Line ${values.line}` : null, sections, keys: ["line", "speed", "note"] };
 }
@@ -1795,6 +2033,20 @@ const LAYOUT_CHOICES = {
   cardParts: [
     { id: "delay", title: "Delay in minutes" },
     { id: "station", title: "Station" },
+  ],
+  ruleOps: [
+    { id: "is", title: "is" },
+    { id: "isNot", title: "is not" },
+    { id: "contains", title: "contains" },
+    { id: "startsWith", title: "starts with" },
+    { id: "greaterThan", title: "is more than" },
+    { id: "lessThan", title: "is less than" },
+    { id: "hasValue", title: "has a value" },
+    { id: "isEmpty", title: "is empty" },
+  ],
+  pictureLooks: [
+    { id: "icon", title: "Icon" },
+    { id: "wide", title: "Wide picture" },
   ],
 };
 
@@ -1881,6 +2133,46 @@ function settleLayout(layer, query, held) {
       hides: on("hides"),
     });
     if (item) Object.assign(item, { name: button.label });
+  } else if (op === "showWhen") {
+    // 260: the rules are sent whole; an empty mode takes them away.
+    const item = query.has("button") ? layer.actions?.items.find((one) => one.id === query.get("button")) : null;
+    const block = held();
+    const owner = query.has("button") ? item?.button : block?.kind === "button" ? block.settings?.button : block;
+    if (!owner) return false;
+    const mode = query.get("mode");
+    let rules;
+    try {
+      rules = JSON.parse(query.get("rules") || "[]");
+    } catch {
+      return refusal(409, CANNOT_TAKE);
+    }
+    if (!["", "show", "hide"].includes(mode) || !Array.isArray(rules)) return refusal(409, CANNOT_TAKE);
+    if (mode === "") delete owner.showWhen;
+    else owner.showWhen = { mode, ...(query.get("match") === "any" ? { match: "any" } : {}), rules };
+  } else if (op === "picture") {
+    // 260: as the phone sets an image block's picture; its link stays written for older readers.
+    const block = held();
+    if (block?.kind !== "image") return refusal(409, CANNOT_TAKE);
+    const source = query.get("source");
+    const look = query.get("look");
+    if (!["asset", "byValue", "fromData"].includes(source) || !["icon", "wide"].includes(look)) {
+      return refusal(409, CANNOT_TAKE);
+    }
+    const otherwise = query.get("otherwise") || undefined;
+    let map;
+    try {
+      map = JSON.parse(query.get("map") || "{}");
+    } catch {
+      return refusal(409, CANNOT_TAKE);
+    }
+    block.settings ??= {};
+    block.settings.look = look;
+    block.settings.picture =
+      source === "asset"
+        ? { asset: query.get("asset") ?? "" }
+        : source === "byValue"
+          ? { byValue: { key: query.get("key") ?? "", map, ...(otherwise ? { otherwise } : {}) } }
+          : { fromData: otherwise ? { otherwise } : {} };
   } else if (op === "blockSettings") {
     const settings = held()?.settings;
     if (!settings) return false;
@@ -1993,6 +2285,7 @@ function editLayout(layer, query) {
   const op = query.get("details");
   const byHandle =
     ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow"].includes(op) ||
+    (["showWhen", "picture"].includes(op) && !query.has("button")) ||
     (op === "buttonPlace" && query.has("was"));
   if (op === "translation") return translate(layer, query, held);
   const refused = refusedSymbol(held(), query);
@@ -3449,6 +3742,7 @@ async function answer(request, response) {
       }),
     );
   }
+  if (parts[4] === "assets") return assetsRoute(request, response, url, parts, each);
   if (method === "GET" && parts[4] === "search" && parts.length === 5) {
     // 129: any browser the phone let in, no edit password; a phone from before 3492 has no such answer.
     if (phone.searchMissing) return send(response, 404, "");
@@ -4341,6 +4635,87 @@ function testControl(route, query, response) {
         ],
       });
       break;
+    case "/__test/picture-layer": {
+      // 260: a layer whose Details layout takes rules and pictures, with a few assets and points.
+      phone.maps[0].layers.push({
+        id: "6F1E2A10-0000-4000-8000-0000000000A6",
+        name: "Stops",
+        kind: "API",
+        symbol: "bus",
+        isEnabled: true,
+        takesRules: true,
+        keys: ["line", "delay", "type", "note"],
+        assets: [
+          { name: "tram", file: "assets/tram.png", sha256: "a".repeat(64), bytes: 6144, width: 96, height: 96 },
+          { name: "bus", file: "assets/bus.png", sha256: "b".repeat(64), bytes: 4096, width: 96, height: 96 },
+          { name: "logo-arriva", url: "https://example.org/img/arriva.png", offline: true },
+          { name: "spare", file: "assets/spare.png", sha256: "c".repeat(64), bytes: 100 },
+        ],
+        actions: {
+          labels: "iconAndLabel",
+          highlightsFirst: false,
+          items: [
+            {
+              id: "b1",
+              name: "Timetable",
+              note: "Open link",
+              isOn: true,
+              button: {
+                id: "b1",
+                label: "Timetable",
+                look: "tinted",
+                action: "link",
+                template: "https://t.test",
+                hides: false,
+              },
+            },
+          ],
+        },
+        samples: [
+          { caption: "Line 4 · Feature 1 of 2", properties: { line: "4", delay: "5", type: "tram", note: "Detour" } },
+          { caption: "Line N33 · Feature 2 of 2", properties: { line: "N33", delay: "0", type: "boat" } },
+        ],
+        sampleNote: "Tap a point on the map first",
+        layout: [
+          {
+            title: "Stop",
+            blocks: [
+              {
+                handle: "p1",
+                kind: "image",
+                name: "Picture",
+                value: "{photo_url}",
+                counts: true,
+                settings: { hides: true, look: "wide", picture: { asset: "tram" } },
+              },
+              {
+                handle: "p2",
+                kind: "image",
+                name: "Picture",
+                counts: true,
+                settings: {
+                  hides: true,
+                  look: "icon",
+                  picture: { byValue: { key: "type", map: { tram: "tram", bus: "bus" }, otherwise: "bus" } },
+                },
+              },
+              {
+                handle: "t1",
+                kind: "text",
+                name: "Text",
+                value: "{note}",
+                style: "box",
+                counts: true,
+                settings: { icon: false, hides: true },
+              },
+            ],
+          },
+        ],
+      });
+      break;
+    }
+    case "/__test/asset-calls":
+      return json(response, phone.assetCalls);
     case "/__test/takes-no-translations":
       phone.takesTranslations = false;
       break;

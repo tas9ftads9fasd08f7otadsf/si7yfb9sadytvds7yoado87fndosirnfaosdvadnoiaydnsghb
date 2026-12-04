@@ -1,0 +1,318 @@
+/* 260 Show when, the Picture block's sources and the Assets screen, as the canvas D1 to D5 and A2, A3 draw them. */
+#details .settings-pane .rules {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#details .settings-pane .rules-row {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  color: var(--text);
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+#details .settings-pane .rules-row .words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#details .show-when .rule-row,
+.by-value .add-value,
+.by-value .layout-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#details .show-when .rule-row select,
+#details .show-when .rule-row input {
+  flex: 1;
+  min-width: 0;
+}
+#details .show-when .rule-row button,
+.by-value .layout-row button {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--danger);
+}
+#details .rules-check {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--inset);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#details .rules-check ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+#details .rules-check li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#details .rules-check li[data-holds="yes"] .sym {
+  color: var(--c-water);
+}
+#details .rules-check li[data-holds="no"] .sym {
+  color: var(--danger);
+}
+#details .rules-check .verdict {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+#details .rules-check .verdict[data-shows="no"] {
+  color: var(--danger);
+}
+.asset-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--cs-water);
+  color: var(--c-water);
+}
+.asset-thumb .picture {
+  width: 100%;
+  height: 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.asset-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+.asset-tiles button {
+  border: 0;
+  border-radius: 14px;
+  padding: 8px 4px;
+  background: var(--card);
+  box-shadow: var(--lift);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+.asset-tiles button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--c-water),
+    var(--lift);
+}
+.asset-tiles small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.picture-fields .picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#assets {
+  position: absolute;
+  top: var(--top);
+  left: var(--rail);
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--ground);
+}
+#assets > .empty {
+  grid-column: 1 / -1;
+  padding: 24px;
+}
+#assets .pane-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 24px 0;
+}
+#assets .pane-head h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+#assets .pane-head h1 span {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+#assets .pane-head h1 small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--sub);
+}
+#assets .assets-layout {
+  display: contents;
+}
+#assets .details-pane {
+  min-height: 0;
+  overflow-y: auto;
+}
+#assets .assets-pane {
+  grid-column: 1;
+  grid-row: 2;
+  padding: 16px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#assets .asset-pane {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 16px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: -1px 0 0 var(--sep);
+}
+#assets .totals {
+  font-size: 13px;
+  color: var(--sub);
+}
+#assets .filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#assets .filters button {
+  border: 0;
+  border-radius: 16px;
+  padding: 6px 14px;
+  background: var(--inset);
+  color: var(--text);
+  font-size: 14px;
+}
+#assets .filters button[aria-pressed="true"] {
+  background: var(--c-water);
+  color: #fff;
+}
+#assets .asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+#assets .asset-card {
+  border: 0;
+  border-radius: 18px;
+  padding: 12px;
+  background: var(--card);
+  box-shadow: var(--lift);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+}
+#assets .asset-card[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--c-water),
+    var(--lift);
+}
+#assets .asset-card .asset-thumb {
+  width: 100%;
+  height: 84px;
+}
+#assets .asset-card small {
+  color: var(--sub);
+}
+#assets .add-pictures {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#assets .add-link {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0;
+}
+#assets .add-link input[type="url"] {
+  flex: 1;
+  min-width: 180px;
+}
+#assets input:not([type="checkbox"]),
+#assets select {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--card);
+  box-shadow: var(--lift);
+  padding: 0 14px;
+  font-size: 15px;
+  color: var(--text);
+}
+#assets .link {
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--link);
+  padding: 0 4px;
+}
+#assets .one-asset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#assets .one-asset .asset-thumb {
+  width: 120px;
+  height: 120px;
+}
+#assets .one-asset .pane-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#assets .one-asset .pane-title small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sub);
+}
+#assets .one-asset .pane-title b {
+  font-size: 22px;
+}
+#assets .one-asset .buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#assets .one-asset .pill.danger {
+  color: var(--danger);
+}
+#assets .used-in ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}

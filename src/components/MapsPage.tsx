@@ -5,8 +5,17 @@ import { sharingLine } from "@/lib/maps";
 import { isOlder } from "@/lib/version";
 import type { SharedMap } from "@/lib/types";
 import { filledIn } from "@/lib/words";
-import { checkKey, importMap, offers, openNewMap, shownMapOf, showEdit, showSideStyles, toggleMapCard, useViewer }
-  from "@/store/viewer";
+import {
+  checkKey,
+  importMap,
+  offers,
+  openNewMap,
+  shownMapOf,
+  showEdit,
+  showSideStyles,
+  toggleMapCard,
+  useViewer,
+} from "@/store/viewer";
 import { DeleteMap } from "./edit/DeleteMap";
 import { MapMark, MapShelf, useLayerCount, useStyleCount } from "./MapShelf";
 import { LayerToggles, StyleCards, StylePicker, useLayersOn, useStyleName } from "./MapLayers";
@@ -25,9 +34,15 @@ function Versions({ shared }: { shared: SharedMap }) {
   return (
     <div className="versions" id="mapVersions">
       {minimum.app ? <span>{said(words.needsApp, minimum.app)}</span> : null}
-      {minimum.browser ? (isOlder(serving, minimum.browser)
-        ? <span className="warning" role="alert">{said(words.updatePhone, minimum.browser)}</span>
-        : <span>{said(words.needsViewer, minimum.browser)}</span>) : null}
+      {minimum.browser ? (
+        isOlder(serving, minimum.browser) ? (
+          <span className="warning" role="alert">
+            {said(words.updatePhone, minimum.browser)}
+          </span>
+        ) : (
+          <span>{said(words.needsViewer, minimum.browser)}</span>
+        )
+      ) : null}
     </div>
   );
 }
@@ -46,10 +61,22 @@ export function PasswordForm({ prefix = "" }: { prefix?: string }) {
   return (
     <form className="password" id={`${prefix}passwordForm`} onSubmit={submit}>
       <label htmlFor={`${prefix}passwordField`}>{words.typePassword}</label>
-      <input type="text" id={`${prefix}passwordField`} placeholder="7Q4 K29" maxLength={12} autoComplete="off"
-        autoCapitalize="characters" spellCheck={false} aria-label={words.password} value={typed}
-        onChange={(event) => setTyped(event.target.value)} />
-      <button type="submit" className="action" disabled={checking}><Sym name="lock.open" />{words.unlock}</button>
+      <input
+        type="text"
+        id={`${prefix}passwordField`}
+        placeholder="7Q4 K29"
+        maxLength={12}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        aria-label={words.password}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+      />
+      <button type="submit" className="action" disabled={checking}>
+        <Sym name="lock.open" />
+        {words.unlock}
+      </button>
     </form>
   );
 }
@@ -70,28 +97,50 @@ function CurrentMap({ shared }: { shared: SharedMap }) {
   const styles = useViewer((state) => state.portable?.styles?.length ?? 0);
   const listsStyles = useViewer((state) => state.sideStyles);
   const sharing = sharingLine(shared, words);
-  const counts = styles ? `${styleCount(styles)} · ${layerCount(shared.layers.length)}` : layerCount(shared.layers.length);
+  const counts = styles
+    ? `${styleCount(styles)} · ${layerCount(shared.layers.length)}`
+    : layerCount(shared.layers.length);
   return (
     <>
       <div className={picking ? "hero pending" : "hero"} aria-busy={picking}>
         <MapMark shared={shared} />
-        <div className="words"><b>{shared.name}</b><span className="muted">{counts}</span>
-          {sharing ? <span className="sharing" id="mapSharing">{sharing}</span> : null}</div>
+        <div className="words">
+          <b>{shared.name}</b>
+          <span className="muted">{counts}</span>
+          {sharing ? (
+            <span className="sharing" id="mapSharing">
+              {sharing}
+            </span>
+          ) : null}
+        </div>
         {canEdit ? (
           <button type="button" className="pill" id="editButton" aria-label={words.edit} onClick={() => showEdit(true)}>
-            <Sym name="pencil" />{words.editShort}
+            <Sym name="pencil" />
+            {words.editShort}
           </button>
         ) : null}
-        <button type="button" className="fold" id="mapCardFold" aria-expanded={isOpen}
-          aria-label={isOpen ? words.hide : words.show} onClick={toggleMapCard}>
+        <button
+          type="button"
+          className="fold"
+          id="mapCardFold"
+          aria-expanded={isOpen}
+          aria-label={isOpen ? words.hide : words.show}
+          onClick={toggleMapCard}
+        >
           <Sym name={isOpen ? "chevron.up" : "chevron.down"} />
         </button>
       </div>
-      {isOpen && listsStyles ? <StyleCards /> : isOpen ? (
+      {isOpen && listsStyles ? (
+        <StyleCards />
+      ) : isOpen ? (
         <>
-          {preview ? <div className="picture" style={{ backgroundImage: `url("${preview}")` }}>
-            <span className="badge">{words.onMapNow}</span>
-          </div> : unread ? <div className="picture pending" /> : null}
+          {preview ? (
+            <div className="picture" style={{ backgroundImage: `url("${preview}")` }}>
+              <span className="badge">{words.onMapNow}</span>
+            </div>
+          ) : unread ? (
+            <div className="picture pending" />
+          ) : null}
           <Versions shared={shared} />
           <StylePicker id="sideStyle" onAll={() => showSideStyles(true)} />
           {canEdit ? (
@@ -102,7 +151,9 @@ function CurrentMap({ shared }: { shared: SharedMap }) {
               </div>
               <LayerToggles shared={shared} id="layerList" />
             </>
-          ) : edits ? <PasswordForm /> : null}
+          ) : edits ? (
+            <PasswordForm />
+          ) : null}
           <DeleteMap place="card" />
         </>
       ) : null}
@@ -124,10 +175,12 @@ function NewMap() {
   return (
     <div id="newMap" className="list">
       <button type="button" className="row add" id="newMapButton" onClick={openNewMap}>
-        <Sym name="plus.circle.fill" />{words.newMap}
+        <Sym name="plus.circle.fill" />
+        {words.newMap}
       </button>
       <button type="button" className="row add" id="importMap" onClick={() => file.current?.click()}>
-        <Sym name="square.and.arrow.down" />{words.importMap}
+        <Sym name="square.and.arrow.down" />
+        {words.importMap}
       </button>
       <input ref={file} id="importFile" type="file" accept=".mapson,application/json" hidden onChange={picked} />
     </div>
@@ -152,14 +205,24 @@ export function MapsPage() {
   const words = useViewer((state) => state.words);
   const device = useViewer((state) => state.device);
   const shown = useViewer(shownMapOf);
-  const onMap = useViewer((state) => ["home", "map", "edit", "details"].includes(state.route.screen));
+  const onMap = useViewer((state) => ["home", "map", "edit", "details", "assets"].includes(state.route.screen));
   const searching = useViewer((state) => state.route.screen === "search");
   const showsSaved = useViewer((state) => state.route.screen === "saved");
   // 148 The Maps screen carries the list itself.
   const onMaps = useViewer((state) => state.route.screen === "maps");
   const maps = device?.maps ?? [];
-  if (searching) return <div id="current"><SearchResults /></div>;
-  if (showsSaved) return <div id="current"><SavedPage /></div>;
+  if (searching)
+    return (
+      <div id="current">
+        <SearchResults />
+      </div>
+    );
+  if (showsSaved)
+    return (
+      <div id="current">
+        <SavedPage />
+      </div>
+    );
   return (
     <>
       <div id="current">

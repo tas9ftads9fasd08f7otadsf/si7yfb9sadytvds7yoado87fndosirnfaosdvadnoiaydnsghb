@@ -21,6 +21,7 @@ export type Screen =
   | { screen: "place"; map: string; layer: string; feature: string }
   | { screen: "edit"; map: string; tab: EditTab; style?: string }
   | { screen: "details"; map: string; layer: string }
+  | { screen: "assets"; map: string; layer: string }
   | { screen: "data"; tab: DataTab }
   | { screen: "servers"; server?: string; part?: ServerPart; layer?: ServerLayerKey }
   | { screen: "saved"; id?: string }
@@ -28,7 +29,10 @@ export type Screen =
   | { screen: "unlock"; key: string };
 
 /** 186 A server's layer, inside the service of a directory it came off when it did. */
-export interface ServerLayerKey { layer: string; service?: string }
+export interface ServerLayerKey {
+  layer: string;
+  service?: string;
+}
 
 /** 186 One segment for both, so a layer with an empty id still has a path of its own. */
 export const serverLayerSegment = ({ layer, service }: ServerLayerKey) => `${layer}@${service ?? ""}`;
@@ -67,6 +71,7 @@ function readMap(map: string, rest: string[]): Route {
         return { screen: "map", map, modal: { kind: "add", source } };
       }
       if (first && second === "details") return { screen: "details", map, layer: first };
+      if (first && second === "assets") return { screen: "assets", map, layer: first };
       return { screen: "map", map, panel: "layers" };
     case "search":
       return first ? { screen: "search", map, text: first } : { screen: "map", map };
@@ -115,7 +120,12 @@ export function readRoute(path: string, base = BASE): Route {
   let bare = path.split(/[?#]/)[0] ?? "";
   if (base && (bare === base || bare.startsWith(base + "/"))) bare = bare.slice(base.length);
   try {
-    return readSegments(bare.split("/").filter(Boolean).map((each) => decodeURIComponent(each)));
+    return readSegments(
+      bare
+        .split("/")
+        .filter(Boolean)
+        .map((each) => decodeURIComponent(each)),
+    );
   } catch {
     return HOME;
   }
@@ -138,9 +148,12 @@ function screenPath(route: Screen): string {
       return join("maps", route.map, "place", route.layer, route.feature);
     case "edit":
       return route.tab === "styling" && route.style
-        ? join("maps", route.map, "edit", "styling", route.style) : join("maps", route.map, "edit", route.tab);
+        ? join("maps", route.map, "edit", "styling", route.style)
+        : join("maps", route.map, "edit", route.tab);
     case "details":
       return join("maps", route.map, "layers", route.layer, "details");
+    case "assets":
+      return join("maps", route.map, "layers", route.layer, "assets");
     case "data":
       return join("data", route.tab);
     case "servers":

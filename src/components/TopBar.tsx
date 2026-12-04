@@ -16,11 +16,16 @@ function ShownMap() {
   const shown = useViewer(shownMapOf);
   const icon = useViewer((state) => (shown ? state.pictures.get(shown.id)?.icon : null));
   return (
-    <button type="button" id="mapPicker" hidden={!shown} title={words.allMaps}
+    <button
+      type="button"
+      id="mapPicker"
+      hidden={!shown}
+      title={words.allMaps}
       onClick={() => {
         go({ screen: "maps" });
         showSide(true);
-      }}>
+      }}
+    >
       <MarkTile symbol={shown?.symbol} tint={shown?.iconTintHex} picture={icon} />
       <span id="mapName">{shown?.name ?? ""}</span>
       <Sym name="chevron.down" className="chevron" />
@@ -32,12 +37,22 @@ function ShownMap() {
 function SideToggle() {
   const words = useViewer((state) => state.words);
   const shown = useViewer((state) => state.sideShown);
-  const beside = useViewer((state) => !state.editing && !["maps", "data", "settings", "details"].includes(state.route.screen));
+  const beside = useViewer(
+    (state) => !state.editing && !["maps", "data", "settings", "details", "assets"].includes(state.route.screen),
+  );
   if (!beside) return null;
   const label = `${shown ? words.hideSide : words.showSideBar} ( [ )`;
   return (
-    <button type="button" id="sideToggle" className="tool round" aria-controls="side" aria-expanded={shown}
-      aria-label={shown ? words.hideSide : words.showSideBar} title={label} onClick={toggleSide}>
+    <button
+      type="button"
+      id="sideToggle"
+      className="tool round"
+      aria-controls="side"
+      aria-expanded={shown}
+      aria-label={shown ? words.hideSide : words.showSideBar}
+      title={label}
+      onClick={toggleSide}
+    >
       <Sym name="sidebar.left" />
     </button>
   );
@@ -49,8 +64,10 @@ function NewMapButton() {
   const canEdit = useViewer((state) => state.editToken != null);
   if (!canEdit || !offers("newMap")) return null;
   return (
-    <button type="button" id="topNewMap" className="tool tinted"
-      onClick={openNewMap}><Sym name="plus" />{words.newMap}</button>
+    <button type="button" id="topNewMap" className="tool tinted" onClick={openNewMap}>
+      <Sym name="plus" />
+      {words.newMap}
+    </button>
   );
 }
 
@@ -63,12 +80,20 @@ export function AccountName() {
   const [name, setName] = useState(() => author?.read() ?? "");
   if (!author || !admitted) return null;
   return (
-    <CommitField type="text" id="accountName" value={name} maxLength={100} aria-label={words.yourName}
-      placeholder={account || words.yourName} autoComplete="name" spellCheck={false}
+    <CommitField
+      type="text"
+      id="accountName"
+      value={name}
+      maxLength={100}
+      aria-label={words.yourName}
+      placeholder={account || words.yourName}
+      autoComplete="name"
+      spellCheck={false}
       onCommit={(typed) => {
         author.keep(typed);
         setName(author.read());
-      }} />
+      }}
+    />
   );
 }
 
@@ -95,7 +120,10 @@ export function TopBar() {
   return (
     <header id="top">
       <div className="start">
-        <div id="brand"><AppIcon size={36} /><b id="appName">{words.app}</b></div>
+        <div id="brand">
+          <AppIcon size={36} />
+          <b id="appName">{words.app}</b>
+        </div>
         <SideToggle />
         <ShownMap />
       </div>
@@ -103,15 +131,32 @@ export function TopBar() {
       <div className="end">
         <Traffic />
         <span id="viewers" role="status" title={viewing} aria-label={viewing} hidden={viewers == null}>
-          <Sym name="desktopcomputer" /><span id="viewerCount">{viewers}</span>
+          <Sym name="desktopcomputer" />
+          <span id="viewerCount">{viewers}</span>
         </span>
         <NewMapButton />
-        <button id="shareButton" className="tool round" type="button" title={words.share} aria-label={words.share}
-          onClick={() => void shareAddress()}><Sym name="square.and.arrow.up" /></button>
+        <button
+          id="shareButton"
+          className="tool round"
+          type="button"
+          title={words.share}
+          aria-label={words.share}
+          onClick={() => void shareAddress()}
+        >
+          <Sym name="square.and.arrow.up" />
+        </button>
         <Account />
-        <span id="device" hidden={!device}><Sym name="iphone" />
-          {connected == null ? null
-            : <i id="deviceDot" className={connected ? "dot on" : "dot off"} role="img" title={reach} aria-label={reach} />}
+        <span id="device" hidden={!device}>
+          <Sym name="iphone" />
+          {connected == null ? null : (
+            <i
+              id="deviceDot"
+              className={connected ? "dot on" : "dot off"}
+              role="img"
+              title={reach}
+              aria-label={reach}
+            />
+          )}
           {device?.name}
         </span>
       </div>

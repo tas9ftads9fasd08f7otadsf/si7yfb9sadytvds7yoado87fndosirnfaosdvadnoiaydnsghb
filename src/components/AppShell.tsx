@@ -2,10 +2,20 @@
 
 import { useEffect, useRef } from "react";
 import { type MapControl, setMapControl } from "@/map/control";
-import { drawSaved, drawStyle, loadWords, readAddress, restoreKept, showEdit, startSession, toggleSide, useViewer }
-  from "@/store/viewer";
+import {
+  drawSaved,
+  drawStyle,
+  loadWords,
+  readAddress,
+  restoreKept,
+  showEdit,
+  startSession,
+  toggleSide,
+  useViewer,
+} from "@/store/viewer";
 import { AddLayerModal } from "./edit/AddLayerModal";
 import { DataPage } from "./DataPage";
+import { AssetsScreen } from "./edit/AssetsScreen";
 import { DetailsScreen } from "./edit/DetailsScreen";
 import { MapsScreen } from "./list/MapsPage";
 import { LayerSwitcher, LivePreview } from "./MapLayers";
@@ -83,8 +93,12 @@ export function AppShell() {
   }, [editing]);
 
   // 151 The place panel covers the map's right edge, so its controls move left of it, as W2 and W13 draw.
-  const hasPanel = useViewer((state) => state.place != null && !state.editing
-    && !["details", "data", "settings", "maps"].includes(state.route.screen));
+  const hasPanel = useViewer(
+    (state) =>
+      state.place != null &&
+      !state.editing &&
+      !["details", "assets", "data", "settings", "maps"].includes(state.route.screen),
+  );
   useEffect(() => {
     document.body.classList.toggle("place-open", hasPanel);
   }, [hasPanel]);
@@ -99,6 +113,7 @@ export function AppShell() {
       <LivePreview />
       <PlacePanel />
       <DetailsScreen />
+      <AssetsScreen />
       <DataPage />
       <MapsScreen />
       <SettingsPage />

@@ -15,6 +15,7 @@ import type {
   ServiceKind,
   APIAsk,
   APIRead,
+  AssetListing,
   APIReading,
   DXFReading,
   Coverage,
@@ -753,7 +754,7 @@ export function showPlace(place: Place | null) {
 async function readLive(shown: Place) {
   const { mapID, editing: isEditing, route } = get();
   if (!mapID || get().place !== shown) return;
-  if (isEditing || ["details", "data", "settings"].includes(route.screen)) return showPlace(shown);
+  if (isEditing || ["details", "assets", "data", "settings"].includes(route.screen)) return showPlace(shown);
   const box = mapControl()?.box();
   let at: [number, number] = [shown.lng, shown.lat];
   const found = await Promise.all(
@@ -1331,6 +1332,27 @@ async function rereadLayerOptions() {
   const asked = ++busy.optionsAsked;
   const answer = await editing(() => backend.layerOptions(mapID), { quiet: true });
   if (answer?.ok && get().mapID === mapID && asked === busy.optionsAsked) set({ layerOptions: answer.value });
+}
+
+/** 260 A layer's pictures; null where the phone keeps none or cannot be reached. */
+export async function loadAssets(layerID: string): Promise<AssetListing | null> {
+  const { mapID } = get();
+  if (!mapID || !backend.assets) return null;
+  const answer = await editing(() => backend.assets!(mapID, layerID), { quiet: true });
+  return answer?.ok ? answer.value : null;
+}
+
+/** 260 One change to the pictures; a rename or delete reaches the layout, so that is read again. */
+export async function changeAssets(
+  layerID: string,
+  ask: (mapID: string, layerID: string) => Promise<Answer<AssetListing>> | undefined,
+): Promise<AssetListing | null> {
+  const { mapID } = get();
+  if (!mapID) return null;
+  const answer = await editing(async () => (await ask(mapID, layerID)) ?? { ok: false, status: 404, said: "" });
+  const listing = told(answer);
+  if (listing) await rereadLayerOptions();
+  return listing;
 }
 
 /** Every choice goes into each style, so the phone's list is read again. */
