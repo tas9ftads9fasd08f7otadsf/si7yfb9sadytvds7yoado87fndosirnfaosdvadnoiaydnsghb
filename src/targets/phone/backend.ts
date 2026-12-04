@@ -73,6 +73,18 @@ export function offlineQueryOf(ask: OfflineAsk): Record<string, string> {
   return query;
 }
 
+/** 260 `/assets` of a layer, or one picture's path under it, the layer in the query. */
+export function assetsPath(
+  mapID: string,
+  layerID: string,
+  more: Record<string, string> = {},
+  name?: string,
+  tail?: "rename" | "file",
+): string {
+  const base = `${ROOT}/maps/${mapID}/assets${name ? `/${encodeURIComponent(name)}` : ""}${tail ? `/${tail}` : ""}`;
+  return `${base}?${new URLSearchParams({ layer: layerID, ...more })}`;
+}
+
 /** The phone sharing these maps, asked over `/riki/v1` as Nearby sharing answers. */
 export const backend: Backend = {
   target: "phone",
@@ -150,6 +162,29 @@ export const backend: Backend = {
   askPeople: (of, ask) => editing(`${ROOT}/${peoplePathOf(of)}?${new URLSearchParams(peopleQueryOf(ask))}`),
 
   layerOptions: (mapID) => editing(`${ROOT}/maps/${mapID}/layer-options`, "GET"),
+  assets: (mapID, layerID) => editing(assetsPath(mapID, layerID), "GET"),
+  addAsset(mapID, layerID, add) {
+    const { name } = add;
+    if ("file" in add) {
+      return editing(assetsPath(mapID, layerID, { name }), "POST", add.file, undefined, {
+        "Content-Type": add.file.type || "application/octet-stream",
+      });
+    }
+    const more: Record<string, string> =
+      "url" in add ? { url: add.url, ...(add.offline ? { offline: "1" } : {}) } : { copyOf: add.copyOf };
+    return editing(assetsPath(mapID, layerID, { name, ...more }));
+  },
+  replaceAsset(mapID, layerID, name, by) {
+    const more = "url" in by ? { url: by.url, ...(by.offline ? { offline: "1" } : {}) } : {};
+    const path = assetsPath(mapID, layerID, more, name);
+    if ("file" in by) {
+      return editing(path, "PUT", by.file, undefined, { "Content-Type": by.file.type || "application/octet-stream" });
+    }
+    return editing(path, "PUT");
+  },
+  renameAsset: (mapID, layerID, name, to) => editing(assetsPath(mapID, layerID, { to }, name, "rename")),
+  removeAsset: (mapID, layerID, name) => editing(assetsPath(mapID, layerID, {}, name), "DELETE"),
+  assetURL: (mapID, layerID, name) => assetsPath(mapID, layerID, {}, name, "file"),
   roadSigns(mapID, ask) {
     const query = new URLSearchParams(Object.entries(ask).filter(([, value]) => value) as [string, string][]);
     return editing(`${ROOT}/maps/${mapID}/road-signs?${query}`, "GET");

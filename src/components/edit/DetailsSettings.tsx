@@ -6,6 +6,8 @@ import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit }
 import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
+import { PictureFields } from "./DetailsPicture";
+import { RulesRow } from "./DetailsRules";
 import { Translations } from "./DetailsTranslations";
 
 type Send = (query: Record<string, string>) => void;
@@ -289,6 +291,7 @@ export function ButtonFields({
         <CommitField multiline value={button.body ?? ""} aria-label={words.body} onCommit={(body) => set({ body })} />
       ) : null}
       <Check label={words.hidesButton ?? ""} isOn={button.hides} onChange={(on) => set({ hides: flag(on) })} />
+      {layout.takesRules ? <RulesRow showWhen={button.showWhen} layout={layout} place={place} send={send} /> : null}
     </div>
   );
 }
@@ -410,16 +413,40 @@ export function TapsFields({ layout, send }: { layout: DetailsLayout; send: Send
   );
 }
 
-/** A block's own settings beyond its words: by its kind, each sent with its place and handle. */
+/** A block's own settings beyond its words, and the Rules row every block but a button has. */
 export function BlockSettingsFields({
   block,
   place,
   layout,
+  layerID = "",
   send,
 }: {
   block: LayoutBlock;
   place: Place;
   layout: DetailsLayout;
+  layerID?: string;
+  send: Send;
+}) {
+  const rules = layout.takesRules && block.kind !== "button";
+  return (
+    <>
+      <KindFields block={block} place={place} layout={layout} layerID={layerID} send={send} />
+      {rules ? <RulesRow showWhen={block.showWhen} layout={layout} place={place} send={send} /> : null}
+    </>
+  );
+}
+
+function KindFields({
+  block,
+  place,
+  layout,
+  layerID,
+  send,
+}: {
+  block: LayoutBlock;
+  place: Place;
+  layout: DetailsLayout;
+  layerID: string;
   send: Send;
 }) {
   const shared = useViewer((state) => state.words);
@@ -444,6 +471,9 @@ export function BlockSettingsFields({
   if (block.kind === "image") {
     return (
       <div className="block-fields">
+        {layout.assets ? (
+          <PictureFields block={block} place={place} layout={layout} layerID={layerID} send={send} />
+        ) : null}
         <Check
           label={words.hidesText ?? ""}
           isOn={settings.hides !== false}

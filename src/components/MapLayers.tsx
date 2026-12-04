@@ -3,14 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { SharedMap } from "@/lib/types";
 import { filledIn } from "@/lib/words";
-import { change, go, offers, pickStyle, setLayerShown, showEdit, showSideStyles, showSwitcher, shownMapOf, toggleAddingPackages,
-  useViewer } from "@/store/viewer";
+import {
+  change,
+  go,
+  offers,
+  pickStyle,
+  setLayerShown,
+  showEdit,
+  showSideStyles,
+  showSwitcher,
+  shownMapOf,
+  toggleAddingPackages,
+  useViewer,
+} from "@/store/viewer";
 import { MarkTile } from "./ui/MarkTile";
 import { Switch } from "./ui/Switch";
 import { Sym } from "./ui/Sym";
 
-export const useStyleName = () => useViewer((state) =>
-  state.portable?.styles?.find((each) => each.id === state.styleID)?.name ?? "");
+export const useStyleName = () =>
+  useViewer((state) => state.portable?.styles?.find((each) => each.id === state.styleID)?.name ?? "");
 
 /** 90 The style on the map, as a drop-down whose list folds out under it; 107 All styles beside its title. */
 export function StylePicker({ id, onAll }: { id: string; onAll?: () => void }) {
@@ -33,27 +44,45 @@ export function StylePicker({ id, onAll }: { id: string; onAll?: () => void }) {
     <div className="style-picker" ref={box}>
       <span className="group-title split">
         <span id={`${id}Title`}>{words.style}</span>
-        {onAll ? <button type="button" className="text-link" id={`${id}All`} onClick={onAll}>{words.allStyles}</button>
-          : null}
+        {onAll ? (
+          <button type="button" className="text-link" id={`${id}All`} onClick={onAll}>
+            {words.allStyles}
+          </button>
+        ) : null}
       </span>
-      <button type="button" id={id} className="picker" aria-haspopup="listbox" aria-expanded={isOpen}
-        aria-labelledby={`${id}Title ${id}`} onClick={() => setOpen(!isOpen)}
+      <button
+        type="button"
+        id={id}
+        className="picker"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-labelledby={`${id}Title ${id}`}
+        onClick={() => setOpen(!isOpen)}
         onKeyDown={(event) => {
           if (event.key === "Escape" && isOpen) {
             event.preventDefault();
             setOpen(false);
           }
-        }}>
-        <span className="name">{name}</span><Sym name={isOpen ? "chevron.up" : "chevron.down"} />
+        }}
+      >
+        <span className="name">{name}</span>
+        <Sym name={isOpen ? "chevron.up" : "chevron.down"} />
       </button>
       {isOpen ? (
         <div role="listbox" aria-label={words.style} className="picker-list">
           {styles.map((style) => (
-            <button type="button" role="option" key={style.id} aria-selected={style.id === styleID}
+            <button
+              type="button"
+              role="option"
+              key={style.id}
+              aria-selected={style.id === styleID}
               onClick={() => {
                 pickStyle(style.id);
                 setOpen(false);
-              }}>{style.name}</button>
+              }}
+            >
+              {style.name}
+            </button>
           ))}
         </div>
       ) : null}
@@ -75,10 +104,19 @@ function AddLayerButton() {
   const words = useViewer((state) => state.words);
   if (!offers("addLayer")) return null;
   return (
-    <button type="button" className="add-layer" onClick={() => {
-      showSwitcher(false);
-      toggleAddingPackages();
-    }}><span className="tile"><Sym name="plus" /></span>{words.addLayer}</button>
+    <button
+      type="button"
+      className="add-layer"
+      onClick={() => {
+        showSwitcher(false);
+        toggleAddingPackages();
+      }}
+    >
+      <span className="tile">
+        <Sym name="plus" />
+      </span>
+      {words.addLayer}
+    </button>
   );
 }
 
@@ -90,7 +128,10 @@ export function LayerToggles({ shared, id }: { shared: SharedMap; id?: string })
       {shared.layers.map((layer) => (
         <div className="row layer" key={layer.id}>
           <MarkTile symbol={layer.symbol} small />
-          <div className="words">{layer.name}<small>{layer.kind}</small></div>
+          <div className="words">
+            {layer.name}
+            <small>{layer.kind}</small>
+          </div>
           <Switch isOn={!hidden.has(layer.id)} label={layer.name} onChange={(isOn) => setLayerShown(layer.id, isOn)} />
         </div>
       ))}
@@ -117,13 +158,21 @@ export function LayerSwitcher() {
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [isOpen]);
-  const covered = useViewer((state) => ["details", "data", "settings", "maps"].includes(state.route.screen));
+  const covered = useViewer((state) => ["details", "assets", "data", "settings", "maps"].includes(state.route.screen));
   if (!shown || editing || covered || (!canEdit && styleCount < 2)) return null;
   return (
     <div id="switcher" ref={box}>
-      <button type="button" id="switcherButton" className="glass" aria-haspopup="dialog" aria-expanded={isOpen}
-        onClick={() => showSwitcher(!isOpen)}>
-        <Sym name="square.3.layers.3d" />{name || words.layers}<Sym name="chevron.down" />
+      <button
+        type="button"
+        id="switcherButton"
+        className="glass"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        onClick={() => showSwitcher(!isOpen)}
+      >
+        <Sym name="square.3.layers.3d" />
+        {name || words.layers}
+        <Sym name="chevron.down" />
       </button>
       {isOpen ? <SwitcherPanel shared={shown} canEdit={canEdit} /> : null}
     </div>
@@ -135,15 +184,24 @@ function SwitcherPanel({ shared, canEdit }: { shared: SharedMap; canEdit: boolea
   const layersOn = useLayersOn(shared);
   return (
     <section id="switcherPanel" role="dialog" aria-label={words.layers}>
-      <div className="head"><b>{words.layers}</b>{canEdit ? <span>{layersOn}</span> : null}</div>
+      <div className="head">
+        <b>{words.layers}</b>
+        {canEdit ? <span>{layersOn}</span> : null}
+      </div>
       <StylePicker id="switcherStyle" />
       {canEdit ? <LayerToggles shared={shared} /> : null}
       {canEdit ? (
         <div className="buttons">
-          <button type="button" className="tinted" onClick={() => {
-            showSwitcher(false);
-            showEdit(true);
-          }}>{words.edit}</button>
+          <button
+            type="button"
+            className="tinted"
+            onClick={() => {
+              showSwitcher(false);
+              showEdit(true);
+            }}
+          >
+            {words.edit}
+          </button>
         </div>
       ) : null}
     </section>
@@ -158,7 +216,8 @@ export function LivePreview() {
   if (!editing) return null;
   return (
     <span id="livePreview" className="glass" role="status">
-      <Sym name="eye" />{name ? `${words.livePreview} · ${name}` : words.livePreview}
+      <Sym name="eye" />
+      {name ? `${words.livePreview} · ${name}` : words.livePreview}
     </span>
   );
 }
@@ -183,20 +242,37 @@ export function StyleCards() {
           <Sym name="chevron.backward" />
         </button>
         <h2>{words.styles}</h2>
-        {canEdit ? <button type="button" className="text-link" onClick={toStyling}>{words.editStyles}</button> : null}
+        {canEdit ? (
+          <button type="button" className="text-link" onClick={toStyling}>
+            {words.editStyles}
+          </button>
+        ) : null}
       </div>
       {styles.map((style) => {
         const hidden = style.arrangement?.hidden?.length ?? 0;
         const isOn = style.id === styleID;
         return (
-          <button type="button" key={style.id} className="style-card" aria-pressed={isOn} data-style-card={style.id}
-            onClick={() => pickStyle(style.id)}>
-            {style.iconPicture ? <span className="cover" style={{ backgroundImage:
-              `url("data:image/jpeg;base64,${style.iconPicture}")` }} /> : null}
+          <button
+            type="button"
+            key={style.id}
+            className="style-card"
+            aria-pressed={isOn}
+            data-style-card={style.id}
+            onClick={() => pickStyle(style.id)}
+          >
+            {style.iconPicture ? (
+              <span
+                className="cover"
+                style={{ backgroundImage: `url("data:image/jpeg;base64,${style.iconPicture}")` }}
+              />
+            ) : null}
             <span className="lines">
               <MarkTile symbol={style.symbol || "map"} tint={style.iconTintHex} small />
-              <span className="words">{style.name}
-                <small>{filledIn(filledIn(words.groupLayersOn, "on", String(all - hidden)), "count", String(all))}</small>
+              <span className="words">
+                {style.name}
+                <small>
+                  {filledIn(filledIn(words.groupLayersOn, "on", String(all - hidden)), "count", String(all))}
+                </small>
               </span>
               {isOn ? <span className="pill-tag busy">{words.onMapNow}</span> : null}
             </span>
@@ -204,9 +280,16 @@ export function StyleCards() {
         );
       })}
       {canEdit ? (
-        <button type="button" className="new-style" onClick={async () => {
-          if (await change({ kind: "addStyle", name: `${words.newStyle} ${styles.length + 1}` })) toStyling();
-        }}><Sym name="plus" />{words.newStyle}</button>
+        <button
+          type="button"
+          className="new-style"
+          onClick={async () => {
+            if (await change({ kind: "addStyle", name: `${words.newStyle} ${styles.length + 1}` })) toStyling();
+          }}
+        >
+          <Sym name="plus" />
+          {words.newStyle}
+        </button>
       ) : null}
     </div>
   );

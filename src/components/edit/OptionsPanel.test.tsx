@@ -1,20 +1,43 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OptionSection, RoadSigns } from "@/lib/types";
+import type { DetailsLayout, OptionSection, RoadSigns } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { OptionsPanel } from "./OptionsPanel";
 
-const headers: OptionSection = { kind: "headers", title: "Headers", footnote: "Values stay on the phone.",
-  key: "header", label: "Add header", layerScoped: true,
+const headers: OptionSection = {
+  kind: "headers",
+  title: "Headers",
+  footnote: "Values stay on the phone.",
+  key: "header",
+  label: "Add header",
+  layerScoped: true,
   options: [{ id: "Authorization", title: "Authorization", detail: "Bearer or Basic" }],
-  items: [{ id: "X-API-Key", title: "X-API-Key", light: "", dark: "", isOn: true, detail: "Saved on this device" }] };
+  items: [{ id: "X-API-Key", title: "X-API-Key", light: "", dark: "", isOn: true, detail: "Saved on this device" }],
+};
 
 const probe: OptionSection = { kind: "probe", title: "", footnote: "", key: "test", label: "Test", layerScoped: true };
 
-const label: OptionSection = { kind: "text", title: "Text above points", footnote: "A {key} becomes its value.",
-  key: "pointLabel", layerScoped: true, value: "", keys: ["line", "status"] };
-const mode: OptionSection = { kind: "choice", title: "Colour", footnote: "", key: "colourMode", layerScoped: true,
-  value: "fixed", options: [{ id: "fixed", title: "Static" }, { id: "fromKey", title: "From key" }] };
+const label: OptionSection = {
+  kind: "text",
+  title: "Text above points",
+  footnote: "A {key} becomes its value.",
+  key: "pointLabel",
+  layerScoped: true,
+  value: "",
+  keys: ["line", "status"],
+};
+const mode: OptionSection = {
+  kind: "choice",
+  title: "Colour",
+  footnote: "",
+  key: "colourMode",
+  layerScoped: true,
+  value: "fixed",
+  options: [
+    { id: "fixed", title: "Static" },
+    { id: "fromKey", title: "From key" },
+  ],
+};
 
 const asked = (answer: () => Promise<Response> = () => new Promise<Response>(() => {})) => {
   const ask = vi.fn((input: RequestInfo | URL) => (void input, answer()));
@@ -68,7 +91,9 @@ describe("OptionsPanel", () => {
 
   // 60: Test asks the phone and says what it answered.
   it("tests the address on the phone", async () => {
-    const sent = asked(() => Promise.resolve(new Response(JSON.stringify({ reachable: false, said: "Server replied 404" }))));
+    const sent = asked(() =>
+      Promise.resolve(new Response(JSON.stringify({ reachable: false, said: "Server replied 404" }))),
+    );
     show([probe]);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Test" }));
@@ -108,22 +133,30 @@ describe("OptionsPanel", () => {
 
 const signKey: OptionSection = { kind: "signKey", title: "Country", footnote: "", label: "Search countries" };
 
-const countries = [{ id: "at", title: "Austria" }, { id: "sk", title: "Slovakia" }];
+const countries = [
+  { id: "at", title: "Austria" },
+  { id: "sk", title: "Slovakia" },
+];
 
 /** As `PeerWebRoadSigns` answers: the country askedSigns, else the first, filtered by `q`. */
 function phoneKey(url: string): RoadSigns {
   const query = new URLSearchParams(url.split("?")[1]);
   const country = query.get("country") ?? "sk";
   const typed = (query.get("q") ?? "").toLowerCase();
-  return { country, countryName: country === "sk" ? "Slovakia" : "Austria",
+  return {
+    country,
+    countryName: country === "sk" ? "Slovakia" : "Austria",
     countries: countries.filter((one) => one.title.toLowerCase().includes(typed)),
-    signs: country === "sk" ? [{ id: "sk.ts.202", title: "Stop" }] : [{ id: "at.ts.1", title: "Vorrang geben" }] };
+    signs: country === "sk" ? [{ id: "sk.ts.202", title: "Stop" }] : [{ id: "at.ts.1", title: "Vorrang geben" }],
+  };
 }
 
 const askedSigns = () => {
-  const ask = vi.fn((input: RequestInfo | URL) => String(input).includes("/road-signs")
-    ? Promise.resolve(new Response(JSON.stringify(phoneKey(String(input)))))
-    : new Promise<Response>(() => {}));
+  const ask = vi.fn((input: RequestInfo | URL) =>
+    String(input).includes("/road-signs")
+      ? Promise.resolve(new Response(JSON.stringify(phoneKey(String(input)))))
+      : new Promise<Response>(() => {}),
+  );
   vi.stubGlobal("fetch", ask);
   return () => ask.mock.calls.map((call) => String(call[0]));
 };
@@ -169,8 +202,19 @@ describe("OptionsPanel's signs key", () => {
   // 69: road numbers are a choice of the phone's, sent without a layer.
   it("sets road numbers for the phone", async () => {
     const urls = askedSigns();
-    await showSigns([{ kind: "choice", title: "Road numbers", footnote: "Every map follows this.", key: "roadShields",
-      value: "country", options: [{ id: "country", title: "Country shields" }, { id: "classic", title: "One per road class" }] }]);
+    await showSigns([
+      {
+        kind: "choice",
+        title: "Road numbers",
+        footnote: "Every map follows this.",
+        key: "roadShields",
+        value: "country",
+        options: [
+          { id: "country", title: "Country shields" },
+          { id: "classic", title: "One per road class" },
+        ],
+      },
+    ]);
     await act(async () => {
       fireEvent.change(screen.getByLabelText("Road numbers"), { target: { value: "classic" } });
     });
@@ -182,11 +226,21 @@ describe("OptionsPanel's signs key", () => {
   // 168: a point layer's panel is Map markers, its colour titled for the mark.
   it("titles a point layer's panel Map markers and its colour for the mark", () => {
     const sections: OptionSection[] = [
-      { kind: "choice", title: "Mark", key: "pointMark", aspect: "mark", value: "circled",
-        options: [{ id: "dot", title: "Dot" }, { id: "circled", title: "Icon in circle" }] },
+      {
+        kind: "choice",
+        title: "Mark",
+        key: "pointMark",
+        aspect: "mark",
+        value: "circled",
+        options: [
+          { id: "dot", title: "Dot" },
+          { id: "circled", title: "Icon in circle" },
+        ],
+      },
       { ...mode, aspect: "colour" },
       // 173: the phone sends a GeoJSON layer's line width on Lines and areas.
-      { kind: "slider", title: "Line width", key: "lineWidth", aspect: "linesAndAreas", value: "1" }];
+      { kind: "slider", title: "Line width", key: "lineWidth", aspect: "linesAndAreas", value: "1" },
+    ];
     useViewer.setState({ mapID: "a", editToken: "t" });
     render(<OptionsPanel id="L" kind="GeoJSON" sections={sections} />);
     expect(screen.getByRole("heading", { name: "Map markers" })).toBeTruthy();
@@ -199,13 +253,83 @@ describe("OptionsPanel's signs key", () => {
   it("offers Stacking on an API layer and no tabs where no points are drawn", () => {
     const stacked: OptionSection = { kind: "switch", key: "stacking", aspect: "stacking", label: "Stack" };
     useViewer.setState({ mapID: "a", editToken: "t" });
-    const { unmount } = render(<OptionsPanel id="L" kind="API" sections={[
-      { kind: "choice", key: "pointMark", aspect: "mark", value: "dot", options: [] }, stacked]} />);
+    const { unmount } = render(
+      <OptionsPanel
+        id="L"
+        kind="API"
+        sections={[{ kind: "choice", key: "pointMark", aspect: "mark", value: "dot", options: [] }, stacked]}
+      />,
+    );
     fireEvent.click(screen.getByRole("tab", { name: "Stacking" }));
     expect(screen.getByRole("switch", { name: "Stack" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Lines and areas" })).toBeNull();
     unmount();
     render(<OptionsPanel id="L" kind="Tiles" sections={[probe]} />);
     expect(screen.queryByRole("heading", { name: "Map markers" })).toBeNull();
+  });
+
+  // 260 Edit layer's Details row counts blocks with rules; its Data gains an Assets row
+  it("says how many blocks have rules, and opens the layer's assets", () => {
+    const layout: DetailsLayout = {
+      sections: [
+        {
+          name: "Section 1",
+          blocks: [
+            {
+              handle: "a",
+              kind: "text",
+              name: "Text",
+              counts: true,
+              showWhen: { mode: "show", rules: [{ key: "k", op: "is" }] },
+            },
+            { handle: "b", kind: "text", name: "Text", counts: true, showWhen: { mode: "show", rules: [] } },
+            { handle: "c", kind: "image", name: "Picture", counts: true, settings: { picture: { asset: "tram" } } },
+          ],
+        },
+      ],
+      used: 3,
+      limit: 10,
+      parts: [],
+      keys: [],
+      offers: [],
+      actions: {
+        labels: "iconAndLabel",
+        highlightsFirst: false,
+        items: [
+          {
+            id: "b1",
+            name: "Go",
+            note: "",
+            isOn: true,
+            button: {
+              id: "b1",
+              label: "Go",
+              look: "tinted",
+              action: "link",
+              hides: false,
+              showWhen: { mode: "hide", rules: [{ key: "k", op: "isEmpty" }] },
+            },
+          },
+        ],
+      },
+      assets: [
+        { name: "tram", file: "assets/tram.png" },
+        { name: "spare", url: "https://e.org/s.png" },
+      ],
+      words: {
+        used: "3 of 10 content blocks used",
+        blocksWithRules: "{count} with rules",
+        assets: "Assets",
+        assetsTotals: "{count} pictures · {unused} not used",
+      },
+    };
+    show([{ kind: "details", layout }]);
+    expect(document.querySelector("[data-layer-details]")?.textContent).toContain(
+      "3 of 10 content blocks used · 2 with rules",
+    );
+    const row = document.querySelector("[data-layer-assets]") as HTMLElement;
+    expect(row.textContent).toContain("2 pictures · 1 not used");
+    fireEvent.click(row);
+    expect(useViewer.getState().route).toMatchObject({ screen: "assets", map: "a", layer: "L" });
   });
 });

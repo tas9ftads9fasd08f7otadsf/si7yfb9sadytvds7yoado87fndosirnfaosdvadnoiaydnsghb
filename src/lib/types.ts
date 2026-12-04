@@ -421,6 +421,54 @@ export interface DetailsLayout {
   sampleNote?: string;
   /** 234 The weather card Add content adds, only where the points carry weather. */
   weather?: WeatherCardSpec | null;
+  /** 260 The phone takes rules on every block and button; an older phone sends no flag. */
+  takesRules?: boolean;
+  /** 260 The layer's pictures; only a phone that keeps them sends the list, which shows Picture's sources. */
+  assets?: LayerAsset[];
+}
+
+/** 260 A rule's operator as the format spells it; a newer one is kept and reads false. */
+export type RuleOp = "is" | "isNot" | "contains" | "startsWith" | "greaterThan" | "lessThan" | "hasValue" | "isEmpty";
+
+/** 260 One condition on a point's keys, as `detailRule` is written. */
+export interface ShowRule {
+  key: string;
+  op: RuleOp | string;
+  value?: string;
+}
+
+/** 260 When a block or button shows, as `detailShowWhen` is written; absent means always. */
+export interface ShowWhen {
+  mode: "show" | "hide";
+  match?: "all" | "any";
+  rules: ShowRule[];
+}
+
+/** 260 A picture a layer carries: a file it holds or a link, as `layerAsset` is written. */
+export interface LayerAsset {
+  name: string;
+  file?: string;
+  sha256?: string;
+  bytes?: number;
+  width?: number;
+  height?: number;
+  url?: string;
+  offline?: boolean;
+}
+
+/** 260 What the phone says of a layer's pictures: the entries and what it takes. */
+export interface AssetListing {
+  assets: LayerAsset[];
+  /** Bytes a file may have and bytes a layer's files may have together. */
+  limits: { file: number; layer: number };
+  accepts: string[];
+}
+
+/** 260 Where an image block's picture comes from, exactly one of the three. */
+export interface DetailPicture {
+  asset?: string;
+  byValue?: { key: string; map: Record<string, string>; otherwise?: string };
+  fromData?: { otherwise?: string };
 }
 
 /** 234 One value of a weather card: its quantity, its key and the unit the key is in. */
@@ -475,6 +523,8 @@ export interface LayoutButton {
   body?: string | null;
   hides: boolean;
   labelTranslations?: Translated;
+  /** 260 */
+  showWhen?: ShowWhen | null;
 }
 
 /** 55: a block's own settings, only those of its kind. */
@@ -490,6 +540,8 @@ export interface BlockSettings {
   live?: number | null;
   /** 234 A weather card whole. */
   weather?: WeatherCardSpec | null;
+  /** 260 An image block's picture source; its `look` is `icon` or `wide`. */
+  picture?: DetailPicture | null;
 }
 
 export interface LayoutBlock {
@@ -503,6 +555,8 @@ export interface LayoutBlock {
   style?: string;
   counts: boolean;
   settings?: BlockSettings | null;
+  /** 260 */
+  showWhen?: ShowWhen | null;
 }
 
 /** 21: a layer's Details layout, filled and worded by the phone. */

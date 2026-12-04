@@ -23,6 +23,7 @@ export function railItemOf(route: Route): Item | null {
     case "maps":
     case "edit":
     case "details":
+    case "assets":
       return "maps";
     case "data":
       return "data";
@@ -69,35 +70,70 @@ export function NavRail() {
   };
   return (
     <nav id="rail" aria-label={words.app}>
-      <Link to={mapRoute} id="railMap" current={lit === "map"} onFollow={followMap}
-        title={onMap ? `${sideShown ? words.hide : words.show} · ${words.maps} ( [ )` : undefined}>
-        <Sym name="map" /><span>{words.map}</span>
+      <Link
+        to={mapRoute}
+        id="railMap"
+        current={lit === "map"}
+        onFollow={followMap}
+        title={onMap ? `${sideShown ? words.hide : words.show} · ${words.maps} ( [ )` : undefined}
+      >
+        <Sym name="map" />
+        <span>{words.map}</span>
       </Link>
       {mapID ? (
-        <button type="button" id="railSearch" aria-current={lit === "search" ? "page" : undefined}
-          onClick={() => focusSearch(mapRoute)}>
-          <Sym name="magnifyingglass" /><span>{words.search}</span>
+        <button
+          type="button"
+          id="railSearch"
+          aria-current={lit === "search" ? "page" : undefined}
+          onClick={() => focusSearch(mapRoute)}
+        >
+          <Sym name="magnifyingglass" />
+          <span>{words.search}</span>
         </button>
       ) : null}
       {hasSaved ? (
-        <Link to={{ screen: "saved" }} id="railSaved" current={lit === "saved"} onFollow={followSide({ screen: "saved" })}>
-          <Sym name="star" /><span>{words.savedTitle}</span>
+        <Link
+          to={{ screen: "saved" }}
+          id="railSaved"
+          current={lit === "saved"}
+          onFollow={followSide({ screen: "saved" })}
+        >
+          <Sym name="star" />
+          <span>{words.savedTitle}</span>
         </Link>
       ) : null}
       <Link to={{ screen: "maps" }} id="railMaps" current={lit === "maps"} onFollow={followSide({ screen: "maps" })}>
-        <Sym name="square.grid.2x2" /><span>{words.maps}</span>
+        <Sym name="square.grid.2x2" />
+        <span>{words.maps}</span>
       </Link>
-      <Link to={{ screen: "data", tab: "layers" }} id="railData" current={lit === "data"} onFollow={() => go({ screen: "data", tab: "layers" })}>
-        <Sym name="cylinder.split.1x2" /><span>{words.data}</span>
+      <Link
+        to={{ screen: "data", tab: "layers" }}
+        id="railData"
+        current={lit === "data"}
+        onFollow={() => go({ screen: "data", tab: "layers" })}
+      >
+        <Sym name="cylinder.split.1x2" />
+        <span>{words.data}</span>
       </Link>
       {canEdit && offers("servers") ? (
-        <Link to={{ screen: "servers" }} id="railServers" current={lit === "servers"}
-          onFollow={followSide({ screen: "servers" })}>
-          <Sym name="server.rack" /><span>{words.servers}</span>
+        <Link
+          to={{ screen: "servers" }}
+          id="railServers"
+          current={lit === "servers"}
+          onFollow={followSide({ screen: "servers" })}
+        >
+          <Sym name="server.rack" />
+          <span>{words.servers}</span>
         </Link>
       ) : null}
-      <Link to={{ screen: "settings" }} id="railSettings" className="foot" current={lit === "settings"}
-        title={words.settings} onFollow={() => go({ screen: "settings" })}>
+      <Link
+        to={{ screen: "settings" }}
+        id="railSettings"
+        className="foot"
+        current={lit === "settings"}
+        title={words.settings}
+        onFollow={() => go({ screen: "settings" })}
+      >
         <Sym name="gearshape" />
       </Link>
     </nav>
