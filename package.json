@@ -2,7 +2,7 @@
   "name": "mapeditor-fe",
   "version": "0.1.0",
   "private": true,
-  "mapsCore": { "ref": "ec93f364a3cc6a350463400bffddeca026ecb68e", "sha256": "dce5cecf2552a52ecde5cced014beb213711f9c96cbc19bb65db7fc9947d6000" },
+  "mapsCore": { "ref": "5ae8d51991fc6aa03633249bebdda8c21b33b865", "sha256": "e7ec474db887cfce4450ac8c32c65f928b63d3d28b0e86b82bcee59dea0389d8" },
   "rikimaps": { "ref": "3919f3388cf9dd784a68b78aced88e69808855b1" },
   "description": "The map editor a sharing phone serves to browsers, built by Next.js and shipped inside the app",
   "type": "module",
