@@ -7,6 +7,7 @@ import { CommitField } from "../ui/CommitField";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 import { DetailsPreview } from "./DetailsPreview";
+import "./rules-assets.css";
 import { ActionsFields, BlockSettingsFields, HeaderFields, TapsFields } from "./DetailsSettings";
 import { Translations } from "./DetailsTranslations";
 
@@ -45,6 +46,8 @@ export function BlockFields({
       ...fields,
     });
   if (block.kind === "image") {
+    // 260 a picture from an asset or by value reads no link
+    if (block.settings?.picture && !block.settings.picture.fromData) return null;
     return (
       <CommitField
         type="url"
@@ -223,7 +226,7 @@ export function DetailsLayoutPanel({
         <LayoutList layout={layout} picked={picked} pick={setPicked} send={send} />
       </div>
       <div className="details-pane settings-pane">
-        <Settings layout={layout} picked={picked} send={send} />
+        <Settings layout={layout} picked={picked} layerID={scoped({}).layer ?? ""} send={send} />
       </div>
       <div className="details-pane preview-pane">
         <div className="sheet">
@@ -370,7 +373,17 @@ function LayoutList({
 
 const blockLine = (block: LayoutBlock) => block.heading || block.value || "";
 
-function Settings({ layout, picked, send }: { layout: DetailsLayout; picked: Picked; send: Send }) {
+function Settings({
+  layout,
+  picked,
+  layerID,
+  send,
+}: {
+  layout: DetailsLayout;
+  picked: Picked;
+  layerID: string;
+  send: Send;
+}) {
   const shared = useViewer((state) => state.words);
   const { words, sections } = layout;
   if (picked.kind === "header") {
@@ -443,7 +456,13 @@ function Settings({ layout, picked, send }: { layout: DetailsLayout; picked: Pic
         takes={layout.takesTranslations}
         send={send}
       />
-      <BlockSettingsFields block={block} place={atPlace(section, place, block.handle)} layout={layout} send={send} />
+      <BlockSettingsFields
+        block={block}
+        place={atPlace(section, place, block.handle)}
+        layout={layout}
+        layerID={layerID}
+        send={send}
+      />
     </div>
   );
 }

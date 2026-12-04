@@ -6,6 +6,7 @@ import type {
   AddressLook,
   APIAsk,
   APIRead,
+  AssetListing,
   DXFReading,
   APIReading,
   CoveragePlaces,
@@ -49,6 +50,12 @@ import type {
   RegionNeed,
   RegionRow,
 } from "@/lib/types";
+
+/** 260 A picture added to a layer: a file, a link or a copy of one it holds, under a name. */
+export type AssetAdd =
+  | { name: string; file: Blob }
+  | { name: string; url: string; offline?: boolean }
+  | { name: string; copyOf: string };
 
 /** What was asked for, or why not: the status and the words that came with it. */
 /** 92 An ask to edit, shown as a QR code and the four letters the phone shows too. */
@@ -231,6 +238,21 @@ export interface Backend {
   askPeople(of: Sharer, ask: PeopleAsk): Promise<Answer<SharePeople>>;
 
   layerOptions(mapID: string): Promise<Answer<LayerOptions>>;
+  /** 260 A layer's pictures, and what the phone takes; only a phone that keeps them answers. */
+  assets?(mapID: string, layerID: string): Promise<Answer<AssetListing>>;
+  addAsset?(mapID: string, layerID: string, add: AssetAdd): Promise<Answer<AssetListing>>;
+  /** 260 A file or link put in place of the picture, under the same name. */
+  replaceAsset?(
+    mapID: string,
+    layerID: string,
+    name: string,
+    by: { file: Blob } | { url: string; offline?: boolean },
+  ): Promise<Answer<AssetListing>>;
+  /** 260 The name changed, in every place of the layout that reads it. */
+  renameAsset?(mapID: string, layerID: string, name: string, to: string): Promise<Answer<AssetListing>>;
+  removeAsset?(mapID: string, layerID: string, name: string): Promise<Answer<AssetListing>>;
+  /** 260 Where a file picture is fetched from, for an `img`. */
+  assetURL?(mapID: string, layerID: string, name: string): string;
   /** 69 The traffic signs' key for one country. */
   roadSigns(mapID: string, ask: RoadSignsAsk): Promise<Answer<RoadSigns>>;
   /** 69 Where a picture the phone draws, a sign among them, is fetched from. */

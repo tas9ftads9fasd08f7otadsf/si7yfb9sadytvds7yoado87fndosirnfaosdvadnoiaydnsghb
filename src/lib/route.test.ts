@@ -17,6 +17,8 @@ const TABLE: [string, Route][] = [
   ["/maps/M1/edit/sharing", { screen: "edit", map: "M1", tab: "sharing" }],
   ["/maps/M1/edit/offline", { screen: "edit", map: "M1", tab: "offline" }],
   ["/maps/M1/layers/L1/details", { screen: "details", map: "M1", layer: "L1" }],
+  // 260 the layer's pictures have a page of their own
+  ["/maps/M1/layers/L1/assets", { screen: "assets", map: "M1", layer: "L1" }],
   ["/new", { screen: "home", modal: { kind: "new" } }],
   ["/maps/M1/layers/new/tile", { screen: "map", map: "M1", modal: { kind: "add", source: "tile" } }],
   ["/maps/M1/layers/new/server", { screen: "map", map: "M1", modal: { kind: "add", source: "server" } }],
@@ -32,13 +34,20 @@ const TABLE: [string, Route][] = [
   // 186 a server's own layer page, an empty id and a directory's service kept in one segment
   ["/servers/S1/layers/0%40", { screen: "servers", server: "S1", part: "layers", layer: { layer: "0" } }],
   ["/servers/S1/layers/%40", { screen: "servers", server: "S1", part: "layers", layer: { layer: "" } }],
-  ["/servers/S1/layers/1%40https%3A%2F%2Fgis.test%2FBase%2FMapServer",
-    { screen: "servers", server: "S1", part: "layers", layer: { layer: "1", service: "https://gis.test/Base/MapServer" } }],
+  [
+    "/servers/S1/layers/1%40https%3A%2F%2Fgis.test%2FBase%2FMapServer",
+    {
+      screen: "servers",
+      server: "S1",
+      part: "layers",
+      layer: { layer: "1", service: "https://gis.test/Base/MapServer" },
+    },
+  ],
   // 135 the phone's saved places, and the one open
   ["/saved", { screen: "saved" }],
   ["/saved/6F1E2A10-0000-4000-8000-0000000000A1", { screen: "saved", id: "6F1E2A10-0000-4000-8000-0000000000A1" }],
   ["/settings", { screen: "settings" }],
-  ["/unlock/7Q4K29", { screen: "unlock", key: "7Q4K29" }]
+  ["/unlock/7Q4K29", { screen: "unlock", key: "7Q4K29" }],
 ];
 
 describe("readRoute and pathOf", () => {

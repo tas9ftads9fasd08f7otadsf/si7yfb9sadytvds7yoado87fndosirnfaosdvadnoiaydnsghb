@@ -466,3 +466,71 @@ describe("search", () => {
     await expect(backend.search("M", "pop", null)).rejects.toThrow("Busy");
   });
 });
+
+describe("assets", () => {
+  const listing = { assets: [], limits: { file: 2097152, layer: 10485760 }, accepts: ["image/png"] };
+  const stubbed = () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(listing)));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    return () => {
+      const [path, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+      const address = new URL(path, "http://phone");
+      return { path: address.pathname, query: Object.fromEntries(address.searchParams), init };
+    };
+  };
+
+  // 260 the contract in the PR: list, add, replace, rename and remove a layer's pictures
+  it("lists a layer's pictures", async () => {
+    const sent = stubbed();
+    const answer = await backend.assets?.("M", "L");
+    expect(sent()).toMatchObject({ path: "/riki/v1/maps/M/assets", query: { layer: "L" }, init: { method: "GET" } });
+    expect(answer).toEqual({ ok: true, value: listing });
+  });
+
+  it("adds a file with its type as the body, a link or a copy by the query", async () => {
+    let sent = stubbed();
+    const file = new Blob(["png"], { type: "image/png" });
+    await backend.addAsset?.("M", "L", { name: "tram", file });
+    expect(sent()).toMatchObject({
+      path: "/riki/v1/maps/M/assets",
+      query: { layer: "L", name: "tram" },
+      init: { method: "POST", body: file },
+    });
+    expect((sent().init.headers as Record<string, string>)["Content-Type"]).toBe("image/png");
+
+    sent = stubbed();
+    await backend.addAsset?.("M", "L", { name: "logo", url: "https://e.org/{id}.png", offline: true });
+    expect(sent().query).toEqual({ layer: "L", name: "logo", url: "https://e.org/{id}.png", offline: "1" });
+
+    sent = stubbed();
+    await backend.addAsset?.("M", "L", { name: "tram-2", copyOf: "tram" });
+    expect(sent().query).toEqual({ layer: "L", name: "tram-2", copyOf: "tram" });
+  });
+
+  it("replaces, renames and removes one picture by its name", async () => {
+    let sent = stubbed();
+    await backend.replaceAsset?.("M", "L", "a b", { url: "https://e.org/a.png" });
+    expect(sent()).toMatchObject({
+      path: "/riki/v1/maps/M/assets/a%20b",
+      query: { layer: "L", url: "https://e.org/a.png" },
+      init: { method: "PUT" },
+    });
+
+    sent = stubbed();
+    await backend.renameAsset?.("M", "L", "tram", "tram-old");
+    expect(sent()).toMatchObject({
+      path: "/riki/v1/maps/M/assets/tram/rename",
+      query: { layer: "L", to: "tram-old" },
+      init: { method: "POST" },
+    });
+
+    sent = stubbed();
+    await backend.removeAsset?.("M", "L", "tram");
+    expect(sent()).toMatchObject({ path: "/riki/v1/maps/M/assets/tram", init: { method: "DELETE" } });
+  });
+
+  it("names a file picture's address for an img, with no token", () => {
+    expect(backend.assetURL?.("M", "L", "tram")).toBe("/riki/v1/maps/M/assets/tram/file?layer=L");
+  });
+});

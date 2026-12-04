@@ -20,7 +20,12 @@ function SavedBody({ row }: { row: SavedRow }) {
   if (date) rows.push([words.savedTitle, date]);
   return (
     <div className="feature" id="savedPlace">
-      {row.note ? <p className="feature-note"><small>{words.note}</small>{row.note}</p> : null}
+      {row.note ? (
+        <p className="feature-note">
+          <small>{words.note}</small>
+          {row.note}
+        </p>
+      ) : null}
       <dl>{rows.flatMap(([key, value]) => [<dt key={`${key}-k`}>{key}</dt>, <dd key={key}>{value}</dd>])}</dl>
     </div>
   );
@@ -30,8 +35,9 @@ function SavedBody({ row }: { row: SavedRow }) {
 export function PlacePanel() {
   const words = useViewer((state) => state.words);
   const place = useViewer((state) => state.place);
-  const editing = useViewer((state) => state.editing
-    || ["details", "data", "settings"].includes(state.route.screen));
+  const editing = useViewer(
+    (state) => state.editing || ["details", "assets", "data", "settings"].includes(state.route.screen),
+  );
   const savedFolders = useViewer((state) => state.saved?.folders);
   if (!place || editing) return null;
   const [first] = place.found;
@@ -42,27 +48,63 @@ export function PlacePanel() {
   return (
     <section id="placePanel" aria-label={title || words.coordinates}>
       <div className="place-head">
-        <span className="kind">{saved ? savedLine(saved, savedFolders ?? []) || words.savedTitle : first?.layer || first?.kind || ""}</span>
+        <span className="kind">
+          {saved ? savedLine(saved, savedFolders ?? []) || words.savedTitle : first?.layer || first?.kind || ""}
+        </span>
         <h2>{title || coordinates}</h2>
-        <button type="button" className="tool round" id="placeClose" aria-label={words.close}
-          onClick={() => showPlace(null)}><Sym name="xmark" /></button>
+        <button
+          type="button"
+          className="tool round"
+          id="placeClose"
+          aria-label={words.close}
+          onClick={() => showPlace(null)}
+        >
+          <Sym name="xmark" />
+        </button>
       </div>
       <div className="place-actions">
-        <button type="button" onClick={() => void copyText(`${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`, words.copied)}>
-          <Sym name="doc.on.doc" />{words.copy}</button>
-        <button type="button" onClick={() => void copyText(location.href.replace(/#.*$/, "")
-          + `#17/${place.lat.toFixed(5)}/${place.lng.toFixed(5)}`)}>
-          <Sym name="square.and.arrow.up" />{words.share}</button>
+        <button
+          type="button"
+          onClick={() => void copyText(`${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`, words.copied)}
+        >
+          <Sym name="doc.on.doc" />
+          {words.copy}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            void copyText(location.href.replace(/#.*$/, "") + `#17/${place.lat.toFixed(5)}/${place.lng.toFixed(5)}`)
+          }
+        >
+          <Sym name="square.and.arrow.up" />
+          {words.share}
+        </button>
       </div>
       <div className="place-body">
-        {saved ? <SavedBody row={saved} /> : place.found.map((one, index) => (
-          <FeatureCard key={index} properties={one.properties} layer={one.layer || one.kind || ""} details={one.details}
-            asked={one.asked} title={one.title} />
-        ))}
+        {saved ? (
+          <SavedBody row={saved} />
+        ) : (
+          place.found.map((one, index) => (
+            <FeatureCard
+              key={index}
+              properties={one.properties}
+              layer={one.layer || one.kind || ""}
+              details={one.details}
+              asked={one.asked}
+              title={one.title}
+            />
+          ))
+        )}
       </div>
       <dl className="place-foot">
-        <dt>{words.coordinates}</dt><dd>{coordinates}</dd>
-        {layers && !saved ? <><dt>{words.fromLayer}</dt><dd>{layers}</dd></> : null}
+        <dt>{words.coordinates}</dt>
+        <dd>{coordinates}</dd>
+        {layers && !saved ? (
+          <>
+            <dt>{words.fromLayer}</dt>
+            <dd>{layers}</dd>
+          </>
+        ) : null}
       </dl>
     </section>
   );
