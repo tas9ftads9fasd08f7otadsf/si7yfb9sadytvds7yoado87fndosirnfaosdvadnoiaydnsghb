@@ -355,6 +355,7 @@ export interface OptionSection {
     | "text"
     | "connection"
     | "slider"
+    | "zooms"
     | "values"
     | "details"
     | "headers"
@@ -384,7 +385,7 @@ export interface OptionSection {
   palette?: string[];
   automatic?: string;
   styles?: { id: string; name: string; variant: string }[];
-  /** A slider's least, most and step. */
+  /** A slider's or zooms' least, most and step. */
   range?: number[];
   ends?: string[];
   layout?: DetailsLayout;

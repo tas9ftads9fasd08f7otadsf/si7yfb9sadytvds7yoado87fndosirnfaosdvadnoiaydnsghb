@@ -367,6 +367,8 @@ label.action { cursor: pointer; display: flex; align-items: center; justify-cont
 .field input[aria-invalid=true] { border-color: var(--danger); }
 .field .action { margin: 4px 0 0; width: 100%; }
 .field.slider input[type=range] { width: 100%; accent-color: var(--accent); }
+.field.zooms { display: flex; align-items: center; gap: 8px; }
+.field.zooms select { flex: 1; }
 .field.slider .ends { display: flex; justify-content: space-between; color: var(--secondary); font-size: 12px; }
 .row .link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; padding: 4px; }
 .row.value .swatches { padding: 0; }

@@ -68,6 +68,37 @@ describe("OptionsPanel", () => {
     expect(Object.fromEntries(query)).toMatchObject({ layer: "L", header: "X-API-Key", headerValue: "sk_new" });
   });
 
+  // 273: Shown at zooms sends from-to for the layer, and moving one end past the other takes it along
+  it("sends the zooms a layer is drawn at, its ends never crossing", () => {
+    const zooms: OptionSection = {
+      kind: "zooms",
+      title: "Shown at zooms",
+      footnote: "Outside this range the layer is not drawn",
+      key: "zooms",
+      layerScoped: true,
+      value: "12-16",
+      range: [0, 22, 1],
+      ends: ["Smallest zoom", "Biggest zoom"],
+    };
+    const sent = asked();
+    show([zooms]);
+    const smallest = screen.getByRole("combobox", { name: "Smallest zoom" }) as HTMLSelectElement;
+    const biggest = screen.getByRole("combobox", { name: "Biggest zoom" }) as HTMLSelectElement;
+    expect([smallest.value, biggest.value]).toEqual(["12", "16"]);
+    expect(smallest.options).toHaveLength(23);
+    fireEvent.change(smallest, { target: { value: "18" } });
+    const query = new URLSearchParams(sent().split("?")[1]);
+    expect(Object.fromEntries(query)).toMatchObject({ layer: "L", zooms: "18-18" });
+  });
+
+  // 273: a biggest zoom below the smallest takes the smallest down with it
+  it("takes the smallest zoom down with a biggest one below it", () => {
+    const sent = asked();
+    show([{ kind: "zooms", key: "zooms", layerScoped: true, value: "12-16", range: [0, 22, 1], ends: ["S", "B"] }]);
+    fireEvent.change(screen.getByRole("combobox", { name: "B" }), { target: { value: "4" } });
+    expect(new URLSearchParams(sent().split("?")[1]).get("zooms")).toBe("4-4");
+  });
+
   // 60: a header is removed by its name.
   it("removes a header", () => {
     const sent = asked();
