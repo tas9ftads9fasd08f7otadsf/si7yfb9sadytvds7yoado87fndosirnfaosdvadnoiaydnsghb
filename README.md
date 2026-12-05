@@ -68,8 +68,8 @@ core only once `mapsCore.ref` in `package.json` pins a commit of blindspot-maps/
 builds `riki-core.wasm` from its `Wasm/`, cloned with `MAPS_CORE_TOKEN`, which it never prints, or taken from
 `MAPS_CORE_DIR`, a checkout at that commit, read only; the build writes `dist/riki-core/` here: the module, its
 `.sha256` and its size. It runs maps-core's documented swift build (`Wasm/README.md`, Swift 6.4.1 and its WebAssembly
-SDK, both checked against their pinned sums), `wasm-opt -Oz` from the `binaryen` package, holds it to 5 MB brotli
-(`SIZE_BUDGET`; 4.8 MB at maps-core `4d0a9f19`, without ICU's data since rikimaps 3551), and loads the module as the
+SDK, both checked against their pinned sums), `wasm-opt -Oz` from the `binaryen` package, holds it to 6 MB brotli
+(`SIZE_BUDGET`; 4.97 MB after maps-core 107, without ICU's data since rikimaps 3551), and loads the module as the
 site does, its name as the shim's one argument (Foundation traps without an `argv[0]`), calling `riki_version` and,
 once it is ready, `riki_maps`. The order is `npm run build:core`, `npm run build:web`, `npm run pack:web`; until a
 commit is pinned `pack:web` says so and packs without a core, and the deploy refuses such a zip unless it is run by

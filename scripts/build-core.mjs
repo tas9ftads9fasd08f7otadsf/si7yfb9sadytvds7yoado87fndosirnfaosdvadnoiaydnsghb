@@ -152,7 +152,8 @@ export function swiftBuildArgs(dir, scratch = SCRATCH, prefix = SOURCE.prefix) {
 export const sha256Of = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /** 156 Brotli bytes the module may weigh: 3.5 MB without ICU's data, 12.2 MB with it. */
-export const SIZE_BUDGET = 5_000_000;
+// 269 at 4,967,482 bytes after maps-core 107, 5 MB left the core no room to grow
+export const SIZE_BUDGET = 6_000_000;
 
 /** 156 Fails a module heavier than the budget, as one that links ICU's language data again is. */
 export function verifySize(size, budget = SIZE_BUDGET) {

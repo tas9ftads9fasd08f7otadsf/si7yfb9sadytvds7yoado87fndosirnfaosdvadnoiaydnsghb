@@ -118,9 +118,14 @@ describe("checksums", () => {
   // 156 the module weighed 12.2 MB brotli while it carried ICU's language data
   it("holds the module to its budget, which a module with ICU's data is over", () => {
     expect(() => verifySize({ raw: 13_127_197, brotli: 3_508_066 })).not.toThrow();
-    expect(() => verifySize({ raw: 44_707_889, brotli: 12_150_233 })).toThrow(/over the budget of 5000000.*ICU/);
-    expect(SIZE_BUDGET).toBe(5_000_000);
+    expect(() => verifySize({ raw: 44_707_889, brotli: 12_150_233 })).toThrow(/over the budget of 6000000.*ICU/);
+    expect(SIZE_BUDGET).toBe(6_000_000);
     expect(() => verifySize({ raw: 10, brotli: 11 }, 10)).toThrow("11 bytes brotli");
+  });
+
+  // 269 at 4,967,482 bytes after maps-core 107, the module could not grow under 5 MB
+  it("lets the module grow half a megabyte past 5 MB", () => {
+    expect(() => verifySize({ raw: 13_127_197, brotli: 5_500_000 })).not.toThrow();
   });
 
   it("counts a module's bytes raw and brotli", () => {
