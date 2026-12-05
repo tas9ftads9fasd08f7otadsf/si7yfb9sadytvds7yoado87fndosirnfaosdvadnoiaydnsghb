@@ -86,6 +86,31 @@ function Slider({ section, send }: { section: OptionSection; send: (value: strin
   );
 }
 
+/** 273: the zooms a layer is drawn at, `<from>-<to>`; the two ends never cross. */
+function ZoomRange({ section, send }: { section: OptionSection; send: (value: string) => void }) {
+  const [least = 0, most = 22] = section.range ?? [];
+  const [from, to] = (section.value ?? "").split("-").map(Number);
+  const lower = from !== undefined && Number.isInteger(from) ? from : least;
+  const upper = to !== undefined && Number.isInteger(to) ? to : most;
+  const levels = Array.from({ length: most - least + 1 }, (_, index) => least + index);
+  const end = (label: string | undefined, value: number, pick: (zoom: number) => string) => (
+    <select aria-label={label} value={value} onChange={(event) => send(pick(Number(event.target.value)))}>
+      {levels.map((zoom) => (
+        <option key={zoom} value={zoom}>
+          {zoom}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <div className="row zooms">
+      {end(section.ends?.[0], lower, (zoom) => `${zoom}-${Math.max(zoom, upper)}`)}
+      <span aria-hidden="true">–</span>
+      {end(section.ends?.[1], upper, (zoom) => `${Math.min(lower, zoom)}-${zoom}`)}
+    </div>
+  );
+}
+
 /** The narrowing's values: each drawn or not and, given a palette, its own colour. */
 function Values({ section, scoped }: { section: OptionSection; scoped: Scoped }) {
   const words = useViewer((state) => state.words);
@@ -372,6 +397,9 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   }
   if (section.kind === "slider") {
     return <Slider section={section} send={(value) => setDrawn(scoped({ [key]: value }))} />;
+  }
+  if (section.kind === "zooms") {
+    return <ZoomRange section={section} send={(value) => setDrawn(scoped({ [key]: value }))} />;
   }
   if (section.kind === "values") return <Values section={section} scoped={scoped} />;
   if (section.kind === "signKey") return <SignKey section={section} />;

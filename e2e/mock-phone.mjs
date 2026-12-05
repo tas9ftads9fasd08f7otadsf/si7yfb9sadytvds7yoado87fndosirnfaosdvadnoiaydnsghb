@@ -900,7 +900,21 @@ const RAIL_VARIANTS = [
 ];
 
 // 2962: Edit layer's look, as `PeerWebLayerOptions+Look` lists it.
-const LAYER_LOOKS = ["appearance", "tint", "routeIcons", "labelLanguage"];
+const LAYER_LOOKS = ["appearance", "tint", "routeIcons", "labelLanguage", "zooms"];
+
+// 273: Shown at zooms, as `PeerWebLayerOptions.shownZooms` lists it for a tile layer.
+function zoomsSection(layer) {
+  return {
+    kind: "zooms",
+    title: "Shown at zooms",
+    footnote: "Outside this range the layer is not drawn",
+    key: "zooms",
+    layerScoped: true,
+    value: layer.shownZooms || "0-22",
+    range: [0, 22, 1],
+    ends: ["Smallest zoom", "Biggest zoom"],
+  };
+}
 
 function lookSections(layer) {
   return [
@@ -2453,6 +2467,7 @@ function layerOptions(each) {
         },
       ];
     }
+    if (layer.tiles) return [zoomsSection(layer)];
     if (layer.layout) return detailsSections(layer);
     if (layer.apiPoints) return apiPointSections(layer);
     return layer.drawn
@@ -3027,6 +3042,7 @@ function edit(each, query, response) {
     if (looked === "tint") layer.tintHex = value ? value.toUpperCase() : undefined;
     if (looked === "routeIcons") layer.hidesRouteIcons = value === "1" ? undefined : true;
     if (looked === "labelLanguage") layer.labelLanguage = value || undefined;
+    if (looked === "zooms") layer.shownZooms = value === "0-22" ? undefined : value || undefined;
   } else if (query.has("layer") && (query.has("name") || query.has("opacity"))) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer) return send(response, 404, "This change does not fit the map");
@@ -4442,6 +4458,16 @@ function testControl(route, query, response) {
           overlay: "railways",
         },
       );
+      break;
+    case "/__test/tile-layer":
+      phone.maps[0].layers.push({
+        id: "6F1E2A10-0000-4000-8000-0000000000F3",
+        name: "BEV",
+        kind: "Tiles",
+        symbol: "map",
+        isEnabled: true,
+        tiles: true,
+      });
       break;
     case "/__test/api-points":
       phone.maps[0].layers.push({

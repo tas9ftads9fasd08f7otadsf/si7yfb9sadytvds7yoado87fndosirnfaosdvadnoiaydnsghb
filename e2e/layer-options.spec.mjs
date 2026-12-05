@@ -14,8 +14,10 @@ async function openOptions(page, layerName) {
   return row;
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 2960: only a layer with Edit layer panels shows them; 94 every row opens its own settings.
 test("only the layers with panels offer Options", async ({ page }) => {
@@ -89,4 +91,24 @@ test("a layer's look is set from its Options", async ({ page }) => {
   await panel.getByRole("combobox", { name: "Labels" }).selectOption("local");
   expect(await asked).toMatchObject({ layer, labelLanguage: "local" });
   await expect(panel.getByRole("combobox", { name: "Labels" })).toHaveValue("local");
+});
+
+// 273: a tile layer's Shown at zooms is set from its Options, both ends sent as from-to
+test("a tile layer's zooms are set from its Options", async ({ page, request }) => {
+  await phone(request, "tile-layer");
+  await openOptions(page, "BEV");
+  const layer = "6F1E2A10-0000-4000-8000-0000000000F3";
+  const panel = page.locator(`[data-options='${layer}']`);
+  await expect(panel).toContainText("Shown at zooms");
+  await expect(panel.getByRole("combobox", { name: "Smallest zoom" })).toHaveValue("0");
+
+  let asked = sent(page);
+  await panel.getByRole("combobox", { name: "Smallest zoom" }).selectOption("12");
+  expect(await asked).toMatchObject({ layer, zooms: "12-22" });
+  await expect(panel.getByRole("combobox", { name: "Smallest zoom" })).toHaveValue("12");
+
+  asked = sent(page);
+  await panel.getByRole("combobox", { name: "Biggest zoom" }).selectOption("16");
+  expect(await asked).toMatchObject({ layer, zooms: "12-16" });
+  await expect(panel.getByRole("combobox", { name: "Biggest zoom" })).toHaveValue("16");
 });
