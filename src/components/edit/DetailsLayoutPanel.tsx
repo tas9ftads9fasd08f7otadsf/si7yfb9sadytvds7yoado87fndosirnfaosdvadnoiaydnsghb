@@ -119,10 +119,15 @@ export function AddContent({ layout, section, send }: { layout: DetailsLayout; s
     value: kind === "rows" || kind === "text" ? words.value : words.link,
   };
   // 234 the card the core offered is added whole, as the app's picker adds it
-  const weather = kind === "weatherCard" && layout.weather ? layout.weather : null;
+  const card =
+    kind === "weatherCard" && layout.weather
+      ? layout.weather
+      : kind === "avalancheCard" && layout.avalanche
+        ? layout.avalanche
+        : null;
   const ready =
     part != null ||
-    weather != null ||
+    card != null ||
     (needs[kind] != null &&
       (fields.value ?? "").trim() !== "" &&
       (kind !== "link" || (fields.label ?? "").trim() !== ""));
@@ -131,8 +136,8 @@ export function AddContent({ layout, section, send }: { layout: DetailsLayout; s
     send(
       part
         ? { details: "add", section: String(section), place, kind: "app", part: part.part ?? "" }
-        : weather
-          ? { details: "add", section: String(section), place, kind, card: JSON.stringify(weather) }
+        : card
+          ? { details: "add", section: String(section), place, kind, card: JSON.stringify(card) }
           : { details: "add", section: String(section), place, kind, ...fields },
     );
     setKind("");
@@ -198,6 +203,7 @@ const blockIcon: Record<string, string> = {
   connectionCard: "rectangle.and.text.magnifyingglass",
   rows: "list.bullet",
   weatherCard: "thermometer.snowflake",
+  avalancheCard: "mountain.2",
   text: "text.alignleft",
   image: "photo",
   button: "arrow.up.forward.square",
