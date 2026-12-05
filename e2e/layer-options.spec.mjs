@@ -14,8 +14,10 @@ async function openOptions(page, layerName) {
   return row;
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 2960: only a layer with Edit layer panels shows them; 94 every row opens its own settings.
 test("only the layers with panels offer Options", async ({ page }) => {
