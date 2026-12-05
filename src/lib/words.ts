@@ -638,6 +638,18 @@ export const ENGLISH = {
   stationsPrecipitation: "Precipitation, 24 h",
   stationsWind: "Wind",
   stationsHumidity: "Humidity",
+  avalancheShow: "Regions show",
+  avalancheHighest: "Day’s highest",
+  avalancheAbove: "Above the bound",
+  avalancheBelow: "Below the bound",
+  avalancheMorning: "Morning",
+  avalancheAfternoon: "Afternoon",
+  avalancheMarks: "Marks",
+  avalancheIcon: "Icon",
+  avalancheNumber: "Number",
+  avalancheLanguage: "Language",
+  avalancheNote:
+    "This address answers with avalanche bulletins. Each region wears its danger level's colour; past the bulletin's day it turns grey.",
 };
 
 export type Words = typeof ENGLISH & Record<string, string>;

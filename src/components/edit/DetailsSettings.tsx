@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { type AvalancheCardSpec, listedParts, movedPart, shownParts, switchedPart } from "@/lib/avalanche";
 import type { DetailsLayout, LayoutBlock, LayoutButton, WeatherCardSpec } from "@/lib/types";
 import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit } from "@/lib/weather";
 import { useViewer } from "@/store/viewer";
@@ -604,6 +605,9 @@ function KindFields({
   if (block.kind === "weatherCard" && settings.weather) {
     return <WeatherCardFields card={settings.weather} place={place} layout={layout} send={send} />;
   }
+  if (block.kind === "avalancheCard" && settings.avalanche) {
+    return <AvalancheCardFields card={settings.avalanche} place={place} layout={layout} send={send} />;
+  }
   if (block.kind === "button" && settings.button) {
     return <ButtonFields button={settings.button} place={place} layout={layout} send={send} />;
   }
@@ -752,6 +756,81 @@ function WeatherCardFields({
           onPick={(picked) => set({ ...card, charts: picked })}
         />
       ) : null}
+    </div>
+  );
+}
+
+/** AVB-010C The bulletin card's parts, texts and link as the app's `DetailAvalancheCardSettings`. */
+function AvalancheCardFields({
+  card,
+  place,
+  layout,
+  send,
+}: {
+  card: AvalancheCardSpec;
+  place: Place;
+  layout: DetailsLayout;
+  send: Send;
+}) {
+  const { words } = layout;
+  const site = useViewer((state) => state.words);
+  const offered = layout.choices?.avalancheParts ?? [];
+  const all = offered.map((part) => part.id);
+  const shown = shownParts(card, all);
+  const set = (changed: AvalancheCardSpec) =>
+    send({ details: "avalancheCard", ...place, card: JSON.stringify(changed) });
+  return (
+    <div className="block-fields avalanche-fields">
+      <small>{words.avalancheParts}</small>
+      {listedParts(card, all).map((part) => {
+        const title = offered.find((each) => each.id === part)?.title ?? part;
+        const at = shown.indexOf(part);
+        return (
+          <div className="row layout-row" key={part} data-part={part}>
+            <Check label={title} isOn={at >= 0} onChange={(on) => set(switchedPart(card, part, on, all))} />
+            {at >= 0 ? (
+              <span className="order">
+                <button
+                  type="button"
+                  aria-label={`${site.moveUp} ${title}`}
+                  disabled={at === 0}
+                  onClick={() => set(movedPart(card, part, -1, all))}
+                >
+                  <Sym name="chevron.up" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${site.moveDown} ${title}`}
+                  disabled={at === shown.length - 1}
+                  onClick={() => set(movedPart(card, part, 1, all))}
+                >
+                  <Sym name="chevron.down" />
+                </button>
+              </span>
+            ) : null}
+          </div>
+        );
+      })}
+      <small>{words.avalanchePartsNote}</small>
+      <Choice
+        label={words.avalancheTexts ?? ""}
+        value={card.texts === "open" ? "open" : "folded"}
+        options={[
+          { id: "folded", title: words.avalancheFolded ?? "" },
+          { id: "open", title: words.avalancheOpen ?? "" },
+        ]}
+        onPick={(picked) => set({ ...card, texts: picked === "open" ? "open" : null })}
+      />
+      <small>{words.avalancheTextsNote}</small>
+      <CommitField
+        value={card.link ?? ""}
+        aria-label={words.avalancheLink}
+        placeholder="https://…"
+        spellCheck={false}
+        autoCapitalize="off"
+        onCommit={(line) => set({ ...card, link: line.trim() || null })}
+      />
+      <small>{words.avalancheLinkNote}</small>
     </div>
   );
 }

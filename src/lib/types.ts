@@ -1,3 +1,4 @@
+import type { AvalancheCardSpec } from "./avalanche";
 /** `signedOut` is the site's: no Apple Account is signed in yet. */
 export type Standing = "admitted" | "waiting" | "removed" | "signedOut" | "refused";
 export type Box = [number, number, number, number];
@@ -421,6 +422,8 @@ export interface DetailsLayout {
   sampleNote?: string;
   /** 234 The weather card Add content adds, only where the points carry weather. */
   weather?: WeatherCardSpec | null;
+  /** AVB-010C The bulletin card Add content adds, only on a bulletin layer. */
+  avalanche?: AvalancheCardSpec | null;
   /** 260 The phone takes rules on every block and button; an older phone sends no flag. */
   takesRules?: boolean;
   /** 260 The layer's pictures; only a phone that keeps them sends the list, which shows Picture's sources. */
@@ -540,6 +543,8 @@ export interface BlockSettings {
   live?: number | null;
   /** 234 A weather card whole. */
   weather?: WeatherCardSpec | null;
+  /** AVB-010C A bulletin card whole. */
+  avalanche?: AvalancheCardSpec | null;
   /** 260 An image block's picture source; its `look` is `icon` or `wide`. */
   picture?: DetailPicture | null;
 }

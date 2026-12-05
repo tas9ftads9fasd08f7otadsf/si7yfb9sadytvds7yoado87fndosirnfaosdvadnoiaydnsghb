@@ -1,6 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import {
+  addressIn,
+  AVALANCHE_LABELS,
+  avalancheOf,
+  type AvalancheReading,
+  bulletinRegions,
+  isBulletins,
+  labelsOf,
+  LEVEL_PARTS,
+  LEVEL_WORDS,
+  languageOf,
+  languagesOf,
+  readingBulletins,
+  readingNoBulletins,
+} from "@/lib/avalanche";
 import { NO_COOKIES, newDetailRow, rowChanged, shows, shownSwitched } from "@/lib/api";
 import type { APIChoice, APIDetailRow, APIRead, APIReading, CookiePreflight } from "@/lib/types";
 import {
@@ -245,6 +260,86 @@ export function Stations({ shown, onShown }: { shown: StationShown; onShown: (sh
   );
 }
 
+/** The language in the reader's own words, its code where the browser has no name. */
+function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames(undefined, { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** AVB-010C A bulletin layer asks what its regions show, their marks and the language, as the app. */
+export function Bulletins({
+  avalanche,
+  onAvalanche,
+  address,
+  onAddress,
+}: {
+  avalanche: AvalancheReading;
+  onAvalanche: (avalanche: AvalancheReading) => void;
+  address: string;
+  onAddress?: (address: string) => void;
+}) {
+  const words = useViewer((state) => state.words);
+  const languages = languagesOf(address) ?? [];
+  const labels = labelsOf(avalanche);
+  return (
+    <>
+      <h2 className="title">{words.avalancheShow}</h2>
+      <div className="card" id="apiAvalanche" role="radiogroup" aria-label={words.avalancheShow}>
+        {LEVEL_PARTS.map((each) => (
+          <button
+            key={each}
+            type="button"
+            className="row"
+            role="radio"
+            aria-checked={each === avalanche.shown}
+            data-level={each}
+            onClick={() => onAvalanche({ ...avalanche, shown: each })}
+          >
+            <span className="words">{words[LEVEL_WORDS[each] as keyof typeof words]}</span>
+            {each === avalanche.shown ? <Sym name="checkmark" /> : null}
+          </button>
+        ))}
+      </div>
+      <div className="card">
+        <div className="field">
+          <label htmlFor="avalancheLabels">{words.avalancheMarks}</label>
+          <select
+            id="avalancheLabels"
+            value={labels}
+            onChange={(event) => onAvalanche({ ...avalanche, labels: event.target.value === "icon" ? null : "number" })}
+          >
+            {AVALANCHE_LABELS.map((each) => (
+              <option key={each} value={each}>
+                {each === "icon" ? words.avalancheIcon : words.avalancheNumber}
+              </option>
+            ))}
+          </select>
+        </div>
+        {onAddress && languages.length > 1 ? (
+          <div className="field">
+            <label htmlFor="avalancheLanguage">{words.avalancheLanguage}</label>
+            <select
+              id="avalancheLanguage"
+              value={languageOf(address) ?? ""}
+              onChange={(event) => onAddress(addressIn(address, event.target.value))}
+            >
+              {languages.map((code) => (
+                <option key={code} value={code}>
+                  {languageName(code)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+      </div>
+      <div className="foot-note">{words.avalancheNote}</div>
+    </>
+  );
+}
+
 function Refresh({
   reading,
   choices,
@@ -277,15 +372,33 @@ function Details({
   reading,
   pick,
   amend,
+  address,
+  onAddress,
 }: {
   read: APIRead;
   reading: APIReading;
   pick: (change: Partial<APIReading>) => void;
   amend: (change: Partial<APIReading>) => void;
+  address: string;
+  onAddress: (address: string) => void;
 }) {
   const words = useViewer((state) => state.words);
   const [page, setPage] = useState<"form" | "points" | "keys">("form");
   const shown = stationShown(reading);
+  const avalanche = avalancheOf(reading);
+  if (avalanche) {
+    return (
+      <>
+        <Bulletins
+          avalanche={avalanche}
+          onAvalanche={(each) => amend(readingBulletins(reading, each))}
+          address={address}
+          onAddress={onAddress}
+        />
+        <Refresh reading={reading} choices={read.choices} amend={amend} />
+      </>
+    );
+  }
   if (shown) {
     return (
       <>
@@ -417,6 +530,20 @@ export function withStations(read: APIRead | null): APIRead | null {
   return shown ? { ...read, reading: readingNoStations(read.reading) } : read;
 }
 
+/** AVB-010C Bulletins are read as their regions, coloured by the day's highest level. */
+export function withBulletins(read: APIRead | null): APIRead | null {
+  if (!read?.reading || read.answer === undefined) return read;
+  const avalanche = avalancheOf(read.reading);
+  if (isBulletins(read.answer)) {
+    return { ...read, reading: readingBulletins(read.reading, avalanche ?? { shown: "highest" }) };
+  }
+  return avalanche ? { ...read, reading: readingNoBulletins(read.reading) } : read;
+}
+
+/** Whether the read draws anything: points, or the regions its bulletins name. */
+export const drawsPlaces = (read: APIRead) =>
+  read.points > 0 || (avalancheOf(read.reading) !== null && bulletinRegions(read.answer) > 0);
+
 /** 3003: an API read on the phone, its keys guessed there and picked here; 3397 in the phone's three parts. */
 export function APILayer({ start = "" }: { start?: string } = {}) {
   const words = useViewer((state) => state.words);
@@ -429,17 +556,25 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
   const [read, setRead] = useState<APIRead | null>(null);
   const ask = { cookies, cookie };
   const reading = read?.reading;
-  const askAgain = async (asked?: APIReading | null) => {
-    const answer = await readAPI(address.trim(), asked, ask);
+  const askAgain = async (asked?: APIReading | null, at = address) => {
+    const answer = await readAPI(at.trim(), asked, ask);
     // 171 the answer is sent once; a read that asks again about it does not need it back
     setRead((held) =>
-      withStations(
-        answer && answer.answer === undefined && held?.answer !== undefined
-          ? { ...answer, answer: held.answer }
-          : answer,
+      withBulletins(
+        withStations(
+          answer && answer.answer === undefined && held?.answer !== undefined
+            ? { ...answer, answer: held.answer }
+            : answer,
+        ),
       ),
     );
     return answer;
+  };
+  // another language is another answer, so the held one is not kept for it
+  const reaskAt = async (asked: string) => {
+    setAddress(asked);
+    setRead(null);
+    await askAgain(reading, asked);
   };
   const pick = (change: Partial<APIReading>) => {
     if (reading) void askAgain({ ...reading, ...change });
@@ -500,7 +635,14 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
       ) : null}
       {part === "details" ? (
         read && reading ? (
-          <Details read={read} reading={reading} pick={pick} amend={amend} />
+          <Details
+            read={read}
+            reading={reading}
+            pick={pick}
+            amend={amend}
+            address={address}
+            onAddress={(asked) => void reaskAt(asked)}
+          />
         ) : (
           <div className="foot-note">{words.apiReadFirst}</div>
         )
@@ -553,7 +695,7 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
             type="button"
             className="action"
             id="addAPI"
-            disabled={!read.points}
+            disabled={!drawsPlaces(read)}
             onClick={() => void addAPI(address.trim(), reading, name.trim() || read.name, { ...ask, tint })}
           >
             <Sym name="plus" />
