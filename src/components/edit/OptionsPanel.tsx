@@ -103,7 +103,7 @@ function ZoomRange({ section, send }: { section: OptionSection; send: (value: st
     </select>
   );
   return (
-    <div className="field zooms">
+    <div className="row zooms">
       {end(section.ends?.[0], lower, (zoom) => `${zoom}-${Math.max(zoom, upper)}`)}
       <span aria-hidden="true">–</span>
       {end(section.ends?.[1], upper, (zoom) => `${Math.min(lower, zoom)}-${zoom}`)}
