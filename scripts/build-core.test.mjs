@@ -78,8 +78,15 @@ describe("the pin", () => {
     // 243 bug: maps-core 35's module lists riki_details, which core.ts asks, so the smoke refused it
     // 275 maps-core 113's module adds six calls the site does not ask yet, which the smoke refused
     expect(CONTRACT.calls).toHaveLength(28);
-    expect(CONTRACT.calls.slice(-7)).toEqual(["riki_details", "riki_show_when", "riki_ruled_count",
-      "riki_asset_uses", "riki_asset_rename", "riki_asset_delete", "riki_picture"]);
+    expect(CONTRACT.calls.slice(-7)).toEqual([
+      "riki_details",
+      "riki_show_when",
+      "riki_ruled_count",
+      "riki_asset_uses",
+      "riki_asset_rename",
+      "riki_asset_delete",
+      "riki_picture",
+    ]);
   });
 });
 
