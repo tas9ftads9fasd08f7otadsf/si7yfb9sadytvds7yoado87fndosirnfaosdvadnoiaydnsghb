@@ -59,6 +59,12 @@ export function fakeCoreWasm(answers) {
     "riki_read_tiles",
     "riki_layer_options",
     "riki_details",
+    "riki_show_when",
+    "riki_ruled_count",
+    "riki_asset_uses",
+    "riki_asset_rename",
+    "riki_asset_delete",
+    "riki_picture",
     "riki_version",
   ];
   const bodies = names.map((name) => {

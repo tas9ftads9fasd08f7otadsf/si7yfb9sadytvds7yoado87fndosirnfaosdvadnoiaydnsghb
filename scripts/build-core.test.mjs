@@ -76,8 +76,10 @@ describe("the pin", () => {
     // 195 rikimaps 3731's module lists the ten calls 3671 to 3702 added, which the site does not ask yet
     // 209 rikimaps 3774's module adds riki_layer_options, which the site asks since 207
     // 243 bug: maps-core 35's module lists riki_details, which core.ts asks, so the smoke refused it
-    expect(CONTRACT.calls).toHaveLength(22);
-    expect(CONTRACT.calls.slice(-3)).toEqual(["riki_read_tiles", "riki_layer_options", "riki_details"]);
+    // 275 maps-core 113's module adds six calls the site does not ask yet, which the smoke refused
+    expect(CONTRACT.calls).toHaveLength(28);
+    expect(CONTRACT.calls.slice(-7)).toEqual(["riki_details", "riki_show_when", "riki_ruled_count",
+      "riki_asset_uses", "riki_asset_rename", "riki_asset_delete", "riki_picture"]);
   });
 });
 
