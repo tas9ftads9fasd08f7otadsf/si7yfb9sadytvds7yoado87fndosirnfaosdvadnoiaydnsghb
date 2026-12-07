@@ -5,7 +5,10 @@ export const COUNTRY_LIMIT = 60;
 
 /** LMK-004C: the phone's comma-joined codes as a list, empty for everywhere. */
 export function pickedCountries(value: string | null | undefined): string[] {
-  const codes = (value ?? "").split(",").map((code) => code.trim().toUpperCase()).filter(Boolean);
+  const codes = (value ?? "")
+    .split(",")
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
   return [...new Set(codes)];
 }
 
@@ -16,7 +19,11 @@ export function countriesAfter(value: string | null | undefined, code: string, i
 }
 
 /** The picked countries first, in the phone's order; a search adds the others it matches. */
-export function listedCountries(options: OptionChoice[], value: string | null | undefined, query: string): OptionChoice[] {
+export function listedCountries(
+  options: OptionChoice[],
+  value: string | null | undefined,
+  query: string,
+): OptionChoice[] {
   const picked = new Set(pickedCountries(value));
   const wanted = query.trim().toLocaleLowerCase();
   const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();

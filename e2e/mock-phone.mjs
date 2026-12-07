@@ -924,7 +924,14 @@ function shownInSection(layer) {
 
 // 280 LMK-004C: as `PeerWebEdit.shownIn` reads it: codes it knows, sorted, empty for everywhere.
 function shownInOf(value) {
-  const codes = [...new Set(value.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean))];
+  const codes = [
+    ...new Set(
+      value
+        .split(",")
+        .map((code) => code.trim().toUpperCase())
+        .filter(Boolean),
+    ),
+  ];
   if (codes.some((code) => !SHOWN_IN_COUNTRIES.some((each) => each.id === code))) return null;
   return codes.length ? codes.sort() : undefined;
 }
