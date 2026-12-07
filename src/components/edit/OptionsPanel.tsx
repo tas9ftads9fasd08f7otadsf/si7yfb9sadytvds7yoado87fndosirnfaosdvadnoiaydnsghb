@@ -3,6 +3,7 @@
 import { type CSSProperties, createContext, useContext, useEffect, useId, useState } from "react";
 import type { DetailsLayout, LayerTest, OptionSection, RoadSigns, ServerLookAsk } from "@/lib/types";
 import { assetUses } from "@/lib/assets";
+import { COUNTRY_LIMIT, countriesAfter, listedCountries, pickedCountries } from "@/lib/shown-in";
 import { go, iconURL, loadRoadSigns, setDrawn, testLayer, useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import {
@@ -108,6 +109,45 @@ function ZoomRange({ section, send }: { section: OptionSection; send: (value: st
       <span aria-hidden="true">–</span>
       {end(section.ends?.[1], upper, (zoom) => `${Math.min(lower, zoom)}-${zoom}`)}
     </div>
+  );
+}
+
+/** LMK-004C: the countries a layer is drawn in; none picked draws it everywhere. */
+function ShownIn({ section, send }: { section: OptionSection; send: (value: string) => void }) {
+  const words = useViewer((state) => state.words);
+  const [query, setQuery] = useState("");
+  const picked = pickedCountries(section.value);
+  const isFull = picked.length >= COUNTRY_LIMIT;
+  return (
+    <>
+      <div className="field">
+        <input
+          type="search"
+          autoComplete="off"
+          placeholder={words["search.country"]}
+          aria-label={words["search.country"]}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      {listedCountries(section.options ?? [], section.value, query).map((country) => {
+        const isOn = picked.includes(country.id);
+        return (
+          <div className="row" key={country.id} data-country={country.id}>
+            <span className="words">
+              {country.detail ? `${country.detail} ` : ""}
+              {country.title}
+            </span>
+            <Switch
+              isOn={isOn}
+              label={country.title}
+              isLocked={!isOn && isFull}
+              onChange={(on) => send(countriesAfter(section.value, country.id, on))}
+            />
+          </div>
+        );
+      })}
+    </>
   );
 }
 
@@ -400,6 +440,9 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   }
   if (section.kind === "zooms") {
     return <ZoomRange section={section} send={(value) => setDrawn(scoped({ [key]: value }))} />;
+  }
+  if (section.kind === "countries") {
+    return <ShownIn section={section} send={(value) => setDrawn(scoped({ [key]: value }))} />;
   }
   if (section.kind === "values") return <Values section={section} scoped={scoped} />;
   if (section.kind === "signKey") return <SignKey section={section} />;
