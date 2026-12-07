@@ -900,9 +900,35 @@ const RAIL_VARIANTS = [
 ];
 
 // 2962: Edit layer's look, as `PeerWebLayerOptions+Look` lists it.
-const LAYER_LOOKS = ["appearance", "tint", "routeIcons", "labelLanguage", "zooms"];
+const LAYER_LOOKS = ["appearance", "tint", "routeIcons", "labelLanguage", "zooms", "countries"];
 
 // 273: Shown at zooms, as `PeerWebLayerOptions.shownZooms` lists it for a tile layer.
+// 280 LMK-004C: Shown in, as `PeerWebLayerOptions.shownIn` lists it, a few countries of its list.
+const SHOWN_IN_COUNTRIES = [
+  { id: "AT", title: "Austria", detail: "🇦🇹" },
+  { id: "DE", title: "Germany", detail: "🇩🇪" },
+  { id: "CH", title: "Switzerland", detail: "🇨🇭" },
+];
+
+function shownInSection(layer) {
+  return {
+    kind: "countries",
+    title: "Shown in",
+    footnote: "Drawn only inside these countries; empty draws it everywhere",
+    key: "countries",
+    options: SHOWN_IN_COUNTRIES,
+    layerScoped: true,
+    value: (layer.shownIn || []).join(","),
+  };
+}
+
+// 280 LMK-004C: as `PeerWebEdit.shownIn` reads it: codes it knows, sorted, empty for everywhere.
+function shownInOf(value) {
+  const codes = [...new Set(value.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean))];
+  if (codes.some((code) => !SHOWN_IN_COUNTRIES.some((each) => each.id === code))) return null;
+  return codes.length ? codes.sort() : undefined;
+}
+
 function zoomsSection(layer) {
   return {
     kind: "zooms",
@@ -2467,7 +2493,7 @@ function layerOptions(each) {
         },
       ];
     }
-    if (layer.tiles) return [zoomsSection(layer)];
+    if (layer.tiles) return [zoomsSection(layer), shownInSection(layer)];
     if (layer.layout) return detailsSections(layer);
     if (layer.apiPoints) return apiPointSections(layer);
     return layer.drawn
@@ -3043,6 +3069,11 @@ function edit(each, query, response) {
     if (looked === "routeIcons") layer.hidesRouteIcons = value === "1" ? undefined : true;
     if (looked === "labelLanguage") layer.labelLanguage = value || undefined;
     if (looked === "zooms") layer.shownZooms = value === "0-22" ? undefined : value || undefined;
+    if (looked === "countries") {
+      const codes = shownInOf(value);
+      if (codes === null) return send(response, 409, "This change does not fit the map");
+      layer.shownIn = codes;
+    }
   } else if (query.has("layer") && (query.has("name") || query.has("opacity"))) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer) return send(response, 404, "This change does not fit the map");

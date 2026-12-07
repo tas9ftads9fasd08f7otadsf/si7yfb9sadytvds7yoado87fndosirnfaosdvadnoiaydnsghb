@@ -112,3 +112,34 @@ test("a tile layer's zooms are set from its Options", async ({ page, request }) 
   expect(await asked).toMatchObject({ layer, zooms: "12-16" });
   await expect(panel.getByRole("combobox", { name: "Biggest zoom" })).toHaveValue("16");
 });
+
+// 280 LMK-004C: a tile layer's Shown in is set from its Options, the codes sent joined, none for everywhere
+test("a tile layer's countries are set from its Options", async ({ page, request }) => {
+  await phone(request, "tile-layer");
+  await openOptions(page, "BEV");
+  const layer = "6F1E2A10-0000-4000-8000-0000000000F3";
+  const panel = page.locator(`[data-options='${layer}']`);
+  await expect(panel).toContainText("Shown in");
+  await expect(panel.getByRole("switch")).toHaveCount(0);
+  const search = panel.getByRole("searchbox", { name: "Search countries" });
+
+  let asked = sent(page);
+  await search.fill("swi");
+  await panel.getByRole("switch", { name: "Switzerland" }).click();
+  expect(await asked).toMatchObject({ layer, countries: "CH" });
+  await search.fill("aus");
+  asked = sent(page);
+  await panel.getByRole("switch", { name: "Austria" }).click();
+  expect(await asked).toMatchObject({ layer, countries: "AT,CH" });
+  await search.fill("");
+  await expect(panel.getByRole("switch", { name: "Switzerland" })).toBeChecked();
+  await expect(panel.getByRole("switch", { name: "Austria" })).toBeChecked();
+
+  asked = sent(page);
+  await panel.getByRole("switch", { name: "Austria" }).click();
+  expect(await asked).toMatchObject({ layer, countries: "CH" });
+  asked = sent(page);
+  await panel.getByRole("switch", { name: "Switzerland" }).click();
+  expect(await asked).toMatchObject({ layer, countries: "" });
+  await expect(panel.getByRole("switch")).toHaveCount(0);
+});

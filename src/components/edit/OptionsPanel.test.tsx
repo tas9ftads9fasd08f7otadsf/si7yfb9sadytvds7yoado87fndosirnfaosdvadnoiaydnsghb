@@ -99,6 +99,58 @@ describe("OptionsPanel", () => {
     expect(new URLSearchParams(sent().split("?")[1]).get("zooms")).toBe("4-4");
   });
 
+  const shownIn = (value: string): OptionSection => ({
+    kind: "countries",
+    title: "Shown in",
+    footnote: "Drawn only inside these countries; empty draws it everywhere",
+    key: "countries",
+    layerScoped: true,
+    value,
+    options: [
+      { id: "AT", title: "Austria", detail: "🇦🇹" },
+      { id: "CH", title: "Switzerland", detail: "🇨🇭" },
+      { id: "SK", title: "Slovakia", detail: "🇸🇰" },
+    ],
+  });
+
+  // 280 LMK-004C: a picked country shows switched on, and switching it off sends the rest
+  it("lists the picked countries and switches one off", () => {
+    const sent = asked();
+    show([shownIn("AT,CH")]);
+    expect(screen.getByText("Shown in")).toBeTruthy();
+    expect((screen.getByRole("switch", { name: "Austria" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole("switch", { name: "Slovakia" })).toBeNull();
+    fireEvent.click(screen.getByRole("switch", { name: "Austria" }));
+    const query = new URLSearchParams(sent().split("?")[1]);
+    expect(Object.fromEntries(query)).toMatchObject({ layer: "L", countries: "CH" });
+  });
+
+  // 280 LMK-004C: everywhere lists no country; a search finds one and switching it on sends it
+  it("finds a country by search and adds it", () => {
+    const sent = asked();
+    show([shownIn("")]);
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search countries" }), { target: { value: "swi" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Switzerland" }));
+    expect(new URLSearchParams(sent().split("?")[1]).get("countries")).toBe("CH");
+  });
+
+  // 280 LMK-004C: the last country off sends empty, which the phone reads as everywhere
+  it("sends empty for everywhere when the last country goes", () => {
+    const sent = asked();
+    show([shownIn("SK")]);
+    fireEvent.click(screen.getByRole("switch", { name: "Slovakia" }));
+    expect(new URLSearchParams(sent().split("?")[1]).get("countries")).toBe("");
+  });
+
+  // 280 LMK-004C: at the phone's limit an unpicked country cannot be switched on
+  it("locks the unpicked countries at the limit", () => {
+    const many = Array.from({ length: 60 }, (_, index) => `Q${String(index).padStart(2, "0")}`);
+    show([shownIn(many.join(","))]);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search countries" }), { target: { value: "aus" } });
+    expect((screen.getByRole("switch", { name: "Austria" }) as HTMLInputElement).disabled).toBe(true);
+  });
+
   // 60: a header is removed by its name.
   it("removes a header", () => {
     const sent = asked();

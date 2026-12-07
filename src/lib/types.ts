@@ -356,6 +356,7 @@ export interface OptionSection {
     | "connection"
     | "slider"
     | "zooms"
+    | "countries"
     | "values"
     | "details"
     | "headers"
