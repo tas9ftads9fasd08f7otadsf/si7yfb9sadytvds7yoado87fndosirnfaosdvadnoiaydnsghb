@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DetailsLayout } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
@@ -287,6 +287,49 @@ describe("Details settings", () => {
     pick("Info rows");
     fireEvent.change(screen.getByRole("combobox", { name: "Name and value" }), { target: { value: "sideBySide" } });
     expect(query()).toMatchObject({ details: "blockSettings", block: "1", was: "r1", look: "sideBySide" });
+  });
+
+  // 283 LK6: a layer without links offers no Show for, and the rows are its own point's.
+  it("offers no Show for without links", () => {
+    show();
+    pick("Info rows");
+    expect(screen.queryByRole("combobox", { name: "Show for" })).toBeNull();
+    expect(screen.queryByRole("spinbutton", { name: "Rows before Show all" })).toBeNull();
+  });
+
+  // 283 LK6: Show for picks a link; its rows before Show all come with it, held to 1-50.
+  it("repeats the rows for a link, with rows before Show all", () => {
+    const linked = (settings: Record<string, unknown>) => {
+      const shown = layout();
+      shown.words = { ...words, showFor: "Show for", shownRows: "Rows before Show all" };
+      shown.choices = {
+        ...shown.choices,
+        rowsLinks: [
+          { id: "", title: "This point" },
+          { id: "candidates", title: "Each row of Candidates" },
+        ],
+      };
+      const rows = shown.sections[0]?.blocks[1];
+      if (rows) rows.settings = { ...rows.settings, ...settings };
+      return shown;
+    };
+    const query = asked();
+    show(linked({ link: "" }));
+    pick("Info rows");
+    const showFor = screen.getByRole("combobox", { name: "Show for" }) as HTMLSelectElement;
+    expect(showFor.value).toBe("");
+    expect(screen.queryByRole("spinbutton", { name: "Rows before Show all" })).toBeNull();
+    fireEvent.change(showFor, { target: { value: "candidates" } });
+    expect(query()).toMatchObject({ details: "blockSettings", was: "r1", rowsLink: "candidates" });
+    cleanup();
+    const again = asked();
+    show(linked({ link: "candidates", shownRows: 5 }));
+    pick("Info rows");
+    const shown = screen.getByRole("spinbutton", { name: "Rows before Show all" }) as HTMLInputElement;
+    expect(shown.value).toBe("5");
+    fireEvent.change(shown, { target: { value: "99" } });
+    fireEvent.blur(shown);
+    expect(again()).toMatchObject({ details: "blockSettings", was: "r1", shownRows: "50" });
   });
 
   // 55: a row is added only with a name and a value.

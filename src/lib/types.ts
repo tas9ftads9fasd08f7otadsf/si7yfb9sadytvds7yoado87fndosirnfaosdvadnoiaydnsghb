@@ -362,7 +362,9 @@ export interface OptionSection {
     | "headers"
     | "probe"
     | "symbols"
-    | "signKey";
+    | "signKey"
+    | "links"
+    | "valueColours";
   title?: string;
   /** 168: the part of a point layer's look it belongs to. */
   aspect?: "colour" | "mark" | "text" | "stacking" | "linesAndAreas";
@@ -549,6 +551,9 @@ export interface BlockSettings {
   avalanche?: AvalancheCardSpec | null;
   /** 260 An image block's picture source; its `look` is `icon` or `wide`. */
   picture?: DetailPicture | null;
+  /** 283 An Info rows block's link, "" for the point itself, and its rows before Show all. */
+  link?: string;
+  shownRows?: number;
 }
 
 export interface LayoutBlock {

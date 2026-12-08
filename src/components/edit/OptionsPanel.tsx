@@ -351,6 +351,102 @@ function Headers({ section, scoped }: { section: OptionSection; scoped: Scoped }
   );
 }
 
+/** 283 LK1: each link with what it reads and Remove, then the map's other layers to link. */
+function Links({ section, scoped }: { section: OptionSection; scoped: Scoped }) {
+  const words = useViewer((state) => state.words);
+  const layers = section.options ?? [];
+  return (
+    <>
+      {(section.items ?? []).map((item) => (
+        <div className="row link" key={item.id} data-link={item.id} data-missing={item.isOn ? undefined : ""}>
+          <span className="words">
+            {item.title}
+            <small>{item.detail}</small>
+          </span>
+          <button
+            type="button"
+            className="link"
+            aria-label={`${words.remove} ${item.title}`}
+            onClick={() => setDrawn(scoped({ removeLink: item.id }))}
+          >
+            {words.remove}
+          </button>
+        </div>
+      ))}
+      {layers.length ? (
+        <div className="field">
+          <select
+            aria-label={section.label}
+            value=""
+            onChange={(event) => event.target.value && setDrawn(scoped({ addLink: event.target.value }))}
+          >
+            <option value="">{section.label}</option>
+            {layers.map((layer) => (
+              <option key={layer.id} value={layer.id}>
+                {layer.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** 283 LK4: a colour per value of the value key, (empty) among them, and a value to add. */
+function ValueColours({ section, scoped }: { section: OptionSection; scoped: Scoped }) {
+  const words = useViewer((state) => state.words);
+  const [value, setValue] = useState("");
+  const tint = (picked: string, ink: string) => setDrawn(scoped({ valueTint: picked, ink }));
+  const add = async () => {
+    const picked = value.trim();
+    if (!picked) return;
+    await tint(picked, section.palette?.[0] ?? "#8E8E93");
+    setValue("");
+  };
+  return (
+    <>
+      {(section.items ?? []).map((item) => (
+        <div className="row value" key={item.id} data-value={item.id}>
+          <span className="swatches">
+            <CommitField
+              type="color"
+              value={(item.light || "#8E8E93").toLowerCase()}
+              aria-label={item.title}
+              title={words.pickColour}
+              onCommit={(hex) => tint(item.id, hex.toUpperCase())}
+            />
+            {item.isOn ? (
+              <button
+                type="button"
+                aria-label={`${words.remove} ${item.title}`}
+                title={words.remove}
+                onClick={() => tint(item.id, "")}
+              >
+                <Sym name="xmark" />
+              </button>
+            ) : null}
+          </span>
+          <span className="words">{item.title}</span>
+        </div>
+      ))}
+      <div className="row value-add">
+        <input
+          value={value}
+          placeholder={section.label}
+          aria-label={section.label}
+          autoCapitalize="off"
+          spellCheck={false}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <button type="button" className="link" disabled={!value.trim()} onClick={() => void add()}>
+          {section.label}
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** 60 Test or Read: the phone asks the address with its keys; the answer is said beside the button. */
 function Probe({ section, scoped }: { section: OptionSection; scoped: Scoped }) {
   const words = useViewer((state) => state.words);
@@ -447,6 +543,8 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   if (section.kind === "values") return <Values section={section} scoped={scoped} />;
   if (section.kind === "signKey") return <SignKey section={section} />;
   if (section.kind === "headers") return <Headers section={section} scoped={scoped} />;
+  if (section.kind === "links") return <Links section={section} scoped={scoped} />;
+  if (section.kind === "valueColours") return <ValueColours section={section} scoped={scoped} />;
   if (section.kind === "probe") return <Probe section={section} scoped={scoped} />;
   if (section.kind === "details") {
     return section.layout ? (
