@@ -1164,6 +1164,135 @@ function featureSections(layer) {
   ];
 }
 
+// 283 LNK-009C: Linked layers and a value key, as `PeerWebLayerOptions+Links` lists them.
+const LINK_FIELDS = ["layer", "name", "key", "otherKey", "match", "several", "sortKey", "sortOrder"];
+const LINKED_KEYS = { Districts: ["code", "name"], Results: ["district_code", "winner", "turnout"] };
+
+function linkSections(layer, each) {
+  const others = each.layers.filter((one) => one.id !== layer.id && one.linkable);
+  const links = layer.links || [];
+  const keys = [...LINKED_KEYS[layer.name]];
+  for (const link of links) {
+    const other = others.find((one) => one.id === link.layerID);
+    for (const key of LINKED_KEYS[other?.name] || []) keys.push(`@${link.name}.${key}`);
+  }
+  const fieldSections = links.flatMap((link) =>
+    LINK_FIELDS.map((field) => ({
+      kind: ["layer", "match", "several", "sortOrder"].includes(field) ? "choice" : "text",
+      title: field === "layer" ? link.title || "Results" : field,
+      footnote: "",
+      key: `link:${link.id}:${field}`,
+      layerScoped: true,
+      value: field === "layer" ? link.layerID : link[field] || "",
+      ...(field === "layer" ? { options: others.map((one) => ({ id: one.id, title: one.name })) } : {}),
+      ...(field === "match" ? { options: ["exact", "ignoringCase", "number"].map((id) => ({ id, title: id })) } : {}),
+      ...(["key", "otherKey", "sortKey"].includes(field) ? { keys: [] } : {}),
+    })),
+  );
+  const tints = layer.valueTints || {};
+  return [
+    {
+      kind: "text",
+      title: "Value key",
+      footnote: "",
+      key: "tintKey",
+      layerScoped: true,
+      aspect: "colour",
+      value: layer.tintKey ? `{${layer.tintKey}}` : "",
+      keys,
+    },
+    ...(layer.tintKey
+      ? [
+          {
+            kind: "valueColours",
+            title: "Colours by value",
+            footnote: "(empty) colours a feature without the value.",
+            label: "Add a value",
+            layerScoped: true,
+            aspect: "colour",
+            palette: ["#2E8B47", "#2F6FE4"],
+            items: [
+              ...Object.keys(tints)
+                .filter((one) => one && tints[one])
+                .sort(),
+              "",
+            ].map((value) => ({
+              id: value,
+              title: value || "(empty)",
+              light: tints[value] || "",
+              dark: tints[value] || "",
+              isOn: Boolean(tints[value]),
+            })),
+          },
+        ]
+      : []),
+    ...(others.length || links.length
+      ? [
+          {
+            kind: "links",
+            title: "Linked layers",
+            footnote: "Its keys read as @name.key.",
+            label: "Add a linked layer",
+            layerScoped: true,
+            options: others.map((one) => ({ id: one.id, title: one.name })),
+            items: links.map((link) => ({
+              id: link.id,
+              title: link.title || others.find((one) => one.id === link.layerID)?.name || "Missing layer",
+              light: "",
+              dark: "",
+              isOn: others.some((one) => one.id === link.layerID),
+              detail: `@${link.name} · ${link.key} = ${link.otherKey}`,
+            })),
+          },
+        ]
+      : []),
+    ...fieldSections,
+  ];
+}
+
+const isLinkEdit = (query) =>
+  query.has("layer") &&
+  (query.has("addLink") ||
+    query.has("removeLink") ||
+    query.has("tintKey") ||
+    [...query.keys()].some((key) => key.startsWith("link:")));
+
+// The link edits `PeerWebEdit.LayerLinks` makes; false for one it refuses.
+function editLinks(layer, each, query) {
+  const links = [...(layer.links || [])];
+  if (query.has("tintKey")) {
+    layer.tintKey = bare(query.get("tintKey")) || undefined;
+    return true;
+  }
+  if (query.has("addLink")) {
+    const other = each.layers.find((one) => one.id === query.get("addLink") && one.id !== layer.id);
+    if (!other) return false;
+    const name = other.name.toLowerCase();
+    links.push({
+      id: `L${links.length + 1}-0000-4000-8000-000000000000`,
+      name,
+      layerID: other.id,
+      key: LINKED_KEYS[layer.name][0],
+      otherKey: LINKED_KEYS[other.name][0],
+    });
+  } else if (query.has("removeLink")) {
+    const at = links.findIndex((one) => one.id === query.get("removeLink"));
+    if (at < 0) return false;
+    links.splice(at, 1);
+  } else {
+    const [key, value] = [...query.entries()].find(([one]) => one.startsWith("link:"));
+    const [, id, field] = key.split(":");
+    const link = links.find((one) => one.id === id);
+    if (!link || !LINK_FIELDS.includes(field)) return false;
+    if (field === "name" && !/^[a-z][a-z0-9_]{0,31}$/.test(value.trim())) return false;
+    link[field === "layer" ? "layerID" : field] = ["key", "otherKey", "sortKey"].includes(field)
+      ? bare(value)
+      : value.trim();
+  }
+  layer.links = links.length ? links : undefined;
+  return true;
+}
+
 function editFeatures(layer, query, key) {
   const value = query.get(key);
   if (key === "pointLabel" || key === "pointInnerText") layer[key] = value.trim() || undefined;
@@ -2503,6 +2632,7 @@ function layerOptions(each) {
     if (layer.tiles) return [zoomsSection(layer), shownInSection(layer)];
     if (layer.layout) return detailsSections(layer);
     if (layer.apiPoints) return apiPointSections(layer);
+    if (layer.linkable) return [...featureSections(layer), ...linkSections(layer, each)];
     return layer.drawn
       ? [...featureSections(layer), ...markSections(layer), ...(layer.picksStacking ? fileStacking(layer) : [])]
       : layer.net
@@ -3047,6 +3177,10 @@ function edit(each, query, response) {
   } else if (query.has("layer") && (query.has("serverTake") || query.has("serverKeep"))) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!answerServerLook(layer || {}, query)) return send(response, 409, "This change does not fit the map");
+  } else if (isLinkEdit(query)) {
+    const layer = each.layers.find((one) => one.id === query.get("layer"));
+    if (!layer?.linkable) return send(response, 404, "This change does not fit the map");
+    if (!editLinks(layer, each, query)) return send(response, 409, "This change does not fit the map");
   } else if (marked) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.drawn && !layer?.esri) return send(response, 404, "This change does not fit the map");
@@ -4538,6 +4672,22 @@ function testControl(route, query, response) {
       break;
     case "/__test/server-look-answers":
       return json(response, phone.serverLookAnswers);
+    case "/__test/linked-files":
+      for (const [id, name] of [
+        ["6F1E2A10-0000-4000-8000-0000000000F1", "Districts"],
+        ["6F1E2A10-0000-4000-8000-0000000000F2", "Results"],
+      ]) {
+        phone.maps[0].layers.push({
+          id,
+          name,
+          kind: "GeoJSON",
+          symbol: "map",
+          isEnabled: true,
+          drawn: true,
+          linkable: true,
+        });
+      }
+      break;
     case "/__test/drawn-file":
       phone.maps[0].layers.push({
         id: "6F1E2A10-0000-4000-8000-0000000000D1",
