@@ -572,6 +572,24 @@ function KindFields({
           isOn={settings.hidesEmpty !== false}
           onChange={(on) => set({ hidesEmpty: flag(on) })}
         />
+        {(layout.choices?.rowsLinks?.length ?? 0) > 1 ? (
+          <Choice
+            label={words.showFor ?? ""}
+            value={settings.link ?? ""}
+            options={layout.choices?.rowsLinks ?? []}
+            onPick={(link) => set({ rowsLink: link })}
+          />
+        ) : null}
+        {settings.link ? (
+          <CommitField
+            type="number"
+            min={1}
+            max={50}
+            value={String(settings.shownRows ?? 5)}
+            aria-label={words.shownRows}
+            onCommit={(shown) => set({ shownRows: String(Math.min(50, Math.max(1, Number(shown) || 5))) })}
+          />
+        ) : null}
       </div>
     );
   }
