@@ -22,12 +22,28 @@ describe("UndrawnNote", () => {
 
   // 85 the map says which layers a browser cannot draw, and why, in the app's words
   it("names each layer the style left out, and is gone when none is", () => {
-    useViewer.setState({ mapID: "a", device: { name: "x", maps: [{ id: "a", name: "A", layers: [
-      { id: "T1", name: "Trails", kind: "Tiles" }, { id: "H1", name: "Huts", kind: "Tiles" }] }] } });
+    useViewer.setState({
+      mapID: "a",
+      device: {
+        name: "x",
+        maps: [
+          {
+            id: "a",
+            name: "A",
+            layers: [
+              { id: "T1", name: "Trails", kind: "Tiles" },
+              { id: "H1", name: "Huts", kind: "Tiles" },
+            ],
+          },
+        ],
+      },
+    });
     render(<UndrawnNote />);
     expect(screen.queryByRole("status")).toBeNull();
     act(() => useViewer.setState({ undrawn: new Set(["t1"]) }));
-    expect(screen.getByRole("status").textContent).toBe("Trails This service doesn't answer browsers. The app draws it.");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Trails This service doesn't answer browsers. The app draws it.",
+    );
     act(() => useViewer.setState({ undrawn: new Set() }));
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -65,12 +81,12 @@ describe("Gate", () => {
     expect(screen.getByRole("heading").textContent).toBe("Not connected");
   });
 
-  // 134 signed out, the editor is not seen behind the sign-in
+  // 134 signed out, the editor is not seen behind the sign-in; 286 its card says Riki Maps
   it("hides the editor behind the sign-in", () => {
     act(() => useViewer.setState({ standing: "signedOut" }));
     render(<Gate />);
     expect(screen.getByRole("dialog").className).toBe("closed");
-    expect(screen.getByRole("heading").textContent).toBe("Sign in to iCloud");
+    expect(screen.getByRole("heading").textContent).toBe("Sign in to Riki Maps");
   });
 
   // 185 bug #167: Apple's sign-in window hung and the card said nothing
@@ -80,7 +96,9 @@ describe("Gate", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     act(() => useViewer.setState({ signInUnanswered: true }));
     rerender(<Gate />);
-    expect(screen.getByRole("alert").textContent).toBe("Apple's sign-in window did not answer. Close it and sign in again.");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Apple's sign-in window did not answer. Close it and sign in again.",
+    );
     expect(document.querySelector("#signIn + #signInUnanswered")).not.toBeNull();
   });
 
@@ -98,12 +116,24 @@ describe("Boot", () => {
 
   // 137 bug: the loading screen said only that it loads, however long the first read took
   it("says each part of the first read with how much is done, a finished part marked", () => {
-    act(() => useViewer.setState({ loading: { engine: { done: 7_277_739, total: 7_277_739 },
-      zones: { done: 1, total: 3 }, records: 412, files: 12 } }));
+    act(() =>
+      useViewer.setState({
+        loading: {
+          engine: { done: 7_277_739, total: 7_277_739 },
+          zones: { done: 1, total: 3 },
+          records: 412,
+          files: 12,
+        },
+      }),
+    );
     render(<Boot />);
     const steps = [...document.querySelectorAll("#bootSteps li")];
-    expect(steps.map((each) => each.textContent)).toEqual(["Map engine: 7.3 of 7.3 MB", "iCloud zones: 1 of 3",
-      "Records read: 412", "Files downloaded: 12"]);
+    expect(steps.map((each) => each.textContent)).toEqual([
+      "Map engine: 7.3 of 7.3 MB",
+      "iCloud zones: 1 of 3",
+      "Records read: 412",
+      "Files downloaded: 12",
+    ]);
     expect(steps.map((each) => each.className)).toEqual(["done", "", "", ""]);
   });
 
@@ -118,8 +148,9 @@ describe("Boot", () => {
   it("says why the read stopped", () => {
     act(() => useViewer.setState({ loadFailed: "An asset of own-tatras answered 403" }));
     render(<Boot />);
-    expect(screen.getByRole("alert").textContent)
-      .toBe("Loading stopped: An asset of own-tatras answered 403. Trying again…");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Loading stopped: An asset of own-tatras answered 403. Trying again…",
+    );
   });
 });
 
