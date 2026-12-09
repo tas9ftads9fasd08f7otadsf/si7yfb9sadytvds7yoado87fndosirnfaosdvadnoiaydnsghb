@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CLOSED_GRACE, Cloud, POLL_EVERY, refusesToken, SIGN_IN_ID, SIGN_IN_WAIT, SIGN_OUT_ID, type CKContainer, type CKIdentity, type CloudKitJS } from "./cloud";
+import {
+  CLOSED_GRACE,
+  Cloud,
+  POLL_EVERY,
+  refusesToken,
+  SIGN_IN_ID,
+  SIGN_IN_WAIT,
+  SIGN_OUT_ID,
+  type CKContainer,
+  type CKIdentity,
+  type CloudKitJS,
+} from "./cloud";
 import type { SiteConfig } from "./config";
 
 // 76 CloudKit JS configured once; sign-in, sign-out and notifications turn into onChanged
@@ -8,7 +19,7 @@ const config: SiteConfig = { container: "iCloud.x", apiToken: "T", environment: 
 // 87 the stand-in kit answers as cloudkit.js 2.6.4 does: the caller is a record name, a name is discovered
 const people: Record<string, CKIdentity> = {
   _me: { userRecordName: "_me", nameComponents: { givenName: "Riki", familyName: "Tester" } },
-  rita: { userRecordName: "rita", nameComponents: { givenName: "Rita" } }
+  rita: { userRecordName: "rita", nameComponents: { givenName: "Rita" } },
 };
 
 function kit(known: CKIdentity | false = false, options: { saving?: () => Promise<unknown> } = {}) {
@@ -16,30 +27,58 @@ function kit(known: CKIdentity | false = false, options: { saving?: () => Promis
   let signOut: () => void = () => {};
   let notify: (n: unknown) => void = () => {};
   const saved: { subscriptionID: string; subscriptionType: string }[] = [];
-  const database = { saveSubscriptions: vi.fn(async (each: { subscriptionID: string; subscriptionType: string }) => {
-    saved.push(each);
-    return (await options.saving?.()) ?? {};
-  }), fetchDatabaseChanges: vi.fn(async () => ({ zones: [], syncToken: "t" })) };
+  const database = {
+    saveSubscriptions: vi.fn(async (each: { subscriptionID: string; subscriptionType: string }) => {
+      saved.push(each);
+      return (await options.saving?.()) ?? {};
+    }),
+    fetchDatabaseChanges: vi.fn(async () => ({ zones: [], syncToken: "t" })),
+  };
   const container = {
     setUpAuth: vi.fn(async () => known),
     whenUserSignsIn: vi.fn(() => signIn.promise),
-    whenUserSignsOut: () => new Promise<unknown>((resolve) => { signOut = () => resolve(null); }),
-    discoverUserIdentityWithUserRecordName: vi.fn(async (name: string) => ({ users: people[name] ? [people[name]] : [] })),
+    whenUserSignsOut: () =>
+      new Promise<unknown>((resolve) => {
+        signOut = () => resolve(null);
+      }),
+    discoverUserIdentityWithUserRecordName: vi.fn(async (name: string) => ({
+      users: people[name] ? [people[name]] : [],
+    })),
     registerForNotifications: vi.fn(async () => {}),
-    addNotificationListener: (listener: (n: unknown) => void) => { notify = listener; },
-    privateCloudDatabase: database, sharedCloudDatabase: database
+    addNotificationListener: (listener: (n: unknown) => void) => {
+      notify = listener;
+    },
+    privateCloudDatabase: database,
+    sharedCloudDatabase: database,
   } as unknown as CKContainer;
   const cloudkit: CloudKitJS = { configure: vi.fn(), getDefaultContainer: () => container };
-  return { cloudkit, container, database, saved,
-    signIn: (identity: CKIdentity) => { const done = signIn; signIn = defer(); done.resolve(identity); },
-    failSignIn: () => { const failed = signIn; signIn = defer(); failed.reject(new Error("Error in sign in popup")); },
-    signOut: () => signOut(), notify: () => notify({}) };
+  return {
+    cloudkit,
+    container,
+    database,
+    saved,
+    signIn: (identity: CKIdentity) => {
+      const done = signIn;
+      signIn = defer();
+      done.resolve(identity);
+    },
+    failSignIn: () => {
+      const failed = signIn;
+      signIn = defer();
+      failed.reject(new Error("Error in sign in popup"));
+    },
+    signOut: () => signOut(),
+    notify: () => notify({}),
+  };
 }
 
 function defer<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
 
@@ -54,9 +93,21 @@ describe("Cloud", () => {
     await cloud.start();
     expect(load).toHaveBeenCalledTimes(1);
     expect(stub.cloudkit.configure).toHaveBeenCalledTimes(1);
-    expect(stub.cloudkit.configure).toHaveBeenCalledWith({ containers: [{ containerIdentifier: "iCloud.x",
-      apiTokenAuth: { apiToken: "T", persist: true, signInButton: { id: SIGN_IN_ID, theme: "black" },
-        signOutButton: { id: SIGN_OUT_ID, theme: "black" } }, environment: "development", apnsEnvironment: "development" }] });
+    expect(stub.cloudkit.configure).toHaveBeenCalledWith({
+      containers: [
+        {
+          containerIdentifier: "iCloud.x",
+          apiTokenAuth: {
+            apiToken: "T",
+            persist: true,
+            signInButton: { id: SIGN_IN_ID, theme: "black" },
+            signOutButton: { id: SIGN_OUT_ID, theme: "black" },
+          },
+          environment: "development",
+          apnsEnvironment: "development",
+        },
+      ],
+    });
     expect(document.getElementById(SIGN_IN_ID)).not.toBeNull();
   });
 
@@ -64,28 +115,55 @@ describe("Cloud", () => {
   // 177 the record name stays, for the sealed keys
   it("names the person already signed in by discovering them, as the caller carries no name", async () => {
     const stub = kit({ userRecordName: "_me" });
-    expect(await new Cloud(async () => stub.cloudkit, async () => config).start()).toEqual({ name: "Riki Tester", recordName: "_me" });
+    expect(
+      await new Cloud(
+        async () => stub.cloudkit,
+        async () => config,
+      ).start(),
+    ).toEqual({ name: "Riki Tester", recordName: "_me" });
     expect(stub.container.discoverUserIdentityWithUserRecordName).toHaveBeenCalledWith("_me");
   });
 
   it("has no name for a person who cannot be discovered, so the typed one is used", async () => {
     const stub = kit({ userRecordName: "hidden" });
-    expect(await new Cloud(async () => stub.cloudkit, async () => config).start()).toEqual({ name: "", recordName: "hidden" });
+    expect(
+      await new Cloud(
+        async () => stub.cloudkit,
+        async () => config,
+      ).start(),
+    ).toEqual({ name: "", recordName: "hidden" });
     const nameless = kit({ userRecordName: "_me" });
-    (nameless.container as { discoverUserIdentityWithUserRecordName?: unknown }).discoverUserIdentityWithUserRecordName = async () => { throw new Error("no"); };
-    expect(await new Cloud(async () => nameless.cloudkit, async () => config).start()).toEqual({ name: "", recordName: "_me" });
+    (
+      nameless.container as { discoverUserIdentityWithUserRecordName?: unknown }
+    ).discoverUserIdentityWithUserRecordName = async () => {
+      throw new Error("no");
+    };
+    expect(
+      await new Cloud(
+        async () => nameless.cloudkit,
+        async () => config,
+      ).start(),
+    ).toEqual({ name: "", recordName: "_me" });
   });
 
   // 87 bug: the library's apnsEnvironment defaults to development, whatever the container's environment
   it("sets the push environment to the container's", async () => {
     const stub = kit();
-    await new Cloud(async () => stub.cloudkit, async () => ({ ...config, environment: "production" })).start();
-    expect(vi.mocked(stub.cloudkit.configure).mock.calls[0]![0]).toMatchObject({ containers: [{ environment: "production", apnsEnvironment: "production" }] });
+    await new Cloud(
+      async () => stub.cloudkit,
+      async () => ({ ...config, environment: "production" }),
+    ).start();
+    expect(vi.mocked(stub.cloudkit.configure).mock.calls[0]![0]).toMatchObject({
+      containers: [{ environment: "production", apnsEnvironment: "production" }],
+    });
   });
 
   it("tells a listener when the person signs in, out, and when a notification arrives", async () => {
     const stub = kit();
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     const told = vi.fn();
     cloud.onChanged(told);
     await cloud.start();
@@ -103,7 +181,10 @@ describe("Cloud", () => {
 
   it("stops telling a listener that was removed", async () => {
     const stub = kit({ userRecordName: "_me" });
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     const told = vi.fn();
     cloud.onChanged(told)();
     await cloud.start();
@@ -114,7 +195,10 @@ describe("Cloud", () => {
 
   it("moves CloudKit's own button into the element asked", async () => {
     const stub = kit();
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     await cloud.start();
     const into = document.createElement("div");
     cloud.mount("in", into);
@@ -124,7 +208,10 @@ describe("Cloud", () => {
   // 76 the top bar asks for its button before CloudKit JS has loaded
   it("puts the button in an element that asked before CloudKit JS was ready", async () => {
     const stub = kit();
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     const into = document.createElement("div");
     cloud.mount("out", into);
     expect(into.querySelector(`#${SIGN_OUT_ID}`)).toBeNull();
@@ -135,7 +222,10 @@ describe("Cloud", () => {
   // 87 bug: a closed sign-in window rejects whenUserSignsIn and the library makes a new promise; the site stopped waiting
   it("waits for the next sign-in after a sign-in window failed", async () => {
     const stub = kit();
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     await cloud.start();
     stub.failSignIn();
     await flush();
@@ -149,7 +239,10 @@ describe("Cloud", () => {
   it("sets up again after a set-up failed for a reason that is not signing in", async () => {
     const stub = kit({ userRecordName: "_me" });
     vi.mocked(stub.container.setUpAuth).mockRejectedValueOnce(new Error("network"));
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     await expect(cloud.start()).rejects.toThrow("network");
     const slots = document.querySelectorAll(`#${SIGN_IN_ID}`).length;
     expect(await cloud.start()).toEqual({ name: "Riki Tester", recordName: "_me" });
@@ -162,7 +255,10 @@ describe("Cloud", () => {
     const stub = kit({ userRecordName: "_me" });
     const refused = { ckErrorCode: "AUTHENTICATION_FAILED", reason: "check the API Token" };
     vi.mocked(stub.container.setUpAuth).mockRejectedValueOnce(refused);
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     await expect(cloud.start()).rejects.toBe(refused);
     await expect(cloud.start()).rejects.toBe(refused);
     expect(stub.container.setUpAuth).toHaveBeenCalledTimes(1);
@@ -181,11 +277,16 @@ describe("Cloud", () => {
   // 87 bug: nothing saved a subscription, so Apple sent no notification at all
   it("saves a database subscription for the private and the shared database once signed in", async () => {
     const stub = kit({ userRecordName: "_me" });
-    const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+    const cloud = new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    );
     await cloud.start();
     await flush();
     expect(stub.saved.map((each) => each.subscriptionType)).toEqual(["database", "database"]);
-    expect(new Set(stub.saved.map((each) => each.subscriptionID))).toEqual(new Set(["riki-site-private", "riki-site-shared"]));
+    expect(new Set(stub.saved.map((each) => each.subscriptionID))).toEqual(
+      new Set(["riki-site-private", "riki-site-shared"]),
+    );
   });
 
   describe("without a subscription", () => {
@@ -193,16 +294,32 @@ describe("Cloud", () => {
 
     it("takes a subscription that exists already for saved, and does not poll", async () => {
       vi.useFakeTimers();
-      const stub = kit({ userRecordName: "_me" }, { saving: async () => ({ hasErrors: true, errors: [{ ckErrorCode: "EXISTS" }] }) });
-      await new Cloud(async () => stub.cloudkit, async () => config).start();
+      const stub = kit(
+        { userRecordName: "_me" },
+        { saving: async () => ({ hasErrors: true, errors: [{ ckErrorCode: "EXISTS" }] }) },
+      );
+      await new Cloud(
+        async () => stub.cloudkit,
+        async () => config,
+      ).start();
       await vi.advanceTimersByTimeAsync(POLL_EVERY * 2);
       expect(stub.database.fetchDatabaseChanges).not.toHaveBeenCalled();
     });
 
     it("asks the databases what changed instead, and tells when a zone did", async () => {
       vi.useFakeTimers();
-      const stub = kit({ userRecordName: "_me" }, { saving: async () => { throw new Error("subscriptions are not on"); } });
-      const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+      const stub = kit(
+        { userRecordName: "_me" },
+        {
+          saving: async () => {
+            throw new Error("subscriptions are not on");
+          },
+        },
+      );
+      const cloud = new Cloud(
+        async () => stub.cloudkit,
+        async () => config,
+      );
       const told = vi.fn();
       cloud.onChanged(told);
       await cloud.start();
@@ -220,25 +337,46 @@ describe("Cloud", () => {
   // 116 a database subscription has no zone, so a share zone made later is covered; the fallback asks the same way
   it("subscribes to the private database as a whole, not to a zone", async () => {
     const stub = kit({ userRecordName: "_me" });
-    await new Cloud(async () => stub.cloudkit, async () => config).start();
+    await new Cloud(
+      async () => stub.cloudkit,
+      async () => config,
+    ).start();
     await flush();
     expect(stub.saved.find((each) => each.subscriptionID === "riki-site-private")).toEqual({
-      subscriptionID: "riki-site-private", subscriptionType: "database" });
+      subscriptionID: "riki-site-private",
+      subscriptionType: "database",
+    });
   });
 
   // 116 the zone of a map the person has just shared is new to the private database, and its rows are news
   it("tells when the private database answers with a zone it did not have", async () => {
     vi.useFakeTimers();
     try {
-      const stub = kit({ userRecordName: "_me" }, { saving: async () => { throw new Error("subscriptions are not on"); } });
+      const stub = kit(
+        { userRecordName: "_me" },
+        {
+          saving: async () => {
+            throw new Error("subscriptions are not on");
+          },
+        },
+      );
       const own = { fetchDatabaseChanges: vi.fn(async () => ({ zones: [] as unknown[], syncToken: "p1" })) };
-      (stub.container as unknown as { privateCloudDatabase: unknown }).privateCloudDatabase = { ...stub.database, ...own };
-      const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+      (stub.container as unknown as { privateCloudDatabase: unknown }).privateCloudDatabase = {
+        ...stub.database,
+        ...own,
+      };
+      const cloud = new Cloud(
+        async () => stub.cloudkit,
+        async () => config,
+      );
       const told = vi.fn();
       cloud.onChanged(told);
       await cloud.start();
       await vi.advanceTimersByTimeAsync(0);
-      own.fetchDatabaseChanges.mockResolvedValue({ zones: [{ zoneID: { zoneName: "com.apple.coredata.cloudkit.share.X" } }], syncToken: "p2" });
+      own.fetchDatabaseChanges.mockResolvedValue({
+        zones: [{ zoneID: { zoneName: "com.apple.coredata.cloudkit.share.X" } }],
+        syncToken: "p2",
+      });
       await vi.advanceTimersByTimeAsync(POLL_EVERY);
       expect(told).toHaveBeenCalledTimes(1);
       expect(own.fetchDatabaseChanges).toHaveBeenLastCalledWith({ syncToken: "p1" });
@@ -256,7 +394,10 @@ describe("Cloud", () => {
       const opened = vi.fn(() => popup as unknown as Window);
       window.open = opened as unknown as typeof window.open;
       const stub = kit();
-      const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+      const cloud = new Cloud(
+        async () => stub.cloudkit,
+        async () => config,
+      );
       const told = vi.fn();
       cloud.onChanged(told);
       await cloud.start();
@@ -331,7 +472,10 @@ describe("Cloud", () => {
       const popup = { closed: false } as unknown as Window;
       window.open = vi.fn(() => popup) as unknown as typeof window.open;
       const stub = kit();
-      const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+      const cloud = new Cloud(
+        async () => stub.cloudkit,
+        async () => config,
+      );
       await cloud.start();
       const card = document.createElement("div");
       cloud.mount("in", card);
@@ -421,7 +565,12 @@ describe("Cloud", () => {
   });
 
   it("fails when CloudKit JS cannot be loaded", async () => {
-    const cloud = new Cloud(async () => { throw new Error("blocked"); }, async () => config);
+    const cloud = new Cloud(
+      async () => {
+        throw new Error("blocked");
+      },
+      async () => config,
+    );
     await expect(cloud.start()).rejects.toThrow("blocked");
   });
 });
