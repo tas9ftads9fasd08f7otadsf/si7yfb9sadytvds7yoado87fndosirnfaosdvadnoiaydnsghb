@@ -17,10 +17,13 @@ describe("signing in on the site", () => {
   });
 
   // 76 signed out, the gate asks for an Apple Account and hands the backend the place for its button
+  // 286 issue #181: the card is called Riki Maps, not iCloud
   it("shows the sign-in sheet and mounts the Sign in with Apple button in it", () => {
     useViewer.setState({ standing: "signedOut" });
     const { container } = render(<Gate />);
-    expect(screen.getByRole("heading").textContent).toBe("Sign in to iCloud");
+    expect(screen.getByRole("heading").textContent).toBe("Sign in to Riki Maps");
+    expect(container.querySelector("#gateText")!.textContent).toBe("Sign in with your Apple Account to see your maps.");
+    expect(container.textContent).not.toMatch(/icloud|container/i);
     expect(container.querySelector("#askToJoin")).toBeNull();
     expect(mountAccount).toHaveBeenCalledWith("in", container.querySelector("#signIn"));
   });

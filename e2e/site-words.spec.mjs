@@ -14,7 +14,11 @@ async function mockWords(page) {
     const name = new URL(route.request().url()).pathname.split("/").pop();
     asked.push(name);
     try {
-      return await route.fulfill({ status: 200, contentType: "application/json", body: await readFile(path.join(FIXTURES, name)) });
+      return await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: await readFile(path.join(FIXTURES, name)),
+      });
     } catch {
       return route.fulfill({ status: 404, body: "" });
     }
@@ -25,11 +29,12 @@ async function mockWords(page) {
 test.describe("a browser asking for Czech", () => {
   test.use({ locale: "cs" });
 
+  // 286 the card says Riki Maps
   test("is spoken to in Czech, from the words under the site's own path", async ({ page }) => {
     const asked = await mockWords(page);
     await mockCloud(page);
     await page.goto("./");
-    await expect(page.locator("#gateTitle")).toHaveText("Přihlaste se k iCloudu");
+    await expect(page.locator("#gateTitle")).toHaveText("Přihlaste se do Riki Maps");
     expect(asked).toEqual(expect.arrayContaining(["languages.json", "cs.json"]));
     expect(asked).not.toContain("en.json");
   });
@@ -47,21 +52,25 @@ test.describe("a browser asking for Czech", () => {
 test.describe("a browser asking for a language with no words", () => {
   test.use({ locale: "ja" });
 
+  // 286 the card says Riki Maps
   test("is spoken to in English", async ({ page }) => {
     const asked = await mockWords(page);
     await mockCloud(page);
     await page.goto("./");
-    await expect(page.locator("#gateTitle")).toHaveText("Sign in to iCloud");
+    await expect(page.locator("#gateTitle")).toHaveText("Sign in to Riki Maps");
     expect(asked).toContain("en.json");
   });
 });
 
-test("the site serves its words under its path, English among them, and speaks English to a browser asking for it", async ({ page }) => {
+// 286 the card says Riki Maps
+test("the site serves its words under its path, English among them, and speaks English to a browser asking for it", async ({
+  page,
+}) => {
   await mockCloud(page);
   await page.goto("./");
-  await expect(page.locator("#gateTitle")).toHaveText("Sign in to iCloud");
+  await expect(page.locator("#gateTitle")).toHaveText("Sign in to Riki Maps");
   const list = await page.request.get(new URL("words/languages.json", page.url()).href);
   expect(await list.json()).toContain("en");
   const english = await (await page.request.get(new URL("words/en.json", page.url()).href)).json();
-  expect(english).toMatchObject({ language: "en", words: { signInTitle: "Sign in to iCloud" } });
+  expect(english).toMatchObject({ language: "en", words: { signInTitle: "Sign in to Riki Maps" } });
 });
