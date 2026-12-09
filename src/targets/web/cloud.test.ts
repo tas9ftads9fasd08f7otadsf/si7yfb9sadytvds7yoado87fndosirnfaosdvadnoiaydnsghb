@@ -325,6 +325,101 @@ describe("Cloud", () => {
     });
   });
 
+  // 285 bug #167: an extension's message while Apple's window was open was taken for its answer
+  describe("Apple's answer to the sign-in window", () => {
+    async function signingIn(listener: EventListenerOrEventListenerObject = vi.fn<EventListener>()) {
+      const popup = { closed: false } as unknown as Window;
+      window.open = vi.fn(() => popup) as unknown as typeof window.open;
+      const stub = kit();
+      const cloud = new Cloud(async () => stub.cloudkit, async () => config);
+      await cloud.start();
+      const card = document.createElement("div");
+      cloud.mount("in", card);
+      // As CloudKit JS does: the button's click listens for a message, then opens the window.
+      const button = document.createElement("div");
+      button.addEventListener("click", () => {
+        window.addEventListener("message", listener, false);
+        window.open("https://idmsa.apple.com/signin", "", "width=525");
+      });
+      card.firstElementChild!.append(button);
+      button.click();
+      await flush();
+      return { popup, listener };
+    }
+
+    const send = (data: unknown, source: unknown = null) => {
+      const event = new MessageEvent("message", { data });
+      Object.defineProperty(event, "source", { value: source });
+      window.dispatchEvent(event);
+      return event;
+    };
+
+    it.each([
+      ["an extension's object", false, { from: "an extension" }],
+      ["an empty object", false, {}],
+      ["null", false, null],
+      ["a string", false, "ckSession"],
+      ["an array", false, ["ckSession"]],
+      ["Apple's session", true, { ckSession: "S" }],
+      ["Apple's error", true, { errorMessage: "refused" }],
+      ["a session of null", true, { ckSession: null }],
+    ])("%s from elsewhere reaches the library: %s", async (_, heard, data) => {
+      const { listener } = await signingIn();
+      const event = send(data);
+      expect(listener).toHaveBeenCalledTimes(heard ? 1 : 0);
+      if (heard) expect(listener).toHaveBeenCalledWith(event);
+      window.removeEventListener("message", listener);
+    });
+
+    it("hands the library anything the sign-in window itself sends, a stray before it changing nothing", async () => {
+      const { popup, listener } = await signingIn();
+      send({ from: "an extension" });
+      send({ step: "two" }, popup);
+      send({ ckSession: "S" }, popup);
+      expect(listener).toHaveBeenCalledTimes(2);
+      window.removeEventListener("message", listener);
+    });
+
+    it("calls a listener object's handleEvent", async () => {
+      const handleEvent = vi.fn();
+      await signingIn({ handleEvent });
+      send({ from: "an extension" });
+      send({ ckSession: "S" });
+      expect(handleEvent).toHaveBeenCalledTimes(1);
+      window.removeEventListener("message", { handleEvent });
+    });
+
+    it("stops the library's listener when the library removes it", async () => {
+      const { listener } = await signingIn();
+      window.removeEventListener("message", listener);
+      send({ ckSession: "S" });
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("leaves a listener added outside the button's click hearing everything", async () => {
+      await signingIn();
+      const other = vi.fn();
+      window.addEventListener("message", other);
+      send({ from: "an extension" });
+      send("text");
+      expect(other).toHaveBeenCalledTimes(2);
+      window.removeEventListener("message", other);
+    });
+
+    it("leaves other events added in the click alone", async () => {
+      const resize = vi.fn();
+      await signingIn();
+      const card = document.createElement("div");
+      const button = document.createElement("div");
+      button.addEventListener("click", () => window.addEventListener("resize", resize));
+      card.append(button);
+      button.click();
+      window.dispatchEvent(new Event("resize"));
+      expect(resize).toHaveBeenCalledTimes(1);
+      window.removeEventListener("resize", resize);
+    });
+  });
+
   it("fails when CloudKit JS cannot be loaded", async () => {
     const cloud = new Cloud(async () => { throw new Error("blocked"); }, async () => config);
     await expect(cloud.start()).rejects.toThrow("blocked");

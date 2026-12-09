@@ -192,6 +192,8 @@ export const SIGN_IN_WAIT = 180_000;
 export const CLOSED_GRACE = 3_000;
 const WATCH_EVERY = 1_000;
 
+type Listener = EventListenerOrEventListenerObject;
+
 /** CloudKit JS configured once; who is signed in, and what changed elsewhere. */
 export class Cloud {
   private container: Promise<CKContainer> | null = null;
@@ -206,6 +208,8 @@ export class Cloud {
   private clicking = false;
   private watching: ReturnType<typeof setInterval> | null = null;
   private unanswered = false;
+  private signInWindow: Window | null = null;
+  private readonly answering = new WeakMap<Listener, EventListener>();
 
   constructor(
     private readonly load: () => Promise<CloudKitJS> = loadScript,
@@ -276,6 +280,7 @@ export class Cloud {
     document.body.append(holder);
     this.holder = holder;
     this.watchOpens();
+    this.watchAnswers();
     this.place("in");
     this.place("out");
   }
@@ -329,6 +334,34 @@ export class Cloud {
     };
   }
 
+  /**
+   * 285 CloudKit JS takes any object sent to the page meanwhile for its window's answer
+   * (bug #167), so its listener added in the button's click hears only Apple's.
+   */
+  private watchAnswers() {
+    const add = window.addEventListener.bind(window);
+    const remove = window.removeEventListener.bind(window);
+    window.addEventListener = ((type: string, listener: Listener, options?: boolean | AddEventListenerOptions) => {
+      if (type !== "message" || !this.clicking || !listener) return add(type, listener, options);
+      const heard: EventListener = (event) => {
+        if (!this.fromSignIn(event as MessageEvent)) return;
+        if (typeof listener === "function") listener.call(window, event);
+        else listener.handleEvent(event);
+      };
+      this.answering.set(listener, heard);
+      add(type, heard, options);
+    }) as typeof window.addEventListener;
+    window.removeEventListener = ((type: string, listener: Listener, options?: boolean | EventListenerOptions) =>
+      remove(type, this.answering.get(listener) ?? listener, options)) as typeof window.removeEventListener;
+  }
+
+  /** Apple's answer comes from the sign-in window and carries the session or the error. */
+  private fromSignIn(event: MessageEvent): boolean {
+    if (event.source !== null && event.source === this.signInWindow) return true;
+    const data: unknown = event.data;
+    return typeof data === "object" && data !== null && ("ckSession" in data || "errorMessage" in data);
+  }
+
   private opening() {
     this.clicking = true;
     // The library's own listener on the button runs after this one, in the same click.
@@ -340,6 +373,7 @@ export class Cloud {
   /** The library waits for a window's answer for ever; a closed or silent one is said on the card instead. */
   private watch(opened: Window | null) {
     this.stopWatching();
+    this.signInWindow = opened;
     if (this.unanswered) {
       this.unanswered = false;
       this.tell();
