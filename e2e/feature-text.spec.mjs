@@ -17,8 +17,10 @@ async function openFeatures(page) {
   return page.locator(`[data-options='${layer}']`);
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 70: the text above and inside each point is a template the phone writes as Edit layer does.
 test("an API layer's point text is set from its Options", async ({ page }) => {

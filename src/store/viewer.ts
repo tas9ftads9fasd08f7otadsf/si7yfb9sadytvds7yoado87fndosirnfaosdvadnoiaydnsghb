@@ -5,6 +5,7 @@ import { backend } from "@backend";
 import { DIRECT_KEY, SIDE_KEY } from "@/lib/page";
 import { CoreNotReady, NotOnSite, type Answer, type ChangedElsewhere, type Feature, type Saved } from "@/backend/types";
 import type { Edit, Shelving } from "@/lib/edit";
+import type { LayerPart } from "@/lib/layer-parts";
 import { HEARTBEAT_EVERY, PLACE_LIVE_EVERY, RETRY_EVERY, THEME_KEY, TOKEN_KEY, typedKey } from "@/lib/page";
 import { BY_NAME } from "@/lib/places";
 import { type EditTab, type Route, type ServerLayerKey, type ServerPart, mapOf, pathOf, readRoute } from "@/lib/route";
@@ -139,6 +140,8 @@ export interface ViewerState {
   serviceRead: ServiceRead | null;
   layerOptions: LayerOptions | null;
   optionsOpen: Set<string>;
+  /** 289 The part of each open layer's page that is shown; a refused change draws the page anew. */
+  layerPart: Map<string, LayerPart>;
   /** 58 The sources whose layers are folded open; each opening of Edit map starts closed, as the app's. */
   originsOpen: Set<string>;
   switches: MapSwitches | null;
@@ -242,6 +245,7 @@ const firstState = (): ViewerState => ({
   serviceRead: null,
   layerOptions: null,
   optionsOpen: new Set(),
+  layerPart: new Map(),
   directAllowed: false,
   tilesDirect: false,
   switches: null,
@@ -679,6 +683,7 @@ export async function pickMap(id: string, styleID: string | null) {
     serviceRead: null,
     layerOptions: null,
     optionsOpen: new Set(),
+    layerPart: new Map(),
     originsOpen: new Set(),
   });
   let portable: Portable | null = null;
@@ -1317,6 +1322,10 @@ export function toggleOrigin(key: string) {
   const originsOpen = new Set(get().originsOpen);
   if (!originsOpen.delete(key)) originsOpen.add(key);
   set({ originsOpen });
+}
+
+export function showLayerPart(id: string, part: LayerPart) {
+  set({ layerPart: new Map(get().layerPart).set(id, part) });
 }
 
 export function toggleOptions(id: string) {

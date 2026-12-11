@@ -8,8 +8,10 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "laid-out-layer");
 });
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 const reread = (page) => page.waitForResponse((response) => response.url().includes("layer-options"));
 
@@ -40,8 +42,15 @@ test("a row's icon is set from the picker", async ({ page }) => {
   const asked = sent(page);
   const read = reread(page);
   await speed.getByRole("button", { name: "bus.fill" }).click();
-  expect(await asked).toMatchObject({ layer, details: "editRow", was: "r1", row: "0", title: "Speed",
-    value: "{speed}", symbol: "bus.fill" });
+  expect(await asked).toMatchObject({
+    layer,
+    details: "editRow",
+    was: "r1",
+    row: "0",
+    title: "Speed",
+    value: "{speed}",
+    symbol: "bus.fill",
+  });
   await read;
 
   await speed.getByRole("button", { name: "Icon 1" }).click();
@@ -58,11 +67,20 @@ test("a row is added with an icon", async ({ page }) => {
   await rows.getByRole("button", { name: "leaf.fill" }).click();
   const asked = sent(page);
   await rows.locator(".add-row").getByRole("button", { name: "Add a row", exact: true }).click();
-  expect(await asked).toMatchObject({ details: "addRow", was: "r1", title: "Line", value: "{line}", symbol: "leaf.fill" });
+  expect(await asked).toMatchObject({
+    details: "addRow",
+    was: "r1",
+    title: "Line",
+    value: "{line}",
+    symbol: "leaf.fill",
+  });
   await expect(rows.locator(".layout-row")).toHaveCount(2);
 
   await rows.locator(".layout-row[data-row='1']").getByRole("button", { name: "Icon 2" }).click();
-  await expect(rows.locator(".layout-row[data-row='1'] [data-symbol='leaf.fill']")).toHaveAttribute("aria-pressed", "true");
+  await expect(rows.locator(".layout-row[data-row='1'] [data-symbol='leaf.fill']")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 // 80: an icon the phone stopped offering is refused in its words, and the list is read again without it.

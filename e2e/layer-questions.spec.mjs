@@ -8,8 +8,10 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "esri-layer");
 });
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 3000: the server's answers are one switch; the identify request is sent once typed.
 test("an Esri layer's Questions are set from its Options", async ({ page }) => {
@@ -33,6 +35,7 @@ test("an Esri layer's Questions are set from its Options", async ({ page }) => {
   await field.fill("https://gis.example/identify?x={lon}");
   await field.press("Enter");
   expect(await asked).toMatchObject({ layer, identifyRequest: "https://gis.example/identify?x={lon}" });
-  await expect(panel.getByRole("textbox", { name: "Identify request" }))
-    .toHaveValue("https://gis.example/identify?x={lon}");
+  await expect(panel.getByRole("textbox", { name: "Identify request" })).toHaveValue(
+    "https://gis.example/identify?x={lon}",
+  );
 });

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DetailsLayout, Device, OptionSection, Portable } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
@@ -250,5 +250,15 @@ describe("Edit layer's card and parts", () => {
       fireEvent.click(screen.getByRole("tab", { name: tab }));
       expect(screen.getByRole("status").textContent).toContain("Map markers");
     }
+  });
+
+  // 289 a refused change draws the whole page anew, which must not send the tab back to General
+  it("keeps the tab picked when the page is drawn anew", () => {
+    open([appearance, address]);
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    cleanup();
+    render(<Layers portable={portable} />);
+    expect(screen.getByRole("tab", { name: "Data" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("textbox", { name: "Address" })).toBeTruthy();
   });
 });

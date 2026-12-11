@@ -8,8 +8,10 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "laid-out-layer");
 });
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 const reread = (page) => page.waitForResponse((response) => response.url().includes("layer-options"));
 
@@ -84,8 +86,13 @@ test("a section, a text block and a button are translated", async ({ page }) => 
   let asked = sent(page);
   await sectionPart.getByRole("textbox", { name: "Title 1 · Slovak" }).fill("Fakty");
   await sectionPart.getByRole("textbox", { name: "Title 1 · Slovak" }).press("Enter");
-  expect(await asked).toMatchObject({ details: "translation", target: "section", section: "0", language: "sk",
-    text: "Fakty" });
+  expect(await asked).toMatchObject({
+    details: "translation",
+    target: "section",
+    section: "0",
+    language: "sk",
+    text: "Fakty",
+  });
 
   const textPart = text.locator("details.translations");
   await textPart.locator("summary").click();
@@ -93,7 +100,14 @@ test("a section, a text block and a button are translated", async ({ page }) => 
   asked = sent(page);
   await textPart.getByRole("textbox", { name: "Text 1.2 · German" }).fill("Über");
   await textPart.getByRole("textbox", { name: "Text 1.2 · German" }).press("Enter");
-  expect(await asked).toMatchObject({ target: "text", section: "0", block: "1", was: "t1", language: "de", text: "Über" });
+  expect(await asked).toMatchObject({
+    target: "text",
+    section: "0",
+    block: "1",
+    was: "t1",
+    language: "de",
+    text: "Über",
+  });
 
   await pickPart(page, "Action buttons");
   const actions = panel.locator(".settings-pane [data-part='actions']");
@@ -122,8 +136,13 @@ test("a section, a text block and a button are translated", async ({ page }) => 
   asked = sent(page);
   await placedPart.getByRole("textbox", { name: /· German$/ }).fill("Neuer Knopf");
   await placedPart.getByRole("textbox", { name: /· German$/ }).press("Enter");
-  expect(await asked).toMatchObject({ target: "button", section: "0", was: expect.stringMatching(/^h/), language: "de",
-    text: "Neuer Knopf" });
+  expect(await asked).toMatchObject({
+    target: "button",
+    section: "0",
+    was: expect.stringMatching(/^h/),
+    language: "de",
+    text: "Neuer Knopf",
+  });
 });
 
 // 81: a language the phone no longer speaks is refused in its words, and the part stays usable.

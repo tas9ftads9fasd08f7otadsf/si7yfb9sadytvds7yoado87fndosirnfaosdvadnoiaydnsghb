@@ -1,6 +1,6 @@
 "use client";
 
-import { type DragEvent, Fragment, useState } from "react";
+import { type DragEvent, Fragment } from "react";
 import { groundID } from "@/lib/ground";
 import { hasParts, type LayerPart, partsOffered } from "@/lib/layer-parts";
 import { movedPast, originGroups, type OriginGroup } from "@/lib/origins";
@@ -13,6 +13,7 @@ import {
   offers,
   removeLayer,
   shownMapOf,
+  showLayerPart,
   toggleAddingPackages,
   toggleOptions,
   toggleOrigin,
@@ -52,7 +53,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
   );
   const isOpen = useViewer((state) => state.optionsOpen.has(layer.id));
   const mapName = useViewer((state) => shownMapOf(state)?.name);
-  const [picked, pick] = useState<LayerPart>("general");
+  const picked = useViewer((state) => state.layerPart.get(layer.id) ?? "general");
   const parted = hasParts(sections);
   const parts = partsOffered(sections);
   const part = parts.includes(picked) ? picked : "general";
@@ -133,7 +134,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
             name={layer.name}
             facts={[listed.kind, mapName].filter(Boolean).join(" \u00B7 ")}
           />
-          {parted ? <LayerTabs parts={parts} part={part} pick={pick} /> : null}
+          {parted ? <LayerTabs parts={parts} part={part} pick={(each) => showLayerPart(layer.id, each)} /> : null}
           {parted && part === "general" ? (
             <div className="card layer-general">
               <div className="field">

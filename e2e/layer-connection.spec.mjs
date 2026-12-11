@@ -17,8 +17,10 @@ async function openConnection(page) {
   return page.locator(`[data-options='${layer}']`);
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 2999: a group is switched per connection; one Settings holds off waits for the override.
 test("a layer's connection switches go with the transport and group", async ({ page }) => {

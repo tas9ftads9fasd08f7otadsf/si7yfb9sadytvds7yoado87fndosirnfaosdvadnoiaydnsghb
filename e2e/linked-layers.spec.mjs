@@ -52,6 +52,8 @@ test("a layer is coloured by a linked key's values, a district with no row too",
   let asked = sent(page);
   await panel.getByRole("combobox", { name: "Add a linked layer" }).selectOption(results);
   await asked;
+  // 289 the link is Data's, the value key and its colours are Styling's
+  await layerPart(page.locator(`#editBody [data-layer='${districts}']`), "Styling");
   await expect(panel.locator("datalist option[value='{@results.winner}']")).toHaveCount(1);
 
   asked = sent(page);

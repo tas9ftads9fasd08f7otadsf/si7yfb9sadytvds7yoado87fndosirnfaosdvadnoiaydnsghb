@@ -17,8 +17,10 @@ async function openRoads(page) {
   return page.locator(`[data-options='${roads}']`);
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 69: the key lists one country's signs, drawn by the phone; another is found by name and picked.
 test("the signs' key shows one country at a time, found by its name", async ({ page, request }) => {

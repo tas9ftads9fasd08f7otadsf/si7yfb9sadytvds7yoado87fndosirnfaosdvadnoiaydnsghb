@@ -8,8 +8,10 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "laid-out-layer");
 });
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 async function openLayout(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -64,8 +66,14 @@ test("a text block's heading, value and style are edited", async ({ page }) => {
   let asked = sent(page);
   await text.getByRole("textbox", { name: "Title" }).fill("Line");
   await text.getByRole("textbox", { name: "Title" }).press("Enter");
-  expect(await asked).toMatchObject({ details: "edit", section: "0", block: "1", was: "t1", title: "Line",
-    value: "{note}" });
+  expect(await asked).toMatchObject({
+    details: "edit",
+    section: "0",
+    block: "1",
+    was: "t1",
+    title: "Line",
+    value: "{note}",
+  });
 
   asked = sent(page);
   await text.getByRole("textbox", { name: "Value" }).fill("{line}");
@@ -75,8 +83,9 @@ test("a text block's heading, value and style are edited", async ({ page }) => {
   asked = sent(page);
   await text.getByRole("combobox", { name: "Text" }).selectOption("warning");
   expect(await asked).toMatchObject({ details: "edit", was: "t1", style: "warning" });
-  await expect(panel.locator(".settings-pane .layout-block[data-handle='t1']").getByRole("combobox", { name: "Text" }))
-    .toHaveValue("warning");
+  await expect(
+    panel.locator(".settings-pane .layout-block[data-handle='t1']").getByRole("combobox", { name: "Text" }),
+  ).toHaveValue("warning");
 });
 
 // 50: sections are added, titled and removed; the last one stays.

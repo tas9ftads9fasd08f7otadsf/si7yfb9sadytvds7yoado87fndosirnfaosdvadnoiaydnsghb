@@ -8,8 +8,10 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "laid-out-layer");
 });
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 const reread = (page) => page.waitForResponse((response) => response.url().includes("layer-options"));
 
@@ -40,8 +42,9 @@ test("the Details header takes a title and an icon", async ({ page }) => {
   // 111 W16's icon tiles in place of a drop-down
   await header.getByRole("group", { name: "Header Icon" }).getByRole("button", { name: "tram.fill" }).click();
   expect(await asked).toMatchObject({ details: "header", title: "{line}", symbol: "tram.fill" });
-  await expect(header.getByRole("group", { name: "Header Icon" }).getByRole("button", { name: "tram.fill" }))
-    .toHaveAttribute("aria-pressed", "true");
+  await expect(
+    header.getByRole("group", { name: "Header Icon" }).getByRole("button", { name: "tram.fill" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 // 55: the action buttons are added, switched, given a custom button that is edited, and removed.

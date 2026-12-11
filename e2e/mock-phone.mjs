@@ -2561,8 +2561,17 @@ function answerServerLook(layer, query) {
 }
 
 // 251: the part `PeerLayerListing.part(of:)` files a section under.
-const DATA_KEYS = ["take", "answersFromServer", "identifyRequest", "address", "proxy", "connectionOverride",
-  "offlineDownload", "test", "header"];
+const DATA_KEYS = [
+  "take",
+  "answersFromServer",
+  "identifyRequest",
+  "address",
+  "proxy",
+  "connectionOverride",
+  "offlineDownload",
+  "test",
+  "header",
+];
 const DATA_KINDS = ["links", "connection", "headers", "probe"];
 const partOf = (one) =>
   DATA_KINDS.includes(one.kind) || DATA_KEYS.includes(one.key) || one.key?.startsWith("link:") ? "data" : "styling";

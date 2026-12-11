@@ -19,8 +19,10 @@ async function openMarks(page) {
   return panel;
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 64: a dot becomes a badge wearing the phone's first icon, then another icon and its colour.
 test("a drawn file's points wear a badge, its icon and its icon colour", async ({ page }) => {
@@ -43,8 +45,10 @@ test("a drawn file's points wear a badge, its icon and its icon colour", async (
   asked = sent(page);
   await panel.getByRole("group", { name: "Icon colour" }).locator("[data-hex='#E5533D']").click();
   expect(await asked).toMatchObject({ layer, pointIconColour: "#E5533D" });
-  await expect(panel.getByRole("group", { name: "Icon colour" }).locator("[data-hex='#E5533D']"))
-    .toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("group", { name: "Icon colour" }).locator("[data-hex='#E5533D']")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 // 64: an icon alone has no circle, so its padding and icon colour rows go; the size stays.

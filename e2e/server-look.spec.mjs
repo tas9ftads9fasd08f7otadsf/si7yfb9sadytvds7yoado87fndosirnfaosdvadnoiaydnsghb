@@ -1,16 +1,20 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, reset } from "./phone.mjs";
+import { openViewer, phone, reset, layerPart } from "./phone.mjs";
 
 const buses = "6F1E2A10-0000-4000-8000-0000000000B7";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function open(page, request, query = {}) {
   await phone(request, "api-points");
   await phone(request, "server-look", query);
   await openViewer(page, "/e/7q4-k29");
   await page.locator("#editButton").click();
-  await page.locator(`#editBody [data-layer='${buses}']`).getByRole("button", { name: "Options" }).click();
+  const row = page.locator(`#editBody [data-layer='${buses}']`);
+  await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Styling");
   return page.locator(`[data-options='${buses}']`);
 }
 
@@ -35,8 +39,10 @@ test("Review takes one part and keeps the other", async ({ page, request }) => {
   const query = Object.fromEntries(new URL((await asked).url()).searchParams);
   expect(query).toMatchObject({ layer: buses, serverTake: "markers", serverVersion: "5" });
   await expect(panel.getByRole("status")).toHaveCount(0);
-  await expect(panel.getByRole("group", { name: "Dot colour" }).locator("[data-hex='#2E9E5B']"))
-    .toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("group", { name: "Dot colour" }).locator("[data-hex='#2E9E5B']")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 // 172: Keep mine for now stops the banner for that version.
@@ -54,7 +60,8 @@ test("Keep mine for now answers the version and ends the banner", async ({ page,
 test("a part changed here starts on Keep mine", async ({ page, request }) => {
   const panel = await open(page, request, { here: "details" });
   await panel.getByRole("button", { name: "Review" }).click();
-  await expect(panel.getByRole("radiogroup", { name: "Details" }).getByRole("radio", { name: "Keep mine" }))
-    .toHaveAttribute("aria-checked", "true");
+  await expect(
+    panel.getByRole("radiogroup", { name: "Details" }).getByRole("radio", { name: "Keep mine" }),
+  ).toHaveAttribute("aria-checked", "true");
   await expect(panel.getByText("Changed here too")).toBeVisible();
 });

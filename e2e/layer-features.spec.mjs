@@ -17,8 +17,10 @@ async function openFeatures(page) {
   return page.locator(`[data-options='${layer}']`);
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 2998: the line width is a slider sent once it is let go; switches go with the layer.
 test("a drawn file's line width and switches are set from its Options", async ({ page }) => {
@@ -67,7 +69,9 @@ test("a drawn file is narrowed to some of its values", async ({ page }) => {
 test("an open Options panel stays in place while the phone's list is read again", async ({ page }) => {
   const panel = await openFeatures(page);
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
   let reads = 0;
   await page.route("**/layer-options", async (route) => {
     reads += 1;

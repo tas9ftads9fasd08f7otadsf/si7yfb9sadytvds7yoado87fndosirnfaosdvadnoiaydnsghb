@@ -59,6 +59,8 @@ test("a file the phone sends Points in one place for offers Stacking", async ({ 
 test("an Esri layer offers Lines and areas", async ({ page, request }) => {
   const panel = await open(page, request, "esri-layer");
   expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "Lines and areas"]);
+  // 289 the questions are Data's, the marks Styling's
+  await layerPart(page.locator("#editBody .layer-item", { has: panel }), "Data");
   await expect(panel.getByRole("switch", { name: "Answer taps from the server" })).toBeVisible();
 });
 

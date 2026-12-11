@@ -163,6 +163,7 @@ test("the Details layout follows a rename and a delete", async ({ page }) => {
   await expect(page.locator("#assets .totals")).toHaveText("3 pictures · 2 not used");
 
   await panel.locator("#assetsDone").click();
+  await layerPart(page.locator(`#editBody [data-layer='${layer}']`), "Styling");
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await page.locator("#details .layout-pane").waitFor();
   await page.locator("#details .layout-pane .layout-item[data-handle='p2'] .part-card").click();
