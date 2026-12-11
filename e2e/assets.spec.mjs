@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, reset } from "./phone.mjs";
+import { layerPart, openViewer, phone, reset } from "./phone.mjs";
 
 const layer = "6F1E2A10-0000-4000-8000-0000000000A6";
 const PNG = Buffer.from(
@@ -17,6 +17,7 @@ async function openAssets(page) {
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Stops']") });
   await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Data");
   // 260 the Data row says how many pictures and how many are not used
   const open = page.locator(`[data-options='${layer}'] [data-layer-assets]`);
   await expect(open).toContainText("4 pictures · 2 not used");
@@ -187,6 +188,7 @@ test("a layer without assets offers no Assets row", async ({ page, request }) =>
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Styling");
   await page.locator("[data-options='6F1E2A10-0000-4000-8000-0000000000A5'] [data-layer-details]").waitFor();
   await expect(page.locator("[data-layer-assets]")).toHaveCount(0);
 });

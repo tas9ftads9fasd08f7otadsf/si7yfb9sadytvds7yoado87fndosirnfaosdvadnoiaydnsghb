@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, reset } from "./phone.mjs";
+import { openViewer, phone, reset, layerPart } from "./phone.mjs";
 
 const layer = "6F1E2A10-0000-4000-8000-0000000000D1";
 
@@ -13,6 +13,7 @@ async function openMarks(page) {
   await page.locator("#editButton").click();
   const row = page.locator(`#editBody [data-layer='${layer}']`);
   await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Styling");
   const panel = page.locator(`[data-options='${layer}']`);
   await panel.getByRole("tab", { name: "Mark" }).click();
   return panel;
