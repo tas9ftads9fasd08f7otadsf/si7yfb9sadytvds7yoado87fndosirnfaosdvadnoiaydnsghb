@@ -432,6 +432,31 @@ export interface DetailsLayout {
   takesRules?: boolean;
   /** 260 The layer's pictures; only a phone that keeps them sends the list, which shows Picture's sources. */
   assets?: LayerAsset[];
+  /** 288 Copy to the map's other layers from the same source; absent where there are none or from an older phone. */
+  copy?: LayoutCopy | null;
+}
+
+/** 288 `details=copy` lays the others out like this layer; each line is the phone's, in its language. */
+export interface LayoutCopy {
+  siblings: number;
+  button: string;
+  confirm: string;
+  done: string;
+  note: string;
+}
+
+/** 288 A place card as the core's `DetailPlaceCard` writes it, sent back whole; a part with no key is left out. */
+export interface PlaceCardSpec {
+  pictureKey?: string | null;
+  kindKey?: string | null;
+  cuisineKey?: string | null;
+  hoursKey?: string | null;
+  ratingKey?: string | null;
+  reviewsKey?: string | null;
+  priceKey?: string | null;
+  highlightsKey?: string | null;
+  addressKey?: string | null;
+  closesSoonMinutes?: number | null;
 }
 
 /** 260 A rule's operator as the format spells it; a newer one is kept and reads false. */
@@ -549,6 +574,8 @@ export interface BlockSettings {
   weather?: WeatherCardSpec | null;
   /** AVB-010C A bulletin card whole. */
   avalanche?: AvalancheCardSpec | null;
+  /** 288 A place card whole. */
+  place?: PlaceCardSpec | null;
   /** 260 An image block's picture source; its `look` is `icon` or `wide`. */
   picture?: DetailPicture | null;
   /** 283 An Info rows block's link, "" for the point itself, and its rows before Show all. */
