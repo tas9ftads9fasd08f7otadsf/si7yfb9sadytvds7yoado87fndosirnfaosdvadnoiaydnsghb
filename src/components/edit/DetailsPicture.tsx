@@ -133,7 +133,7 @@ function AssetSelect({
 }
 
 /** 260 D3: this layer's pictures as tiles, one picked, and a new one added into the layer. */
-function AssetChooser({
+export function AssetChooser({
   label,
   layout,
   layerID,

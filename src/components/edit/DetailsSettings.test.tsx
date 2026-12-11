@@ -174,6 +174,49 @@ describe("Details settings", () => {
     expect(query()).toMatchObject({ layer: "L", details: "header", symbol: "tram.fill", title: "" });
   });
 
+  // 287 a phone without the picture words keeps the icon tiles alone
+  it("offers no header picture on a phone without its words", () => {
+    show({ ...layout(), assets: [{ name: "danger-3", file: "assets/danger-3.png" }] });
+    expect(screen.queryByRole("combobox", { name: "Header Icon" })).toBeNull();
+  });
+
+  // 287 TestFlight AJsB: Picture sends the first asset's name as the header's icon
+  it("switches the header to a picture", () => {
+    const query = asked();
+    show({
+      ...layout(),
+      words: { ...words, headerPicture: "Picture", headerPictureNote: "Pick an asset" },
+      assets: [{ name: "danger-3", file: "assets/danger-3.png" }],
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Header Icon" }), { target: { value: "picture" } });
+    expect(query()).toMatchObject({ details: "header", symbol: "asset:danger-3", title: "" });
+  });
+
+  // 287 a picture's name may read each point's keys, and Icon takes the picture off
+  it("writes a header picture's name and goes back to an icon", () => {
+    const query = asked();
+    show({
+      ...layout(),
+      header: { title: null, symbol: "asset:danger-3", layerSymbol: "tram" },
+      words: { ...words, headerPicture: "Picture", assetName: "Name", pictureAsset: "Asset" },
+      assets: [],
+    });
+    const name = screen.getByRole("textbox", { name: "Header Name" });
+    expect((name as HTMLInputElement).value).toBe("danger-3");
+    fireEvent.change(name, { target: { value: "danger-{danger}" } });
+    fireEvent.blur(name);
+    expect(query()).toMatchObject({ symbol: "asset:danger-{danger}" });
+    cleanup();
+    const again = asked();
+    show({
+      ...layout(),
+      header: { title: null, symbol: "asset:danger-3", layerSymbol: "tram" },
+      words: { ...words, headerPicture: "Picture" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Header Icon" }), { target: { value: "icon" } });
+    expect(again()).toMatchObject({ symbol: "" });
+  });
+
   // 55, 117: a layout without action buttons offers to add them, and nothing else of them.
   it("adds the action buttons", () => {
     const query = asked();

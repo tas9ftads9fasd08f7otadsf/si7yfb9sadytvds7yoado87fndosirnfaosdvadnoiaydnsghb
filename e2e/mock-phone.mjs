@@ -1987,6 +1987,8 @@ const LAYOUT_WORDS = {
   fromData: "From data",
   fromDataNote: "The key or address this point's data holds.",
   pictureAsset: "Asset",
+  headerPicture: "Picture",
+  headerPictureNote: "Pick an asset, or write its name with a {key} for each point's value.",
   pictureKey: "Key of the value",
   pictureValue: "Value to match",
   pictureOtherwise: "Anything else",
