@@ -24,6 +24,12 @@ export async function editTab(page, name) {
   await page.locator(`#editTabs [aria-selected=true]`, { hasText: name }).waitFor();
 }
 
+// 289 Edit layer shows General, Styling and Data one at a time; a spec picks the tab its controls stand on.
+export async function layerPart(row, name) {
+  await row.getByRole("tab", { name, exact: true }).click();
+  await row.locator("[role=tab][aria-selected=true]", { hasText: name }).waitFor();
+}
+
 // 95 a part of the Details layout is picked by its card; its settings then take the middle pane.
 export async function pickPart(page, name) {
   await page.locator("#details .layout-pane .part-card", { hasText: name }).first().click();

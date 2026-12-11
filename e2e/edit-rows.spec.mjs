@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { editTab, openViewer, reset } from "./phone.mjs";
+import { editTab, layerPart, openViewer, reset } from "./phone.mjs";
 
 test.beforeEach(async ({ request }) => {
   await reset(request);
@@ -50,6 +50,9 @@ test("a layer is renamed and its opacity set; the base layer fades too", async (
   await openEdit(page);
   await openSettings(page, "Trails");
   await expect(layerRow(page, "Trails").getByRole("button", { name: "Delete layer" })).toBeVisible();
+  // 289 the opacity is on Styling, the moves and Delete on General
+  await expect(layerRow(page, "Trails").getByRole("slider", { name: "Opacity" })).toHaveCount(0);
+  await layerPart(layerRow(page, "Trails"), "Styling");
   await expect(layerRow(page, "Trails").getByRole("slider", { name: "Opacity" })).toHaveCount(1);
 
   let asked = sent(page);
@@ -62,6 +65,7 @@ test("a layer is renamed and its opacity set; the base layer fades too", async (
 
   asked = sent(page);
   await openSettings(page, "Mountain huts");
+  await layerPart(layerRow(page, "Mountain huts"), "Styling");
   const opacity = layerRow(page, "Mountain huts").getByRole("slider", { name: "Opacity" });
   await opacity.fill("0.5");
   expect(await asked).toMatchObject({ layer: HUTS, opacity: "0.5" });

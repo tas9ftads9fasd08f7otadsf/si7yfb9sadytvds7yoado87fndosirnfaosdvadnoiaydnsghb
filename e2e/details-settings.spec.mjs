@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, pickPart, reset } from "./phone.mjs";
+import { openViewer, phone, pickPart, reset, layerPart } from "./phone.mjs";
 
 const layer = "6F1E2A10-0000-4000-8000-0000000000A5";
 
@@ -8,8 +8,10 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "laid-out-layer");
 });
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 const reread = (page) => page.waitForResponse((response) => response.url().includes("layer-options"));
 
@@ -18,6 +20,7 @@ async function openLayout(page) {
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Styling");
   // 95 the layout opens as W16's page of its own
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await page.locator("#details .layout-pane").waitFor();
@@ -39,8 +42,9 @@ test("the Details header takes a title and an icon", async ({ page }) => {
   // 111 W16's icon tiles in place of a drop-down
   await header.getByRole("group", { name: "Header Icon" }).getByRole("button", { name: "tram.fill" }).click();
   expect(await asked).toMatchObject({ details: "header", title: "{line}", symbol: "tram.fill" });
-  await expect(header.getByRole("group", { name: "Header Icon" }).getByRole("button", { name: "tram.fill" }))
-    .toHaveAttribute("aria-pressed", "true");
+  await expect(
+    header.getByRole("group", { name: "Header Icon" }).getByRole("button", { name: "tram.fill" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });
 
 // 55: the action buttons are added, switched, given a custom button that is edited, and removed.

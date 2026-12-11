@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, reset } from "./phone.mjs";
+import { openViewer, phone, reset, layerPart } from "./phone.mjs";
 
 const layers = {
   "api-points": ["Buses", "6F1E2A10-0000-4000-8000-0000000000B7"],
@@ -18,7 +18,9 @@ async function open(page, request, which) {
   await openViewer(page, "/e/7q4-k29");
   await page.locator("#editButton").click();
   void name;
-  await page.locator(`#editBody [data-layer='${id}']`).getByRole("button", { name: "Options" }).click();
+  const row = page.locator(`#editBody [data-layer='${id}']`);
+  await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Styling");
   return page.locator(`[data-options='${id}']`);
 }
 
@@ -57,6 +59,8 @@ test("a file the phone sends Points in one place for offers Stacking", async ({ 
 test("an Esri layer offers Lines and areas", async ({ page, request }) => {
   const panel = await open(page, request, "esri-layer");
   expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "Lines and areas"]);
+  // 289 the questions are Data's, the marks Styling's
+  await layerPart(page.locator("#editBody .layer-item", { has: panel }), "Data");
   await expect(panel.getByRole("switch", { name: "Answer taps from the server" })).toBeVisible();
 });
 

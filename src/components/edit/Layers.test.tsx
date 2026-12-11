@@ -192,8 +192,12 @@ describe("Layers", () => {
     fireEvent.click(open);
     expect(open.getAttribute("aria-expanded")).toBe("true");
     const item = document.querySelector('[data-layer="T"]')!;
-    expect(item.querySelector('input[type="range"]')).toBeTruthy();
+    // 289 General holds the moves and Delete, Styling the opacity: one part at a time
+    expect(item.querySelector('input[type="range"]')).toBeNull();
     expect(screen.getByRole("button", { name: "Delete layer" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
+    expect(item.querySelector('input[type="range"]')).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete layer" })).toBeNull();
   });
 
   // 217 TestFlight AM9d: the bottom layer fades too, and only a tile layer sets its contrast
@@ -211,6 +215,8 @@ describe("Layers", () => {
     useViewer.setState({ mapID: "a", device, portable: tiles, editToken: "t", hidden: new Set() });
     render(<Layers portable={tiles} />);
     fireEvent.click(screen.getByRole("button", { name: "Options Base" }));
+    // 289 the opacity is on Styling
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
     expect(screen.getByRole("slider", { name: "Opacity" })).toBeTruthy();
     const contrast = screen.getByRole("slider", { name: "Contrast" }) as HTMLInputElement;
     expect(contrast.value).toBe("0.2");
@@ -218,6 +224,7 @@ describe("Layers", () => {
     expect(decodeURIComponent(String(asked.mock.calls[0]?.[0]))).toContain("contrast=0.35");
     fireEvent.click(screen.getByRole("button", { name: "Options Base" }));
     fireEvent.click(screen.getByRole("button", { name: "Options Trails" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
     expect(screen.queryByRole("slider", { name: "Contrast" })).toBeNull();
   });
 

@@ -15,6 +15,8 @@ import {
   markOf,
   offeredSections,
 } from "@/lib/markers";
+import { AppearanceRow } from "./LayerPage";
+import { inPart, isAppearance, type LayerPart } from "@/lib/layer-parts";
 import { MarkSymbols } from "./MarkSymbols";
 import { ServerLookBanner, ServerLookReview } from "./ServerLook";
 import { Switch } from "../ui/Switch";
@@ -471,6 +473,7 @@ function Probe({ section, scoped }: { section: OptionSection; scoped: Scoped }) 
 
 function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }) {
   const key = section.key ?? "";
+  const part = useContext(PanelPart);
   if (section.kind === "kinds") {
     return (section.items ?? []).map((item) => (
       <div className="row" key={item.id}>
@@ -549,8 +552,8 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   if (section.kind === "details") {
     return section.layout ? (
       <>
-        <OpenDetails layout={section.layout} />
-        {section.layout.assets ? <OpenAssets layout={section.layout} /> : null}
+        {part === "data" ? null : <OpenDetails layout={section.layout} />}
+        {section.layout.assets && part !== "styling" ? <OpenAssets layout={section.layout} /> : null}
       </>
     ) : null;
   }
@@ -642,6 +645,8 @@ function OpenAssets({ layout }: { layout: DetailsLayout }) {
 }
 
 const PanelLayer = createContext("");
+/** 251: the tab a panel stands on, so the Details section splits into its two rows. */
+const PanelPart = createContext<LayerPart | undefined>(undefined);
 
 /** 168: a point layer's panel, titled Map markers, one aspect of its look at a time. */
 function MapMarkers({ id, kind, sections }: { id: string; kind: string; sections: OptionSection[] }) {
@@ -695,32 +700,43 @@ function Sections({ id, sections }: { id: string; sections: OptionSection[] }) {
 /** Edit layer's road, rail, history, name and ski panels, as the phone lists them. */
 export function OptionsPanel({
   id,
-  sections,
+  sections: all,
   kind = "",
   serverLook,
+  part,
 }: {
   id: string;
   sections: OptionSection[];
   kind?: string;
   serverLook?: ServerLookAsk;
+  /** 251: the tab shown; left out, every section stands in one column as on an older phone. */
+  part?: LayerPart;
 }) {
   const [reviewing, setReviewing] = useState(false);
+  const own = part ? inPart(all, part) : all;
+  // 3725: light or dark is the row that opens to its cards, so long as the phone sorts its sections
+  const appearance = part ? own.find(isAppearance) : undefined;
+  const sections = appearance ? own.filter((one) => one !== appearance) : own;
   const marked = drawsPoints(sections);
   const plain = sections.filter((one) => !one.aspect);
   const review = serverLook && reviewing;
+  if (part && !own.length && !serverLook) return null;
   return (
     <PanelLayer.Provider value={id}>
-      <div className="card options" data-options={id}>
-        {review ? (
-          <ServerLookReview id={id} look={serverLook} close={() => setReviewing(false)} />
-        ) : (
-          <>
-            {serverLook ? <ServerLookBanner look={serverLook} review={() => setReviewing(true)} /> : null}
-            <Sections id={id} sections={marked ? plain : offeredSections(kind, sections)} />
-            {marked ? <MapMarkers id={id} kind={kind} sections={sections} /> : null}
-          </>
-        )}
-      </div>
+      <PanelPart.Provider value={part}>
+        <div className="card options" data-options={id}>
+          {review ? (
+            <ServerLookReview id={id} look={serverLook} close={() => setReviewing(false)} />
+          ) : (
+            <>
+              {serverLook ? <ServerLookBanner look={serverLook} review={() => setReviewing(true)} /> : null}
+              {appearance ? <AppearanceRow section={appearance} layer={id} /> : null}
+              <Sections id={id} sections={marked ? plain : offeredSections(kind, sections)} />
+              {marked ? <MapMarkers id={id} kind={kind} sections={sections} /> : null}
+            </>
+          )}
+        </div>
+      </PanelPart.Provider>
     </PanelLayer.Provider>
   );
 }

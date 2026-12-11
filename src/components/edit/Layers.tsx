@@ -2,6 +2,7 @@
 
 import { type DragEvent, Fragment } from "react";
 import { groundID } from "@/lib/ground";
+import { hasParts, type LayerPart, partsOffered } from "@/lib/layer-parts";
 import { movedPast, originGroups, type OriginGroup } from "@/lib/origins";
 import { heldSize } from "@/lib/size";
 import type { Portable, SharedLayer, StackLayer } from "@/lib/types";
@@ -12,6 +13,7 @@ import {
   offers,
   removeLayer,
   shownMapOf,
+  showLayerPart,
   toggleAddingPackages,
   toggleOptions,
   toggleOrigin,
@@ -21,6 +23,7 @@ import { CommitField } from "../ui/CommitField";
 import { MarkTile } from "../ui/MarkTile";
 import { Switch } from "../ui/Switch";
 import { Sym } from "../ui/Sym";
+import { LayerCard, LayerTabs } from "./LayerPage";
 import { OptionsPanel } from "./OptionsPanel";
 
 /** 141 The kind, and beside it what the phone holds of the layer where it sent a size. */
@@ -49,6 +52,13 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
     (state) => state.layerOptions?.layers.find((each) => each.id.toUpperCase() === layer.id.toUpperCase())?.serverLook,
   );
   const isOpen = useViewer((state) => state.optionsOpen.has(layer.id));
+  const mapName = useViewer((state) => shownMapOf(state)?.name);
+  const picked = useViewer((state) => state.layerPart.get(layer.id) ?? "general");
+  const parted = hasParts(sections);
+  const parts = partsOffered(sections);
+  const part = parts.includes(picked) ? picked : "general";
+  // 3713: one part at a time as the app shows it; an older phone's single column keeps every control
+  const shows = (each: LayerPart) => !parted || part === each;
   const isUndrawn = useViewer((state) => state.undrawn.has(layer.id.toLowerCase()));
   const place = peers.indexOf(listed.id);
   const move = (order: string[]) => void change({ kind: "order", layers: order });
@@ -118,66 +128,102 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
       </div>
       {isOpen ? (
         <div className="layer-settings">
-          {/* 217 TestFlight AM9d: the ground fades too, and a tile layer sets its contrast */}
-          <label className="opacity">
-            <span>{words.opacity}</span>
-            <CommitField
-              type="range"
-              min="0"
-              max="1"
-              step="0.05"
-              value={String(layer.opacity ?? 1)}
-              aria-label={words.opacity}
-              onCommit={(opacity) => change({ kind: "layerOpacity", layer: layer.id, opacity })}
-            />
-          </label>
-          {drawsTiles(layer) ? (
-            <label className="opacity">
-              <span>{words.contrast}</span>
-              <CommitField
-                type="range"
-                min="-0.6"
-                max="0.6"
-                step="0.05"
-                value={String(layer.rasterContrast ?? 0)}
-                aria-label={words.contrast}
-                onCommit={(contrast) => change({ kind: "layerContrast", layer: layer.id, contrast })}
-              />
-            </label>
+          <LayerCard
+            symbol={layer.symbol}
+            tint={layer.tintHex}
+            name={layer.name}
+            facts={[listed.kind, mapName].filter(Boolean).join(" \u00B7 ")}
+          />
+          {parted ? <LayerTabs parts={parts} part={part} pick={(each) => showLayerPart(layer.id, each)} /> : null}
+          {parted && part === "general" ? (
+            <div className="card layer-general">
+              <div className="field">
+                <label>{words.name}</label>
+                <CommitField
+                  type="text"
+                  value={layer.name}
+                  aria-label={words.name}
+                  onCommit={(name) => change({ kind: "layerName", layer: layer.id, name })}
+                />
+              </div>
+              <div className="row">
+                <span className="words">{words.kind}</span>
+                <small>{listed.kind}</small>
+              </div>
+            </div>
           ) : null}
-          <div className="buttons">
-            <button
-              type="button"
-              className="pill"
-              aria-label={words.moveUp}
-              disabled={place <= 0}
-              onClick={() => moveBy(-1)}
-            >
-              <Sym name="chevron.up" />
-              {words.moveUp}
-            </button>
-            <button
-              type="button"
-              className="pill"
-              aria-label={words.moveDown}
-              disabled={place < 0 || place >= peers.length - 1}
-              onClick={() => moveBy(1)}
-            >
-              <Sym name="chevron.down" />
-              {words.moveDown}
-            </button>
-            <button
-              type="button"
-              className="pill danger"
-              aria-label={words.deleteLayer}
-              onClick={() => removeLayer(layer)}
-            >
-              <Sym name="trash" />
-              {words.deleteLayer}
-            </button>
-          </div>
+          {/* 217 TestFlight AM9d: the ground fades too, and a tile layer sets its contrast */}
+          {shows("styling") ? (
+            <>
+              <label className="opacity">
+                <span>{words.opacity}</span>
+                <CommitField
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={String(layer.opacity ?? 1)}
+                  aria-label={words.opacity}
+                  onCommit={(opacity) => change({ kind: "layerOpacity", layer: layer.id, opacity })}
+                />
+              </label>
+              {drawsTiles(layer) ? (
+                <label className="opacity">
+                  <span>{words.contrast}</span>
+                  <CommitField
+                    type="range"
+                    min="-0.6"
+                    max="0.6"
+                    step="0.05"
+                    value={String(layer.rasterContrast ?? 0)}
+                    aria-label={words.contrast}
+                    onCommit={(contrast) => change({ kind: "layerContrast", layer: layer.id, contrast })}
+                  />
+                </label>
+              ) : null}
+            </>
+          ) : null}
+          {shows("general") ? (
+            <div className="buttons">
+              <button
+                type="button"
+                className="pill"
+                aria-label={words.moveUp}
+                disabled={place <= 0}
+                onClick={() => moveBy(-1)}
+              >
+                <Sym name="chevron.up" />
+                {words.moveUp}
+              </button>
+              <button
+                type="button"
+                className="pill"
+                aria-label={words.moveDown}
+                disabled={place < 0 || place >= peers.length - 1}
+                onClick={() => moveBy(1)}
+              >
+                <Sym name="chevron.down" />
+                {words.moveDown}
+              </button>
+              <button
+                type="button"
+                className="pill danger"
+                aria-label={words.deleteLayer}
+                onClick={() => removeLayer(layer)}
+              >
+                <Sym name="trash" />
+                {words.deleteLayer}
+              </button>
+            </div>
+          ) : null}
           {sections ? (
-            <OptionsPanel id={layer.id} sections={sections} kind={listed.kind} serverLook={serverLook} />
+            <OptionsPanel
+              id={layer.id}
+              sections={sections}
+              kind={listed.kind}
+              serverLook={serverLook}
+              part={parted ? part : undefined}
+            />
           ) : null}
         </div>
       ) : null}

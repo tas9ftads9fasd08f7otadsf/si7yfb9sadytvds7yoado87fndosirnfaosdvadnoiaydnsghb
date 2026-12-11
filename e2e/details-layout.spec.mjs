@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, pickPart, reset } from "./phone.mjs";
+import { openViewer, phone, pickPart, reset, layerPart } from "./phone.mjs";
 
 const layer = "6F1E2A10-0000-4000-8000-0000000000A5";
 
@@ -8,14 +8,17 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "laid-out-layer");
 });
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 async function openLayout(page) {
   await openViewer(page, "/e/7q4-k29");
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Styling");
   // 95 the layout opens as W16's page of its own
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await page.locator("#details .layout-pane").waitFor();
@@ -63,8 +66,14 @@ test("a text block's heading, value and style are edited", async ({ page }) => {
   let asked = sent(page);
   await text.getByRole("textbox", { name: "Title" }).fill("Line");
   await text.getByRole("textbox", { name: "Title" }).press("Enter");
-  expect(await asked).toMatchObject({ details: "edit", section: "0", block: "1", was: "t1", title: "Line",
-    value: "{note}" });
+  expect(await asked).toMatchObject({
+    details: "edit",
+    section: "0",
+    block: "1",
+    was: "t1",
+    title: "Line",
+    value: "{note}",
+  });
 
   asked = sent(page);
   await text.getByRole("textbox", { name: "Value" }).fill("{line}");
@@ -74,8 +83,9 @@ test("a text block's heading, value and style are edited", async ({ page }) => {
   asked = sent(page);
   await text.getByRole("combobox", { name: "Text" }).selectOption("warning");
   expect(await asked).toMatchObject({ details: "edit", was: "t1", style: "warning" });
-  await expect(panel.locator(".settings-pane .layout-block[data-handle='t1']").getByRole("combobox", { name: "Text" }))
-    .toHaveValue("warning");
+  await expect(
+    panel.locator(".settings-pane .layout-block[data-handle='t1']").getByRole("combobox", { name: "Text" }),
+  ).toHaveValue("warning");
 });
 
 // 50: sections are added, titled and removed; the last one stays.

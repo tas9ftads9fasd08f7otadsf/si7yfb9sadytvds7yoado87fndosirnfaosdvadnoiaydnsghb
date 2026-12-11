@@ -2614,6 +2614,22 @@ function answerServerLook(layer, query) {
   return true;
 }
 
+// 251: the part `PeerLayerListing.part(of:)` files a section under.
+const DATA_KEYS = [
+  "take",
+  "answersFromServer",
+  "identifyRequest",
+  "address",
+  "proxy",
+  "connectionOverride",
+  "offlineDownload",
+  "test",
+  "header",
+];
+const DATA_KINDS = ["links", "connection", "headers", "probe"];
+const partOf = (one) =>
+  DATA_KINDS.includes(one.kind) || DATA_KEYS.includes(one.key) || one.key?.startsWith("link:") ? "data" : "styling";
+
 function layerOptions(each) {
   const hidden = (style) => style.adjustments?.hiddenSkiKinds || [];
   const anyDraws = (key) => each.styles.some((style) => style.adjustments?.[key] !== true);
@@ -2703,7 +2719,11 @@ function layerOptions(each) {
   };
   return {
     layers: each.layers
-      .map((layer) => ({ id: layer.id, sections: sections(layer), serverLook: serverLookAsk(layer) }))
+      .map((layer) => ({
+        id: layer.id,
+        sections: sections(layer).map((one) => ({ ...one, part: one.part ?? partOf(one) })),
+        serverLook: serverLookAsk(layer),
+      }))
       .filter((layer) => layer.sections.length),
   };
 }

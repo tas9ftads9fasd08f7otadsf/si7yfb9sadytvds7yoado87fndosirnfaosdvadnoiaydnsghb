@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, reset } from "./phone.mjs";
+import { openViewer, phone, reset, layerPart } from "./phone.mjs";
 
 const districts = "6F1E2A10-0000-4000-8000-0000000000F1";
 const results = "6F1E2A10-0000-4000-8000-0000000000F2";
@@ -14,6 +14,7 @@ async function openOptions(page) {
   await page.locator("#editButton").click();
   const row = page.locator(`#editBody [data-layer='${districts}']`);
   await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, "Data");
   return page.locator(`[data-options='${districts}']`);
 }
 
@@ -51,6 +52,8 @@ test("a layer is coloured by a linked key's values, a district with no row too",
   let asked = sent(page);
   await panel.getByRole("combobox", { name: "Add a linked layer" }).selectOption(results);
   await asked;
+  // 289 the link is Data's, the value key and its colours are Styling's
+  await layerPart(page.locator(`#editBody [data-layer='${districts}']`), "Styling");
   await expect(panel.locator("datalist option[value='{@results.winner}']")).toHaveCount(1);
 
   asked = sent(page);

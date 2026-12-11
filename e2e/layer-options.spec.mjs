@@ -1,16 +1,17 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, reset } from "./phone.mjs";
+import { layerPart, openViewer, phone, reset } from "./phone.mjs";
 
 test.beforeEach(async ({ request }) => {
   await reset(request);
   await phone(request, "ski-and-rail");
 });
 
-async function openOptions(page, layerName) {
+async function openOptions(page, layerName, part = "Styling") {
   await openViewer(page, "/e/7q4-k29");
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator(`input[value='${layerName}']`) });
   await row.getByRole("button", { name: "Options" }).click();
+  await layerPart(row, part);
   return row;
 }
 
@@ -31,6 +32,9 @@ test("only the layers with panels offer Options", async ({ page }) => {
   await expect(trails.locator("[data-options]")).toHaveCount(0);
   const rail = page.locator("#editBody .layer-item", { has: page.locator("input[value='Railways']") });
   await rail.getByRole("button", { name: "Options Railways" }).click();
+  // 289 the options stand on Styling, the moves and Delete on General
+  await expect(rail.locator("[data-options]")).toHaveCount(0);
+  await layerPart(rail, "Styling");
   await expect(rail.locator("[data-options]")).toBeVisible();
 });
 
@@ -73,10 +77,17 @@ test("a layer's look is set from its Options", async ({ page }) => {
   const panel = page.locator("[data-options='6F1E2A10-0000-4000-8000-0000000000F1']");
   const layer = "6F1E2A10-0000-4000-8000-0000000000F1";
 
+  // 3725 light or dark is one row, shut until asked, opening to its three cards
+  const appearance = panel.getByRole("button", { name: /Appearance/ });
+  await expect(appearance).toHaveAttribute("aria-expanded", "false");
+  await expect(panel.locator("[data-appearance-card]")).toHaveCount(0);
+  await appearance.click();
+  await expect(panel.locator("[data-appearance-card]")).toHaveCount(3);
   let asked = sent(page);
-  await panel.getByRole("combobox", { name: "Appearance" }).selectOption("dark");
+  await panel.locator("[data-appearance-card=dark]").click();
   expect(await asked).toMatchObject({ layer, appearance: "dark" });
-  await expect(panel.getByRole("combobox", { name: "Appearance" })).toHaveValue("dark");
+  await expect(panel.locator("[data-appearance-card=dark]")).toHaveAttribute("aria-pressed", "true");
+  await expect(appearance).toContainText("Dark");
 
   asked = sent(page);
   await panel.locator("[data-hex='#2E9E5B']").click();
