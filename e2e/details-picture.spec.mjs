@@ -143,3 +143,24 @@ test("a picture of another type is refused with the phone's words", async ({ pag
   await expect(page.locator("#notice")).toContainText("Only PNG, SVG or JPG pictures");
   expect(await (await request.get("/__test/asset-calls")).json()).toEqual([]);
 });
+
+// 287 TestFlight AJsB: the header wears one of the layer's pictures, named by a point's key
+test("the Details header takes one of the layer's pictures, named by a key", async ({ page }) => {
+  const panel = await openLayout(page);
+  const header = panel.locator("[data-part='header']");
+  let asked = sent(page);
+  await header.getByRole("combobox", { name: "Header Icon" }).selectOption("picture");
+  expect(await asked).toMatchObject({ layer, details: "header", symbol: "asset:tram" });
+  await expect(header.getByRole("group", { name: "Asset" }).getByRole("button", { name: "tram" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  asked = sent(page);
+  await header.getByRole("textbox", { name: "Header Name" }).fill("stop-{type}");
+  await header.getByRole("textbox", { name: "Header Name" }).press("Enter");
+  expect(await asked).toMatchObject({ details: "header", symbol: "asset:stop-{type}" });
+  asked = sent(page);
+  await header.getByRole("combobox", { name: "Header Icon" }).selectOption("icon");
+  expect(await asked).toMatchObject({ details: "header", symbol: "" });
+  await expect(header.getByRole("group", { name: "Header Icon" })).toBeVisible();
+});
