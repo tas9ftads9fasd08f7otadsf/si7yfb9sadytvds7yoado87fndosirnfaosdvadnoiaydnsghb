@@ -720,35 +720,6 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge { margin-top: 64px; }
 #editBody .layer-settings .pill:disabled { background: var(--inset); color: var(--tertiary); }
 #editBody .layer-settings .pill.danger { background: var(--cs-red); color: var(--danger); }
 #editBody .layer-settings .card.options { margin: 0; box-shadow: none; background: var(--inset); }
-/* 251 The layer's card, its three parts and Appearance's one row, as the app's Edit layer lays them out. */
-#editBody .layer-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px;
-  background: var(--card); box-shadow: var(--lift); }
-#editBody .layer-card .mark { width: 44px; height: 44px; border-radius: 12px; }
-#editBody .layer-card .mark .sym { font-size: 22px; }
-#editBody .layer-card .words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#editBody .layer-card .words b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#editBody .layer-card .words small { color: var(--sub); font-size: 12px; }
-#editBody .layer-parts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 3px;
-  border-radius: 16px; background: var(--inset); }
-#editBody .layer-parts button { height: 30px; border: 0; border-radius: 13px; background: none; color: var(--text);
-  font-size: 13px; font-weight: 500; }
-#editBody .layer-parts button[aria-selected=true] { background: var(--card); box-shadow: var(--lift); font-weight: 600; }
-#editBody .layer-settings .layer-general { display: flex; flex-direction: column; margin: 0; box-shadow: none;
-  background: var(--inset); }
-#editBody .layer-settings .layer-general .row small { color: var(--sub); }
-#editBody .appearance .row.add { width: 100%; gap: 10px; }
-#editBody .appearance .row.add .words small { color: var(--sub); }
-#editBody .appearance-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
-  padding: 4px 6px 6px; }
-#editBody .appearance-cards button { display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 8px 6px; border: 0; border-radius: 16px; background: var(--card); color: var(--text); font-size: 12px;
-  box-shadow: inset 0 0 0 1px var(--sep); }
-#editBody .appearance-cards button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
-#editBody .appearance-cards .swatch { width: 100%; height: 38px; border-radius: 10px; background: #FFFFFF;
-  box-shadow: inset 0 0 0 1px var(--sep); }
-#editBody .appearance-cards [data-appearance-card=dark] .swatch { background: #1C1C1E; }
-#editBody .appearance-cards [data-appearance-card=automatic] .swatch {
-  background: linear-gradient(90deg, #FFFFFF 50%, #1C1C1E 50%); }
 #editBody .list > .row + .row, #editBody .card > .row + .row, #serverBody .list > .row + .row {
   box-shadow: inset 0 1px 0 var(--sep); }
 
