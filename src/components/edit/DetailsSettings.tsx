@@ -7,7 +7,7 @@ import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit }
 import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
-import { PictureFields } from "./DetailsPicture";
+import { AssetChooser, PictureFields } from "./DetailsPicture";
 import { RulesRow } from "./DetailsRules";
 import { Translations } from "./DetailsTranslations";
 
@@ -166,13 +166,24 @@ function RowIcon({
   );
 }
 
+/** 287 A header icon naming one of the layer's pictures, `{key}`s and all. */
+export const HEADER_PICTURE = "asset:";
+
+/** The picture's name a header icon holds, or undefined for a symbol. */
+export const headerPicture = (symbol?: string | null): string | undefined =>
+  symbol?.startsWith(HEADER_PICTURE) ? symbol.slice(HEADER_PICTURE.length).trim() : undefined;
+
 /** The header's title template and icon, both sent each time as the phone stores both. */
-export function HeaderFields({ layout, send }: { layout: DetailsLayout; send: Send }) {
+export function HeaderFields({ layout, layerID, send }: { layout: DetailsLayout; layerID: string; send: Send }) {
   const { words } = layout;
   const header = layout.header;
   if (!header) return null;
   const set = (fields: Record<string, string>) =>
     send({ details: "header", title: header.title ?? "", symbol: header.symbol ?? "", ...fields });
+  const assets = layout.assets ?? [];
+  const picture = headerPicture(header.symbol);
+  // 287 TestFlight AJsB: a phone that sends the words takes a picture for the header
+  const offersPicture = words.headerPicture !== undefined && (assets.length > 0 || picture !== undefined);
   return (
     <div className="layout-header block-fields" data-part="header">
       <span className="words">{words.header}</span>
@@ -190,13 +201,45 @@ export function HeaderFields({ layout, send }: { layout: DetailsLayout; send: Se
         takes={layout.takesTranslations}
         send={(language, text) => send({ details: "translation", target: "header", language, text })}
       />
-      <SymbolChoice
-        label={`${words.header} ${words.icon}`}
-        value={header.symbol}
-        layout={layout}
-        none={words.layerIcon ?? ""}
-        onPick={(symbol) => set({ symbol })}
-      />
+      {offersPicture ? (
+        <select
+          aria-label={`${words.header} ${words.icon}`}
+          value={picture === undefined ? "icon" : "picture"}
+          onChange={(event) =>
+            set({ symbol: event.target.value === "picture" ? HEADER_PICTURE + (assets[0]?.name ?? "") : "" })
+          }
+        >
+          <option value="icon">{words.icon}</option>
+          <option value="picture">{words.headerPicture}</option>
+        </select>
+      ) : null}
+      {picture === undefined ? (
+        <SymbolChoice
+          label={`${words.header} ${words.icon}`}
+          value={header.symbol}
+          layout={layout}
+          none={words.layerIcon ?? ""}
+          onPick={(symbol) => set({ symbol })}
+        />
+      ) : (
+        <>
+          <AssetChooser
+            label={words.pictureAsset ?? ""}
+            layout={layout}
+            layerID={layerID}
+            chosen={picture}
+            onPick={(name) => set({ symbol: HEADER_PICTURE + name })}
+          />
+          <CommitField
+            value={picture}
+            aria-label={`${words.header} ${words.assetName}`}
+            placeholder="danger-{danger}"
+            spellCheck={false}
+            onCommit={(name) => name.trim() && set({ symbol: HEADER_PICTURE + name.trim() })}
+          />
+          <small>{words.headerPictureNote}</small>
+        </>
+      )}
       <small>{words.headerTitleNote}</small>
     </div>
   );

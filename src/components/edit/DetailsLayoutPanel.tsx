@@ -8,7 +8,7 @@ import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 import { DetailsPreview } from "./DetailsPreview";
 import "./rules-assets.css";
-import { ActionsFields, BlockSettingsFields, HeaderFields, TapsFields } from "./DetailsSettings";
+import { ActionsFields, BlockSettingsFields, HeaderFields, TapsFields, headerPicture } from "./DetailsSettings";
 import { Translations } from "./DetailsTranslations";
 
 type Send = (query: Record<string, string>) => void;
@@ -274,7 +274,13 @@ function LayoutList({
           data-card="header"
           onClick={() => pick({ kind: "header" })}
         >
-          <MarkTile symbol={layout.header.symbol || layout.header.layerSymbol} />
+          <MarkTile
+            symbol={
+              headerPicture(layout.header.symbol) === undefined
+                ? layout.header.symbol || layout.header.layerSymbol
+                : layout.header.layerSymbol
+            }
+          />
           <span className="words">
             <small>{words.header}</small>
             <b>{layout.header.title || words.layerIcon}</b>
@@ -396,7 +402,7 @@ function Settings({
     return (
       <>
         <PaneTitle title={words.header} />
-        <HeaderFields layout={layout} send={send} />
+        <HeaderFields layout={layout} layerID={layerID} send={send} />
       </>
     );
   }
