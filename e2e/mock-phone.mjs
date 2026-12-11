@@ -2042,7 +2042,10 @@ function detailsSections(layer) {
         limit: 10,
         parts: [],
         keys: layer.keys ?? ["line", "note"],
-        offers: [{ id: "text", title: "Text" }, ...(layer.takesPlace ? [{ id: "placeCard", title: "Place card" }] : [])],
+        offers: [
+          { id: "text", title: "Text" },
+          ...(layer.takesPlace ? [{ id: "placeCard", title: "Place card" }] : []),
+        ],
         // 288: Copy where the map has other layers from the layer's source, as `PeerWebDetailsListing.Copy`.
         ...(layer.siblings
           ? {
@@ -2113,7 +2116,11 @@ function detailsSections(layer) {
 // 288: the place card's parts as `PeerWebDetailsListing.placeChoices` names them, by their JSON field.
 const PLACE_PARTS = ["picture", "kind", "cuisine", "hours", "rating", "reviews", "price", "highlights", "address"];
 const PLACE_CHOICES = {
-  placeParts: PLACE_PARTS.map((part) => ({ id: `${part}Key`, title: part[0].toUpperCase() + part.slice(1), detail: `The ${part}` })),
+  placeParts: PLACE_PARTS.map((part) => ({
+    id: `${part}Key`,
+    title: part[0].toUpperCase() + part.slice(1),
+    detail: `The ${part}`,
+  })),
   placeHints: PLACE_PARTS.map((part) => ({ id: `${part}Key`, title: `{${part}}` })),
 };
 
@@ -2506,7 +2513,9 @@ function editLayout(layer, query) {
       kind: "placeCard",
       name: "Place card",
       counts: true,
-      settings: { place: { kindKey: "amenity", hoursKey: "opening_hours", addressKey: "{addr:street} {addr:housenumber}" } },
+      settings: {
+        place: { kindKey: "amenity", hoursKey: "opening_hours", addressKey: "{addr:street} {addr:housenumber}" },
+      },
     });
   } else if (op === "copy") {
     if (!layer.siblings) return false;

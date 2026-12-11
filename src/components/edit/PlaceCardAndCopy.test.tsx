@@ -26,7 +26,11 @@ const words = {
 
 const parts = ["picture", "kind", "cuisine", "hours", "rating", "reviews", "price", "highlights", "address"];
 
-const placed: PlaceCardSpec = { kindKey: "amenity", hoursKey: "opening_hours", addressKey: "{addr:street} {addr:housenumber}" };
+const placed: PlaceCardSpec = {
+  kindKey: "amenity",
+  hoursKey: "opening_hours",
+  addressKey: "{addr:street} {addr:housenumber}",
+};
 
 const layout = (extra: Partial<DetailsLayout> = {}, card: PlaceCardSpec = placed): DetailsLayout => ({
   sections: [

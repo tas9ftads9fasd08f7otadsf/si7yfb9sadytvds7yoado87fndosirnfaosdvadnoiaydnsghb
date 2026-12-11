@@ -10,7 +10,9 @@ test.beforeEach(async ({ request }) => {
 });
 
 const sent = (page) =>
-  page.waitForRequest((request) => request.url().includes("/edit?")).then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 async function openLayout(page) {
   await openViewer(page, "/e/7q4-k29");
