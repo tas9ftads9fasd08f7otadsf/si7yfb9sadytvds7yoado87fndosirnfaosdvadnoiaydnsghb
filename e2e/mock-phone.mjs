@@ -2042,12 +2042,38 @@ function detailsSections(layer) {
         limit: 10,
         parts: [],
         keys: layer.keys ?? ["line", "note"],
-        offers: [{ id: "text", title: "Text" }],
+        offers: [
+          { id: "text", title: "Text" },
+          ...(layer.takesPlace ? [{ id: "placeCard", title: "Place card" }] : []),
+        ],
+        // 288: Copy where the map has other layers from the layer's source, as `PeerWebDetailsListing.Copy`.
+        ...(layer.siblings
+          ? {
+              copy: {
+                siblings: layer.siblings,
+                button: `Copy Details to ${layer.siblings} other layers`,
+                confirm: `Tap again to lay out ${layer.siblings} layers like this`,
+                done: `The map's ${layer.siblings} other layers from the same source show this now.`,
+                note: "Lays out the map's other layers from the same source as this one.",
+              },
+            }
+          : {}),
         ...(phone.takesTranslations ? { takesTranslations: true } : {}),
         ...(layer.takesRules ? { takesRules: true } : {}),
         ...(layer.assets ? { assets: layer.assets } : {}),
         ...(layer.samples ? { samples: layer.samples, sampleNote: "Tap a point on the map first" } : {}),
-        words: { ...LAYOUT_WORDS, used: `${used} of 10 content blocks used` },
+        words: {
+          ...LAYOUT_WORDS,
+          ...(layer.takesPlace
+            ? {
+                closesSoon: "Closes soon",
+                closesSoonNote: "Open turns to Closes soon this long before closing.",
+                noKeyShown: "No key set",
+                weatherKeysNote: "Each part shows the value of its key.",
+              }
+            : {}),
+          used: `${used} of 10 content blocks used`,
+        },
         header: {
           title: layer.header?.title ?? null,
           symbol: layer.header?.symbol ?? null,
@@ -2071,7 +2097,7 @@ function detailsSections(layer) {
           isOn: !(layer.tapsOff ?? []).includes(kind),
         })),
         symbols: ["tram.fill", "star.fill"],
-        choices: LAYOUT_CHOICES,
+        choices: layer.takesPlace ? { ...LAYOUT_CHOICES, ...PLACE_CHOICES } : LAYOUT_CHOICES,
         // 80: an older phone sends none of the groups, so the page offers no row icon.
         ...(phone.listsRowIcons === false
           ? {}
@@ -2087,6 +2113,17 @@ function detailsSections(layer) {
 }
 
 // 80: the icon picker's groups and the marks a row may wear, as `PeerWebDetailsSettings` allows them.
+// 288: the place card's parts as `PeerWebDetailsListing.placeChoices` names them, by their JSON field.
+const PLACE_PARTS = ["picture", "kind", "cuisine", "hours", "rating", "reviews", "price", "highlights", "address"];
+const PLACE_CHOICES = {
+  placeParts: PLACE_PARTS.map((part) => ({
+    id: `${part}Key`,
+    title: part[0].toUpperCase() + part.slice(1),
+    detail: `The ${part}`,
+  })),
+  placeHints: PLACE_PARTS.map((part) => ({ id: `${part}Key`, title: `{${part}}` })),
+};
+
 const SYMBOL_GROUPS = [
   { title: "Transport", symbols: ["tram.fill", "bus.fill", "car.fill"] },
   { title: "Nature", symbols: ["leaf.fill", "mountain.2.fill"] },
@@ -2462,14 +2499,31 @@ function editLayout(layer, query) {
   const held = () => sections[number("section")]?.blocks[number("block")];
   const op = query.get("details");
   const byHandle =
-    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow"].includes(op) ||
+    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow", "placeCard"].includes(op) ||
     (["showWhen", "picture"].includes(op) && !query.has("button")) ||
     (op === "buttonPlace" && query.has("was"));
   if (op === "translation") return translate(layer, query, held);
   const refused = refusedSymbol(held(), query);
   if (refused) return refused;
   if (byHandle && held()?.handle !== query.get("was")) return false;
-  if (op === "add") {
+  if (op === "add" && query.get("kind") === "placeCard") {
+    // 288: the card the app offers, as `DetailPlaceCard.offered`
+    sections[number("section")].blocks.splice(number("place"), 0, {
+      handle: `p${Date.now()}`,
+      kind: "placeCard",
+      name: "Place card",
+      counts: true,
+      settings: {
+        place: { kindKey: "amenity", hoursKey: "opening_hours", addressKey: "{addr:street} {addr:housenumber}" },
+      },
+    });
+  } else if (op === "copy") {
+    if (!layer.siblings) return false;
+    layer.copied = (layer.copied ?? 0) + 1;
+  } else if (op === "placeCard") {
+    if (held()?.kind !== "placeCard") return false;
+    held().settings = { place: JSON.parse(query.get("card")) };
+  } else if (op === "add") {
     sections[number("section")].blocks.splice(number("place"), 0, {
       handle: `n${Date.now()}`,
       kind: query.get("kind"),
@@ -4851,6 +4905,14 @@ function testControl(route, query, response) {
         ],
       });
       break;
+    case "/__test/details-place-copy": {
+      // 288: the laid out layer takes a place card and has two layers from its source
+      const layer = phone.maps[0].layers.find((one) => one.layout);
+      Object.assign(layer, { takesPlace: true, siblings: 2, copied: 0 });
+      break;
+    }
+    case "/__test/details-copied":
+      return json(response, phone.maps[0].layers.find((one) => one.layout)?.copied ?? 0);
     case "/__test/picture-layer": {
       // 260: a layer whose Details layout takes rules and pictures, with a few assets and points.
       phone.maps[0].layers.push({

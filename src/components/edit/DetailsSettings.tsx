@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { type AvalancheCardSpec, listedParts, movedPart, shownParts, switchedPart } from "@/lib/avalanche";
-import type { DetailsLayout, LayoutBlock, LayoutButton, WeatherCardSpec } from "@/lib/types";
+import type { DetailsLayout, LayoutBlock, LayoutButton, PlaceCardSpec, WeatherCardSpec } from "@/lib/types";
 import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit } from "@/lib/weather";
 import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
@@ -437,6 +437,33 @@ export function ActionsFields({ layout, send }: { layout: DetailsLayout; send: S
   );
 }
 
+/** 288 3478: lays the map's other layers from the same source out like this one, asked twice as the app asks. */
+export function CopyField({ layout, send }: { layout: DetailsLayout; send: Send }) {
+  const [asking, setAsking] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { copy } = layout;
+  if (!copy) return null;
+  return (
+    <div className="layout-copy" data-part="copy">
+      <button
+        type="button"
+        className="pill"
+        data-confirm={asking}
+        onClick={() => {
+          if (asking) {
+            send({ details: "copy" });
+            setCopied(true);
+          }
+          setAsking(!asking);
+        }}
+      >
+        {asking ? copy.confirm : copy.button}
+      </button>
+      <small>{copied ? copy.done : copy.note}</small>
+    </div>
+  );
+}
+
 /** 114: TestFlight ANfx, which of the layer's shapes a tap opens the sheet on. */
 export function TapsFields({ layout, send }: { layout: DetailsLayout; send: Send }) {
   const { words, taps } = layout;
@@ -663,6 +690,9 @@ function KindFields({
       </div>
     );
   }
+  if (block.kind === "placeCard" && settings.place) {
+    return <PlaceCardFields card={settings.place} place={place} layout={layout} send={send} />;
+  }
   if (block.kind === "weatherCard" && settings.weather) {
     return <WeatherCardFields card={settings.weather} place={place} layout={layout} send={send} />;
   }
@@ -717,6 +747,71 @@ function AddRow({
       />
       <button type="submit">{words.addRow}</button>
     </form>
+  );
+}
+
+/** The core's `DetailPlaceCard.closesSoonDefault`, stored as none. */
+const CLOSES_SOON = 30;
+
+/** 288 3667: the place card's keys and Closes soon as the app's `DetailPlaceCardSettings`, sent back whole. */
+function PlaceCardFields({
+  card,
+  place,
+  layout,
+  send,
+}: {
+  card: PlaceCardSpec;
+  place: Place;
+  layout: DetailsLayout;
+  send: Send;
+}) {
+  const { words } = layout;
+  const keysID = useId();
+  const hints = layout.choices?.placeHints ?? [];
+  const set = (changed: PlaceCardSpec) => send({ details: "placeCard", ...place, card: JSON.stringify(changed) });
+  return (
+    <div className="block-fields place-fields">
+      <small>{words.card}</small>
+      {(layout.choices?.placeParts ?? []).map((part) => {
+        const held = card[part.id as keyof PlaceCardSpec];
+        const key = typeof held === "string" ? held : "";
+        return (
+          <div className="row layout-row" key={part.id} data-part={part.id}>
+            <span className="words">{part.title}</span>
+            <CommitField
+              value={shownKey(key)}
+              aria-label={part.title}
+              placeholder={hints.find((hint) => hint.id === part.id)?.title ?? "{key}"}
+              list={keysID}
+              spellCheck={false}
+              autoCapitalize="off"
+              onCommit={(line) => set({ ...card, [part.id]: storedKey(line) || null })}
+            />
+            <small>{key ? part.detail : words.noKeyShown}</small>
+          </div>
+        );
+      })}
+      <small>{words.weatherKeysNote}</small>
+      <datalist id={keysID}>
+        {layout.keys.map((key) => (
+          <option key={key} value={`{${key}}`} />
+        ))}
+      </datalist>
+      <CommitField
+        type="number"
+        min={0}
+        max={120}
+        step={15}
+        value={String(card.closesSoonMinutes ?? CLOSES_SOON)}
+        aria-label={words.closesSoon}
+        onCommit={(minutes) => {
+          const read = Math.round(Number(minutes));
+          const held = minutes.trim() && Number.isFinite(read) ? Math.min(120, Math.max(0, read)) : CLOSES_SOON;
+          set({ ...card, closesSoonMinutes: held === CLOSES_SOON ? null : held });
+        }}
+      />
+      <small>{words.closesSoonNote}</small>
+    </div>
   );
 }
 

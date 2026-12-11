@@ -8,7 +8,14 @@ import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 import { DetailsPreview } from "./DetailsPreview";
 import "./rules-assets.css";
-import { ActionsFields, BlockSettingsFields, HeaderFields, TapsFields, headerPicture } from "./DetailsSettings";
+import {
+  ActionsFields,
+  BlockSettingsFields,
+  CopyField,
+  HeaderFields,
+  TapsFields,
+  headerPicture,
+} from "./DetailsSettings";
 import { Translations } from "./DetailsTranslations";
 
 type Send = (query: Record<string, string>) => void;
@@ -125,9 +132,11 @@ export function AddContent({ layout, section, send }: { layout: DetailsLayout; s
       : kind === "avalancheCard" && layout.avalanche
         ? layout.avalanche
         : null;
+  // 288 a place card is added with the keys the app offers, then set in its own settings
   const ready =
     part != null ||
     card != null ||
+    kind === "placeCard" ||
     (needs[kind] != null &&
       (fields.value ?? "").trim() !== "" &&
       (kind !== "link" || (fields.label ?? "").trim() !== ""));
@@ -202,6 +211,7 @@ type Picked = { kind: "header" } | { kind: "actions" } | { kind: "block"; sectio
 const blockIcon: Record<string, string> = {
   connectionCard: "rectangle.and.text.magnifyingglass",
   rows: "list.bullet",
+  placeCard: "fork.knife",
   weatherCard: "thermometer.snowflake",
   avalancheCard: "mountain.2",
   text: "text.alignleft",
@@ -379,6 +389,7 @@ function LayoutList({
       </button>
       <small className="used">{layout.used >= layout.limit ? words.full : words.used}</small>
       <TapsFields layout={layout} send={send} />
+      <CopyField layout={layout} send={send} />
     </>
   );
 }
