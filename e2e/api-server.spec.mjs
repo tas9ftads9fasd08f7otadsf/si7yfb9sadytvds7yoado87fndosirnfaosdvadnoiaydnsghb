@@ -73,3 +73,51 @@ test("an Esri layer's page shows what it publishes, without a scope", async ({ p
   await expect(layer.locator("#serverLayerPublished")).toContainText("Slovakia");
   await expect(layer.locator("#serverScopePill")).toHaveCount(0);
 });
+
+// 294: an API server's layer page sets its look as the app's Edit layer does, kept on the server.
+test("an API layer's look is set on its server's page and read back", async ({ page, request }) => {
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#editButton").click();
+  await page.locator("#addLayer").click();
+  await addFrom(page, "server");
+  await page.locator("#serverKind").selectOption("api");
+  await page.locator("#serverAddress").fill("https://api.caffes.test/v1/items.json");
+  await page.locator("#serverName").fill("Caffès");
+  await page.locator("#addServer").click();
+  await expect(page.locator("[data-server]").filter({ hasText: "Caffès" })).toBeVisible();
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#railServers").click();
+  await page.locator("[data-server-card]", { hasText: "Caffès" }).getByRole("button", { name: "View Caffès" }).click();
+  await page.locator("#serverLayers").getByRole("button", { name: "items" }).click();
+
+  const editor = page.locator("#serverLookEditor");
+  await expect(editor.locator("[data-layer-card]")).toContainText("items");
+  // one part has options, so there are no parts to pick between
+  await expect(editor.locator(".layer-parts")).toHaveCount(0);
+  await expect(page.locator("#serverLayerVersion")).toContainText("Saving makes version 1.");
+  const asked = page.waitForRequest((one) => one.url().includes("/look?"));
+  await editor.locator("[data-hex='#E5533D']").click();
+  const query = new URL((await asked).url());
+  expect(query.pathname).toMatch(/\/servers\/[^/]+\/look$/);
+  expect(Object.fromEntries(query.searchParams)).toMatchObject({ tint: "#E5533D" });
+  await expect(editor.locator("[data-hex='#E5533D']")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#serverLayerVersion")).toContainText("Saving makes version 2.");
+  await editor.screenshot({ path: "test-results/server-look-editor.png" });
+
+  await page.reload();
+  await expect(page.locator("#serverLookEditor [data-hex='#E5533D']")).toHaveAttribute("aria-pressed", "true");
+  const saves = await (await request.get("/__test/server-look-saves")).json();
+  expect(saves).toHaveLength(1);
+  // the Details layout and Test belong to a map's layer
+  await expect(page.locator("#serverLookEditor .open-details")).toHaveCount(0);
+});
+
+// 294: only an API server's layer has a look to set; an Esri layer's page has no editor.
+test("a layer of any other server has no look editor", async ({ page }) => {
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#railServers").click();
+  await page.locator("[data-server-card]", { hasText: "ZBGIS" }).getByRole("button", { name: "View ZBGIS" }).click();
+  await page.locator("#serverLayers").getByRole("button", { name: "Parcels E" }).click();
+  await expect(page.locator("#serverLayerPage")).toBeVisible();
+  await expect(page.locator("#serverLookEditor")).toHaveCount(0);
+});
