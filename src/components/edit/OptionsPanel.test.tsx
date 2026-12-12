@@ -443,7 +443,7 @@ describe("OptionsPanel's signs key", () => {
     it("sends what is picked, and an empty pick as blank", async () => {
       const sent = asked();
       useViewer.setState({ coveragePlaces: places });
-      show([coverage("{\"countries\":[\"SK\"]}", "SK")]);
+      show([coverage('{"countries":["SK"]}', "SK")]);
       fireEvent.click(screen.getByRole("button", { name: "SK" }));
       expect(document.querySelector("#coveragePickers")).not.toBeNull();
       fireEvent.click(document.querySelector("button[data-id=SK]") as HTMLElement);
@@ -456,7 +456,7 @@ describe("OptionsPanel's signs key", () => {
     it("builds on the coverage it holds, and sends a mountain pick beside it", async () => {
       const sent = asked();
       useViewer.setState({ coveragePlaces: places });
-      show([coverage("{\"countries\":[\"SK\"]}", "SK")]);
+      show([coverage('{"countries":["SK"]}', "SK")]);
       fireEvent.click(screen.getByRole("button", { name: "SK" }));
       fireEvent.click(screen.getByRole("button", { name: "Every mountain range" }));
       await act(async () => {});

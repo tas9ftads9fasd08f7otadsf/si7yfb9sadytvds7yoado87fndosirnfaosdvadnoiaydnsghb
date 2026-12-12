@@ -338,7 +338,7 @@ function reset() {
     discarded: [],
     esriAsks: [],
     serverLookAnswers: [],
-  apiAnswerEdits: [],
+    apiAnswerEdits: [],
     legendEverywhere: true,
     ownsSettings: true,
     shares: freshShares(),
@@ -1026,7 +1026,12 @@ const API_RATES = [
 ];
 
 function coverageWords(coverage) {
-  const named = [coverage?.world ? "Whole world" : null, coverage?.mountains ? "Every mountain range" : null, ...(coverage?.countries || []), ...(coverage?.regions || [])];
+  const named = [
+    coverage?.world ? "Whole world" : null,
+    coverage?.mountains ? "Every mountain range" : null,
+    ...(coverage?.countries || []),
+    ...(coverage?.regions || []),
+  ];
   const taken = named.filter(Boolean).join(", ");
   const left = [...(coverage?.exclude?.countries || []), ...(coverage?.exclude?.regions || [])].join(", ");
   return (taken || (coverage ? "Whole world" : "Not limited")) + (left ? " · except " + left : "");

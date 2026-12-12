@@ -15,8 +15,7 @@ function parsed(written?: string | null): Coverage {
   }
 }
 
-const isEmpty = (coverage: Coverage) =>
-  !SIDE_KEYS.some((key) => coverage[key] != null) && !coverage.exclude;
+const isEmpty = (coverage: Coverage) => !SIDE_KEYS.some((key) => coverage[key] != null) && !coverage.exclude;
 
 /** 295 Where an API layer asks, as the phone's Coverage page picks it: the row says it, a tap opens the picks. */
 export function LayerCoverage({
