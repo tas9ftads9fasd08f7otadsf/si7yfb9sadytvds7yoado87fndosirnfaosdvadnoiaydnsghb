@@ -224,11 +224,14 @@ const blockIcon: Record<string, string> = {
 export function DetailsLayoutPanel({
   layout,
   scoped,
+  onSend,
 }: {
   layout: DetailsLayout;
   scoped: (query: Record<string, string>) => Record<string, string>;
+  /** 296 A layout laid out before its layer exists keeps its steps itself, and has no tapped point to preview. */
+  onSend?: Send;
 }) {
-  const send: Send = (query) => void setLayout(scoped(query));
+  const send: Send = (query) => (onSend ? onSend(query) : void setLayout(scoped(query)));
   const [picked, setPicked] = useState<Picked>(
     layout.header
       ? { kind: "header" }
@@ -244,15 +247,17 @@ export function DetailsLayoutPanel({
       <div className="details-pane settings-pane">
         <Settings layout={layout} picked={picked} layerID={scoped({}).layer ?? ""} send={send} />
       </div>
-      <div className="details-pane preview-pane">
-        <div className="sheet">
-          {layout.samples ? (
-            <DetailsPreview layout={layout} layer={scoped({}).layer ?? ""} />
-          ) : (
-            <p className="empty">{layout.sampleNote}</p>
-          )}
+      {onSend ? null : (
+        <div className="details-pane preview-pane">
+          <div className="sheet">
+            {layout.samples ? (
+              <DetailsPreview layout={layout} layer={scoped({}).layer ?? ""} />
+            ) : (
+              <p className="empty">{layout.sampleNote}</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

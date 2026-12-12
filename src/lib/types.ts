@@ -726,6 +726,8 @@ export interface APIRead {
   answer?: unknown;
   keepsCookie?: boolean;
   choices?: { spellings: APIChoice[]; orders: APIChoice[]; refresh: APIChoice[]; cookieAges: APIChoice[] };
+  /** 296 The tapped point's Details layout over the steps sent, for a phone that lays one out before adding. */
+  layout?: OptionSection;
 }
 
 /** 3397: how the phone asks beyond the reading: its cookie page, a typed cookie, the colour. */
@@ -733,6 +735,8 @@ export interface APIAsk {
   cookies?: CookiePreflight | null;
   cookie?: string;
   tint?: string | null;
+  /** 296 The Details layout's steps, each a `details` change as Edit layer sends one; the phone replays them. */
+  ops?: Record<string, string>[];
 }
 
 /** 60: what the phone's Test or Read said about a layer's address. */

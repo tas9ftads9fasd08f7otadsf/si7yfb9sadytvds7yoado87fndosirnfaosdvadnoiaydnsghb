@@ -42,6 +42,10 @@ export function apiAskQuery(ask: APIAsk = {}): Record<string, string> {
   const query: Record<string, string> = {};
   if (ask.cookies?.isOn) query.cookies = JSON.stringify(ask.cookies);
   if (ask.tint) query.tint = ask.tint;
+  if (ask.ops) {
+    query.layout = "1";
+    query.ops = JSON.stringify(ask.ops);
+  }
   return query;
 }
 

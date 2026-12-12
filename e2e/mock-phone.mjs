@@ -1765,7 +1765,7 @@ function coffeeRead(query, cookie) {
   };
 }
 
-function apiRead(query, cookie) {
+function apiReadOnly(query, cookie) {
   if (!/^https:\/\//.test(query.get("address") || "")) return null;
   if (new URL(query.get("address")).host === "coffee.example") return coffeeRead(query, cookie);
   const reading = query.has("reading")
@@ -1797,6 +1797,39 @@ function apiRead(query, cookie) {
     keepsCookie: Boolean(cookie || phone.keptCookie),
     choices: API_CHOICES,
   };
+}
+
+// 296: as `PeerWebAPIDraft` replays the page's steps over the layer's default layout.
+const DRAFT_ROWS = {
+  handle: "d1",
+  kind: "rows",
+  name: "Info rows",
+  counts: true,
+  settings: { look: "nameAboveValue", icons: true, hidesEmpty: true, rows: [] },
+};
+
+function draftedLayer(read, query) {
+  const layer = { symbol: "bus", keys: read.keys, layout: [{ title: null, blocks: [structuredClone(DRAFT_ROWS)] }] };
+  let ops;
+  try {
+    ops = JSON.parse(query.get("ops") || "[]");
+  } catch {
+    return null;
+  }
+  for (const op of ops) {
+    const made = editLayout(layer, new URLSearchParams(op));
+    if (made === false || Array.isArray(made)) return null;
+  }
+  return { layer, ops };
+}
+
+function apiRead(query, cookie) {
+  const read = apiReadOnly(query, cookie);
+  if (!read || query.get("layout") !== "1") return read;
+  const drafted = draftedLayer(read, query);
+  if (!drafted) return null;
+  const [section] = detailsSections({ ...drafted.layer, samples: [{ caption: "Bus", properties: read.samples }] });
+  return { ...read, layout: section };
 }
 
 // 260: what the core does with a layout when a layer's asset is renamed or deleted.
@@ -2525,7 +2558,7 @@ function editLayout(layer, query) {
     held().settings = { place: JSON.parse(query.get("card")) };
   } else if (op === "add") {
     sections[number("section")].blocks.splice(number("place"), 0, {
-      handle: `n${Date.now()}`,
+      handle: query.get("id") || `n${Date.now()}`,
       kind: query.get("kind"),
       name: "Text",
       value: query.get("value"),
@@ -4303,13 +4336,23 @@ async function answer(request, response) {
     const read = apiRead(url.searchParams, cookie);
     if (!read?.points) return send(response, 409, "None of those items had a coordinate this app could read.");
     if (cookie) phone.keptCookie = cookie;
-    phone.apiAdds.push({ reading: read.reading, tint: url.searchParams.get("tint"), cookie, address: url.href });
+    const drafted = draftedLayer(read, url.searchParams);
+    if (!drafted) return send(response, 409, "The layout changed on the phone; it is shown again as it is now");
+    phone.apiAdds.push({
+      reading: read.reading,
+      tint: url.searchParams.get("tint"),
+      cookie,
+      address: url.href,
+      ops: drafted.ops,
+      layout: drafted.layer.layout,
+    });
     each.layers.push({
       id: randomUUID().toUpperCase(),
       name: url.searchParams.get("name") || read.name,
       kind: "API",
       symbol: "antenna.radiowaves.left.and.right",
       isEnabled: true,
+      ...(drafted.ops.length ? { layout: drafted.layer.layout } : {}),
     });
     each.revision += 1;
     return json(response, portable(each));
