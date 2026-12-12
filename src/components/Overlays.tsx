@@ -13,7 +13,11 @@ import { Sym } from "./ui/Sym";
 /** 105 Where the pointer is; the zoom is the badge's, and `[` is told by the side bar's button. */
 export function StatusBar() {
   const pointer = useViewer((state) => state.pointerText);
-  return <footer id="status"><span id="pointer">{pointer}</span></footer>;
+  return (
+    <footer id="status">
+      <span id="pointer">{pointer}</span>
+    </footer>
+  );
 }
 
 const megabytes = (bytes: number) => (bytes / 1_000_000).toFixed(1);
@@ -24,16 +28,25 @@ function bootSteps(words: Words, loading: Loading | null): { id: string; text: s
   const steps: { id: string; text: string; done: boolean }[] = [];
   const { engine, zones } = loading;
   if (engine) {
-    const said = engine.total == null ? words.loadingEngineSoFar
-      : filledIn(words.loadingEngine, "total", megabytes(engine.total));
-    steps.push({ id: "engine", text: filledIn(said, "done", megabytes(engine.done)), done: engine.done === engine.total });
+    const said =
+      engine.total == null ? words.loadingEngineSoFar : filledIn(words.loadingEngine, "total", megabytes(engine.total));
+    steps.push({
+      id: "engine",
+      text: filledIn(said, "done", megabytes(engine.done)),
+      done: engine.done === engine.total,
+    });
   }
   if (zones && zones.total > 0) {
-    steps.push({ id: "zones", text: filledIn(filledIn(words.loadingZones, "done", String(zones.done)), "total", String(zones.total)),
-      done: zones.done === zones.total });
+    steps.push({
+      id: "zones",
+      text: filledIn(filledIn(words.loadingZones, "done", String(zones.done)), "total", String(zones.total)),
+      done: zones.done === zones.total,
+    });
   }
-  if (loading.records > 0) steps.push({ id: "records", text: filledIn(words.loadingRecords, "count", String(loading.records)), done: false });
-  if (loading.files > 0) steps.push({ id: "files", text: filledIn(words.loadingFiles, "count", String(loading.files)), done: false });
+  if (loading.records > 0)
+    steps.push({ id: "records", text: filledIn(words.loadingRecords, "count", String(loading.records)), done: false });
+  if (loading.files > 0)
+    steps.push({ id: "files", text: filledIn(words.loadingFiles, "count", String(loading.files)), done: false });
   return steps;
 }
 
@@ -42,8 +55,10 @@ export function Boot() {
   const words = useViewer((state) => state.words);
   const loading = useViewer((state) => state.loading);
   const stopped = useViewer((state) => state.loadFailed);
-  const settled = useViewer((state) => state.device != null || state.connected === false
-    || (state.standing != null && state.standing !== "admitted"));
+  const settled = useViewer(
+    (state) =>
+      state.device != null || state.connected === false || (state.standing != null && state.standing !== "admitted"),
+  );
   if (settled) return null;
   return (
     <div id="boot" role="status">
@@ -52,10 +67,16 @@ export function Boot() {
       <p>{filledIn(words.loadingApp, "app", words.app)}</p>
       <ul id="bootSteps">
         {bootSteps(words, loading).map((step) => (
-          <li key={step.id} className={step.done ? "done" : undefined}>{step.text}</li>
+          <li key={step.id} className={step.done ? "done" : undefined}>
+            {step.text}
+          </li>
         ))}
       </ul>
-      {stopped ? <p id="bootStopped" role="alert">{filledIn(words.loadingStopped, "reason", stopped)}</p> : null}
+      {stopped ? (
+        <p id="bootStopped" role="alert">
+          {filledIn(words.loadingStopped, "reason", stopped)}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -65,18 +86,31 @@ export function LoadingBar() {
   const words = useViewer((state) => state.words);
   const busy = useViewer((state) => state.picking || state.mapBusy);
   if (!busy) return null;
-  return <div id="loadingBar" role="progressbar" aria-label={words.loading}><i /></div>;
+  return (
+    <div id="loadingBar" role="progressbar" aria-label={words.loading}>
+      <i />
+    </div>
+  );
 }
 
 /** 85 Over the map: the layers this browser cannot draw, and why. */
 export function UndrawnNote() {
   const words = useViewer((state) => state.words);
-  const names = useViewer(useShallow((state) => (shownMapOf(state)?.layers ?? [])
-    .filter((layer) => state.undrawn.has(layer.id.toLowerCase())).map((layer) => layer.name)));
+  const names = useViewer(
+    useShallow((state) =>
+      (shownMapOf(state)?.layers ?? [])
+        .filter((layer) => state.undrawn.has(layer.id.toLowerCase()))
+        .map((layer) => layer.name),
+    ),
+  );
   if (names.length === 0) return null;
   return (
     <div id="undrawnNote" role="status">
-      {names.map((name) => <div key={name}><b>{name}</b> {words.layerUndrawn}</div>)}
+      {names.map((name) => (
+        <div key={name}>
+          <b>{name}</b> {words.layerUndrawn}
+        </div>
+      ))}
     </div>
   );
 }
@@ -87,7 +121,10 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div className="list skeleton" role="status" aria-label={words.loading}>
       {Array.from({ length: rows }, (_, index) => (
-        <div className="row pending" key={index}><span className="mark small" /><span className="bar" /></div>
+        <div className="row pending" key={index}>
+          <span className="mark small" />
+          <span className="bar" />
+        </div>
       ))}
     </div>
   );
@@ -95,7 +132,11 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 
 export function Notice() {
   const text = useViewer((state) => state.notice);
-  return <div id="notice" role="status" className={text ? "shown" : undefined}>{text ?? ""}</div>;
+  return (
+    <div id="notice" role="status" className={text ? "shown" : undefined}>
+      {text ?? ""}
+    </div>
+  );
 }
 
 /** Stays while the phone does not answer; the page keeps asking, so nothing is reloaded. */
@@ -105,7 +146,9 @@ export function Offline() {
   if (connected !== false) return null;
   return (
     <div id="offline" role="alert">
-      <div className="spinner" /><b>{words.notConnected}</b><span>{words.reconnecting}</span>
+      <div className="spinner" />
+      <b>{words.notConnected}</b>
+      <span>{words.reconnecting}</span>
     </div>
   );
 }
@@ -117,15 +160,27 @@ export function RegionOffer() {
   const said = (sentence: string) => filledIn(sentence, "region", offer?.region.name ?? "");
   let content = null;
   if (offer?.kind === "downloading") {
-    content = <span><Sym name="arrow.down.circle" />{said(words.downloadingRegion)}</span>;
+    content = (
+      <span>
+        <Sym name="arrow.down.circle" />
+        {said(words.downloadingRegion)}
+      </span>
+    );
   } else if (offer && canEdit) {
-    content = <button type="button" id="regionDownload" onClick={() => downloadRegion(offer.region)}>
-      <Sym name="arrow.down.circle" />{said(words.downloadRegion)}
-    </button>;
+    content = (
+      <button type="button" id="regionDownload" onClick={() => downloadRegion(offer.region)}>
+        <Sym name="arrow.down.circle" />
+        {said(words.downloadRegion)}
+      </button>
+    );
   } else if (offer) {
     content = <span>{said(words.regionNotOnPhone)}</span>;
   }
-  return <div id="regionOffer" role="status" style={{ display: content ? "flex" : "none" }}>{content}</div>;
+  return (
+    <div id="regionOffer" role="status" style={{ display: content ? "flex" : "none" }}>
+      {content}
+    </div>
+  );
 }
 
 export function Gate() {
@@ -152,7 +207,11 @@ export function Gate() {
         <div className="sheet">
           <AppIcon size={64} className="gate-icon" />
           <p className="app-name">{words.app}</p>
-          {refused ? null : <div id="gateMark"><div className="spinner" /></div>}
+          {refused ? null : (
+            <div id="gateMark">
+              <div className="spinner" />
+            </div>
+          )}
           <h1 id="gateTitle">{refused ? words.refusedTitle : words.notConnected}</h1>
           <p id="gateText">{refused ? words.refusedText : words.reconnecting}</p>
         </div>
@@ -168,7 +227,11 @@ export function Gate() {
           <h1 id="gateTitle">{words.signInTitle}</h1>
           <p id="gateText">{words.signInText}</p>
           <div id="signIn" ref={signIn} />
-          {unanswered && <p id="signInUnanswered" role="alert">{words.signInUnanswered}</p>}
+          {unanswered && (
+            <p id="signInUnanswered" role="alert">
+              {words.signInUnanswered}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -182,7 +245,9 @@ export function Gate() {
         <h1 id="gateTitle">{removed ? words.removedTitle : words.waiting}</h1>
         <p id="gateText">{removed ? words.removedText : words.waitingText}</p>
         <p id="gateDevice">{device}</p>
-        <button id="askToJoin" type="button" hidden={!removed} disabled={asking} onClick={ask}>{words.askToJoin}</button>
+        <button id="askToJoin" type="button" hidden={!removed} disabled={asking} onClick={ask}>
+          {words.askToJoin}
+        </button>
       </div>
     </div>
   );
@@ -192,7 +257,11 @@ const noChange = () => () => undefined;
 
 /** Read in the browser; the export's own render has no navigator and offers nothing. */
 function useOpensTheApp(): boolean {
-  return useSyncExternalStore(noChange, () => opensTheApp(navigator.userAgent, navigator.maxTouchPoints), () => false);
+  return useSyncExternalStore(
+    noChange,
+    () => opensTheApp(navigator.userAgent, navigator.maxTouchPoints),
+    () => false,
+  );
 }
 
 function wasClosed(): boolean {
@@ -213,14 +282,26 @@ export function AppOffer() {
     setClosed(true);
     try {
       sessionStorage.setItem(APP_OFFER_CLOSED_KEY, "1");
-    } catch { /* closed for this page only */ }
+    } catch {
+      /* closed for this page only */
+    }
   };
   return (
     <div id="appOffer" className="glass">
       <AppIcon size={28} />
-      <a id="openInApp" href={APP_LINK}>{words.openInApp}</a>
-      <button type="button" className="tool round" id="appOfferClose" aria-label={words.close} title={words.close}
-        onClick={close}><Sym name="xmark" /></button>
+      <a id="openInApp" href={APP_LINK}>
+        {words.openInApp}
+      </a>
+      <button
+        type="button"
+        className="tool round"
+        id="appOfferClose"
+        aria-label={words.close}
+        title={words.close}
+        onClick={close}
+      >
+        <Sym name="xmark" />
+      </button>
     </div>
   );
 }

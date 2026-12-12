@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { editTab, openViewer, phone, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openGeneral(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -15,7 +17,10 @@ const row = (page) => page.locator("#privacy [data-switch=lock]").getByRole("swi
 const asks = async (request) => (await phone(request, "face-asks")).asks;
 
 // 118: the phone asks Face ID, then the map is locked and takes no other edit.
-test("a map is locked once the phone's person confirms, and takes no other edit until unlocked", async ({ page, request }) => {
+test("a map is locked once the phone's person confirms, and takes no other edit until unlocked", async ({
+  page,
+  request,
+}) => {
   await openGeneral(page);
   await expect(page.locator("#editBody h2", { hasText: "Privacy" })).toBeVisible();
   await expect(page.locator("#privacy")).toContainText("Asks for Face ID or the passcode before it is shown or edited");
