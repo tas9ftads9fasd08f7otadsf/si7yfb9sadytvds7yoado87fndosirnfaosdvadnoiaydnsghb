@@ -364,10 +364,11 @@ export interface OptionSection {
     | "symbols"
     | "signKey"
     | "links"
-    | "valueColours";
+    | "valueColours"
+    | "coverage";
   title?: string;
   /** 168: the part of a point layer's look it belongs to. */
-  aspect?: "colour" | "mark" | "text" | "stacking" | "linesAndAreas";
+  aspect?: "colour" | "mark" | "text" | "shown" | "stacking" | "linesAndAreas";
   /** 251: the Edit layer tab it stands on; General is the page's own. Older phones send none. */
   part?: "styling" | "data";
   footnote?: string;
@@ -924,6 +925,16 @@ export interface ServerLayerPage {
   footnote: string;
 }
 
+/** 294 An API server's layer look as Edit layer lists it: the card's facts and the options of the one layer. */
+export interface ServerLook {
+  layer: string;
+  name: string;
+  kind: string;
+  symbol?: string | null;
+  tintHex?: string | null;
+  sections: OptionSection[];
+}
+
 /** 187 The server form's address part as sent; a header without a value keeps the phone's. */
 export interface ServerForm {
   kind: string;
@@ -1024,7 +1035,7 @@ export interface MapSwitches {
   editedStyles?: string[];
   /** 62 Who loses the map deleted, as the Maps sheet asks; absent where it offers no Delete. */
   deletion?: "onlyYou" | "everyone" | "yourList";
-  /** 118 Edit map's lock, asked of the phone's person when switched; absent from older phones. */
+  /** 118 Edit map's lock, asked of the phone's person; absent from older phones. */
   lock?: LockOffer;
 }
 

@@ -109,6 +109,26 @@ describe("Gate", () => {
     expect(document.querySelector("#gate .gate-icon")).not.toBeNull();
     expect(document.querySelector("#gateMark")).toBeNull();
   });
+
+  // 298 the sign-in and the refusal name the app under its icon, with no symbol beside it
+  it("names the app on the sign-in and the refusal, with no symbol but its icon", () => {
+    for (const standing of ["signedOut", "refused"] as const) {
+      act(() => useViewer.setState({ standing }));
+      const { container, unmount } = render(<Gate />);
+      expect(container.querySelector(".app-name")?.textContent).toBe("Riki Maps");
+      expect(container.querySelector("#gateMark")).toBeNull();
+      expect(container.querySelector(".sym")).toBeNull();
+      unmount();
+    }
+  });
+
+  // 298 waiting to be let in keeps its spinner, and the app's name above it
+  it("names the app over the spinner while the phone is asked", () => {
+    act(() => useViewer.setState({ standing: "waiting" }));
+    const { container } = render(<Gate />);
+    expect(container.querySelector(".app-name")?.textContent).toBe("Riki Maps");
+    expect(container.querySelector("#gateMark .spinner")).not.toBeNull();
+  });
 });
 
 describe("Boot", () => {
