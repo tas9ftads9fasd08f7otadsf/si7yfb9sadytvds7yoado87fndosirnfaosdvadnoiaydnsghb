@@ -2665,9 +2665,16 @@ function lookPage(look) {
 // 294: the same edits a map's layer takes, made on the look's bench; each saved change is a version.
 function editLook(look, query) {
   const bench = { id: look.id, layers: [look], styles: [{ id: "bench", name: "", adjustments: {} }], revision: 0 };
-  const stub = { status: 200, writeHead(status) { this.status = status; }, end() {} };
+  const stub = {
+    status: 200,
+    writeHead(status) {
+      this.status = status;
+    },
+    end() {},
+  };
   if (query.get("layer") !== look.id) return [404, ""];
-  if (["order", "removeLayer", "shown", "addPackages"].some((key) => query.has(key))) return [409, "Edit layer offers no such setting for this layer"];
+  if (["order", "removeLayer", "shown", "addPackages"].some((key) => query.has(key)))
+    return [409, "Edit layer offers no such setting for this layer"];
   edit(bench, query, stub);
   if (stub.status === 200) {
     look.version += 1;
