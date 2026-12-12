@@ -275,6 +275,7 @@ const set = useViewer.setState;
 
 // Guards and timers no screen shows.
 const busy = {
+  places: false,
   sessionStarted: false,
   heartbeat: undefined as ReturnType<typeof setTimeout> | undefined,
   notice: undefined as ReturnType<typeof setTimeout> | undefined,
@@ -1677,6 +1678,15 @@ export async function loadCoverage() {
   if (!summary?.ok || (!coveragePlaces && !places?.ok) || mapID !== get().mapID) return;
   if (places?.ok) set({ coveragePlaces: places.value });
   set({ coverage: summary.value });
+}
+
+/** 295 The places a layer's coverage picks from, asked once and kept. */
+export async function loadCoveragePlaces() {
+  if (get().coveragePlaces || busy.places) return;
+  busy.places = true;
+  const answer = await editing(() => backend.coveragePlaces(), { quiet: true });
+  busy.places = false;
+  if (answer?.ok && !get().coveragePlaces) set({ coveragePlaces: answer.value });
 }
 
 export const toggleCoverageShown = () => set({ coverageShown: !get().coverageShown });

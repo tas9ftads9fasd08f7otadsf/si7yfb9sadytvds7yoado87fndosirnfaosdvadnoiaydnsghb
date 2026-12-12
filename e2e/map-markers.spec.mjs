@@ -24,13 +24,13 @@ async function open(page, request, which) {
   return page.locator(`[data-options='${id}']`);
 }
 
-const tabs = (panel) => panel.getByRole("tablist", { name: "Map markers" }).getByRole("tab").allInnerTexts();
+const tabs = (panel) => panel.getByRole("tablist", { name: "Map content" }).getByRole("tab").allInnerTexts();
 
-// 168: an API layer's page is Map markers and stacks, but holds no lines or areas.
+// 168, 291: an API layer's page is Map content and stacks, but holds no lines or areas.
 test("an API layer offers Stacking and not Lines and areas", async ({ page, request }) => {
   const panel = await open(page, request, "api-points");
-  await expect(panel.getByRole("heading", { name: "Map markers" })).toBeVisible();
-  expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "Stacking"]);
+  await expect(panel.getByRole("heading", { name: "Map content" })).toBeVisible();
+  expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "On the map", "Stacking"]);
   const asked = page.waitForRequest((one) => one.url().includes("/edit?"));
   await panel.getByRole("tab", { name: "Stacking" }).click();
   await panel.getByRole("switch", { name: "Stack close points" }).click();
@@ -45,14 +45,14 @@ test("a file layer offers Lines and areas and not Stacking", async ({ page, requ
   await expect(panel.getByRole("slider", { name: "Line width" })).toBeVisible();
 });
 
-// 251 TestFlight AIKo: a GeoJSON file the phone groups offers Grouped or Overlap.
-test("a file the phone sends Points in one place for offers Stacking", async ({ page, request }) => {
+// 251 TestFlight AIKo, 291: a GeoJSON file shows everything, a sample or groups on On the map.
+test("a file the phone sends where features crowd for offers On the map", async ({ page, request }) => {
   const panel = await open(page, request, "crowded-file");
-  expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "Stacking", "Lines and areas"]);
-  await panel.getByRole("tab", { name: "Stacking" }).click();
+  expect(await tabs(panel)).toEqual(["Colour", "Mark", "Text", "On the map", "Lines and areas"]);
+  await panel.getByRole("tab", { name: "On the map" }).click();
   const asked = page.waitForRequest((one) => one.url().includes("/edit?"));
-  await panel.getByRole("combobox", { name: "Points in one place" }).selectOption("overlap");
-  expect(new URL((await asked).url()).searchParams.get("stacking")).toBe("overlap");
+  await panel.getByRole("combobox", { name: "Where features crowd" }).selectOption("sample");
+  expect(new URL((await asked).url()).searchParams.get("crowding")).toBe("sample");
 });
 
 // 168: an Esri layer offers Lines and areas beside its own questions.

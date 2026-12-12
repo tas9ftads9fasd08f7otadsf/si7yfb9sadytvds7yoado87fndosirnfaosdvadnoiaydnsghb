@@ -16,6 +16,7 @@ import {
   offeredSections,
 } from "@/lib/markers";
 import { AppearanceRow } from "./LayerPage";
+import { LayerCoverage } from "./LayerCoverage";
 import { inPart, isAppearance, type LayerPart } from "@/lib/layer-parts";
 import { MarkSymbols } from "./MarkSymbols";
 import { ServerLookBanner, ServerLookReview } from "./ServerLook";
@@ -549,6 +550,7 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   if (section.kind === "links") return <Links section={section} scoped={scoped} />;
   if (section.kind === "valueColours") return <ValueColours section={section} scoped={scoped} />;
   if (section.kind === "probe") return <Probe section={section} scoped={scoped} />;
+  if (section.kind === "coverage") return <LayerCoverage section={section} scoped={scoped} />;
   if (section.kind === "details") {
     return section.layout ? (
       <>
@@ -648,7 +650,7 @@ const PanelLayer = createContext("");
 /** 251: the tab a panel stands on, so the Details section splits into its two rows. */
 const PanelPart = createContext<LayerPart | undefined>(undefined);
 
-/** 168: a point layer's panel, titled Map markers, one aspect of its look at a time. */
+/** 168, 291: a point layer's panel, titled Map content, one aspect of its look at a time. */
 function MapMarkers({ id, kind, sections }: { id: string; kind: string; sections: OptionSection[] }) {
   const words = useViewer((state) => state.words);
   const offered = aspectsOffered(kind, sections);
