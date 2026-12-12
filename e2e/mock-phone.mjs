@@ -128,6 +128,7 @@ let phone = {
   serverLookAnswers: [],
   serverLooks: new Map(),
   serverLookSaves: [],
+  apiAnswerEdits: [],
   legendEverywhere: true,
   ownsSettings: true,
   shares: freshShares(),
@@ -341,6 +342,7 @@ function reset() {
     serverLookAnswers: [],
     serverLooks: new Map(),
     serverLookSaves: [],
+    apiAnswerEdits: [],
     legendEverywhere: true,
     ownsSettings: true,
     shares: freshShares(),
@@ -1018,6 +1020,98 @@ const FEATURE_KEYS = [
   "stacking",
 ];
 const API_KEYS = ["line", "status", "colour"];
+// 293: what the Buses answer carried for each key, commonest first, as the phone reads its kept answer.
+const API_VALUES = { line: ["12", "7"], status: ["late", "on time", "early"], colour: ["red"] };
+
+// 293: a colour per value the answer carried, then those coloured though not answered, then (empty).
+function answeredValues(layer) {
+  const tints = layer.valueTints || {};
+  const answered = API_VALUES[layer.tintKey] || [];
+  const extra = Object.keys(tints)
+    .filter((one) => one && tints[one] && !answered.includes(one))
+    .sort();
+  return {
+    kind: "valueColours",
+    title: "Colours by value",
+    footnote: "(empty) colours a feature without the value.",
+    label: "Add a value",
+    layerScoped: true,
+    palette: ["#E5533D", "#2E9E5B"],
+    items: [...answered, ...extra, ""].map((value) => ({
+      id: value,
+      title: value || "(empty)",
+      light: tints[value] || "",
+      dark: tints[value] || "",
+      isOn: Boolean(tints[value]),
+    })),
+  };
+}
+
+// 295: an API layer's Asks again, Where it asks and Last answer, as `PeerWebLayerOptions+APIAnswer` lists them.
+const API_ANSWER_KEYS = ["refresh", "layerCoverage", "keepsAnswer"];
+const API_RATES = [
+  ["0", "On the move"],
+  ["10", "10 sec"],
+  ["60", "1 min"],
+  ["86400", "1 day"],
+];
+
+function coverageWords(coverage) {
+  const named = [
+    coverage?.world ? "Whole world" : null,
+    coverage?.mountains ? "Every mountain range" : null,
+    ...(coverage?.countries || []),
+    ...(coverage?.regions || []),
+  ];
+  const taken = named.filter(Boolean).join(", ");
+  const left = [...(coverage?.exclude?.countries || []), ...(coverage?.exclude?.regions || [])].join(", ");
+  return (taken || (coverage ? "Whole world" : "Not limited")) + (left ? " · except " + left : "");
+}
+
+function apiAnswerSections(layer) {
+  return [
+    {
+      kind: "choice",
+      title: "Asks again",
+      footnote: "",
+      key: "refresh",
+      layerScoped: true,
+      value: String(layer.refreshSeconds || 0),
+      options: API_RATES.map(([id, title]) => ({ id, title, detail: "" })),
+    },
+    {
+      kind: "coverage",
+      title: "Where it asks",
+      footnote: "The map asks this API only where its coverage lies.",
+      key: "layerCoverage",
+      label: coverageWords(layer.coverage),
+      layerScoped: true,
+      value: layer.coverage ? JSON.stringify(layer.coverage) : "",
+    },
+    {
+      kind: "switch",
+      title: "Last answer",
+      footnote: "Drawn at once and offline; asked again as Refresh says",
+      key: "keepsAnswer",
+      label: "Keep its last answer",
+      isOn: layer.keepsAnswer === true,
+      layerScoped: true,
+    },
+  ];
+}
+
+function editApiAnswer(layer, query, key) {
+  const value = query.get(key);
+  if (key === "keepsAnswer") layer.keepsAnswer = value === "1";
+  else if (key === "refresh") {
+    if (!API_RATES.some(([id]) => id === value)) return false;
+    layer.refreshSeconds = Number(value) || undefined;
+  } else {
+    const made = value && value !== "null" ? JSON.parse(value) : null;
+    layer.coverage = made && Object.keys(made).length ? made : undefined;
+  }
+  return true;
+}
 
 // 70: an API layer's Colour and Text rows, as `PeerWebLayerOptions+Features` lists them.
 function apiPointSections(layer) {
@@ -1059,11 +1153,12 @@ function apiPointSections(layer) {
       ? [colour]
       : mode === "fromKey"
         ? [keyed("Colour key", layer.colourKey)]
-        : [keyed("Value key", layer.tintKey), colour]),
+        : [keyed("Value key", layer.tintKey), colour, answeredValues(layer)]),
   ].map((one) => ({ ...one, aspect: "colour" }));
   return [
     ...found,
     ...markSections(layer),
+    crowdingSection(layer),
     {
       kind: "text",
       title: "Text above points",
@@ -1095,6 +1190,7 @@ function apiPointSections(layer) {
       isOn: layer.stacking === true,
       layerScoped: true,
     },
+    ...apiAnswerSections(layer),
   ];
 }
 
@@ -1311,6 +1407,7 @@ function editFeatures(layer, query, key) {
   }
   if (FEATURE_SWITCHES.includes(key)) layer[key] = value === "1";
   if (key === "stacking") layer.stacking = layer.picksStacking ? value : value === "1";
+  if (key === "crowding") layer.crowding = value;
   if (key === "lineWidth") layer.lineWidthScale = Number(value);
   if (key === "valueTint") layer.valueTints = { ...layer.valueTints, [value]: query.get("ink") || undefined };
   const shown = new Set(layer.shownValues || DRAWN_VALUES);
@@ -1327,7 +1424,7 @@ function editFeatures(layer, query, key) {
 }
 
 // 64: Edit layer's Mark rows, as `PeerWebLayerMarks` lists them for a layer whose points the app draws.
-const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour"];
+const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour", "pointHeading"];
 const MARK_ICONS = [
   ["mappin", "Places"],
   ["house.fill", "Places"],
@@ -1337,23 +1434,27 @@ const MARK_ICONS = [
 
 const markOf = (layer) => (!layer.pointIcon ? "dot" : layer.pointIconAlone ? "alone" : "circled");
 
-// 251 TestFlight AIKo: a GeoJSON file groups or overlaps its points, as the phone's core offers.
+// 291: everything, a sample or groups where features crowd, as the phone's core offers.
+function crowdingSection(layer) {
+  return {
+    kind: "choice",
+    title: "Where features crowd",
+    footnote: "",
+    key: "crowding",
+    aspect: "shown",
+    layerScoped: true,
+    value: layer.crowding || "grouped",
+    options: [
+      ["everything", "Everything"],
+      ["sample", "A sample"],
+      ["grouped", "Grouped"],
+    ].map(([id, title]) => ({ id, title, detail: "" })),
+  };
+}
+
+// 251 TestFlight AIKo, 291: a GeoJSON file groups its points on On the map.
 function fileStacking(layer) {
-  return [
-    {
-      kind: "choice",
-      title: "Points in one place",
-      footnote: "",
-      key: "stacking",
-      aspect: "stacking",
-      layerScoped: true,
-      value: layer.stacking || "grouped",
-      options: [
-        ["grouped", "Grouped"],
-        ["overlap", "Overlap"],
-      ].map(([id, title]) => ({ id, title, detail: "" })),
-    },
-  ];
+  return [crowdingSection(layer)];
 }
 
 function markSections(layer) {
@@ -1419,6 +1520,16 @@ function markSections(layer) {
       palette: ["#E5533D", "#2E9E5B"],
     });
   }
+  // 293: the app's Direction arrow row, the key each point's arrow turns by.
+  found.push({
+    kind: "text",
+    title: "Direction arrow",
+    footnote: "An arrow on each point turns to the {key}'s angle — 0 north, 90 east.",
+    key: "pointHeading",
+    layerScoped: true,
+    value: layer.pointHeadingKey ? `{${layer.pointHeadingKey}}` : "",
+    keys: layer.apiPoints ? API_KEYS : ["bearing"],
+  });
   return found.map((one) => ({ ...one, aspect: "mark" }));
 }
 
@@ -1433,6 +1544,9 @@ function editMarks(layer, query, key) {
   } else if (key === "pointIcon") {
     if (kind === "dot" || !MARK_ICONS.some(([id]) => id === value)) return false;
     layer.pointIcon = value;
+  } else if (key === "pointHeading") {
+    if (value.length > 512) return false;
+    layer.pointHeadingKey = bare(value) || undefined;
   } else if (key === "pointSize") {
     layer.pointSizeScale = Number(value);
   } else if (key === "circlePadding") {
@@ -2629,8 +2743,9 @@ const DATA_KEYS = [
   "offlineDownload",
   "test",
   "header",
+  ...API_ANSWER_KEYS,
 ];
-const DATA_KINDS = ["links", "connection", "headers", "probe"];
+const DATA_KINDS = ["links", "connection", "headers", "probe", "coverage"];
 const partOf = (one) =>
   DATA_KINDS.includes(one.kind) || DATA_KEYS.includes(one.key) || one.key?.startsWith("link:") ? "data" : "styling";
 
@@ -3297,6 +3412,7 @@ function edit(each, query, response) {
   const marked = query.has("layer") && MARK_KEYS.find((key) => query.has(key));
   const asking = query.has("layer") && QUESTION_KEYS.find((key) => query.has(key));
   const networked = query.has("layer") && NETWORK_KEYS.find((key) => query.has(key));
+  const answered = query.has("layer") && API_ANSWER_KEYS.find((key) => query.has(key));
   if (query.has("layer") && query.has("details")) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.layout) return send(response, 409, "This change does not fit the map");
@@ -3318,6 +3434,11 @@ function edit(each, query, response) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.drawn && !layer?.esri) return send(response, 404, "This change does not fit the map");
     editFeatures(layer, query, featured);
+  } else if (answered) {
+    const layer = each.layers.find((one) => one.id === query.get("layer"));
+    if (!layer?.apiPoints) return send(response, 409, "This change does not fit the map");
+    if (!editApiAnswer(layer, query, answered)) return send(response, 409, "This change does not fit the map");
+    phone.apiAnswerEdits.push(Object.fromEntries(query));
   } else if (networked) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.net) return send(response, 404, "This change does not fit the map");
@@ -4796,14 +4917,14 @@ function testControl(route, query, response) {
         apiPoints: true,
       });
       break;
-    // 172: the Buses layer's server (Coffee) saved version 5 over the 3 it took: Map markers and Details changed.
+    // 172: the Buses layer's server (Coffee) saved version 5 over the 3 it took: Map content and Details changed.
     case "/__test/server-look":
       phone.maps[0].layers.find((one) => one.apiPoints).serverLook = {
         server: "Coffee",
         version: 5,
         answered: 3,
         parts: [
-          { id: "markers", title: "Map markers", changed: "Colour", behind: true },
+          { id: "markers", title: "Map content", changed: "Colour", behind: true },
           {
             id: "details",
             title: "Details",
@@ -4814,6 +4935,8 @@ function testControl(route, query, response) {
         ],
       };
       break;
+    case "/__test/api-answer-edits":
+      return json(response, phone.apiAnswerEdits);
     case "/__test/server-look-answers":
       return json(response, phone.serverLookAnswers);
     case "/__test/server-look-saves":

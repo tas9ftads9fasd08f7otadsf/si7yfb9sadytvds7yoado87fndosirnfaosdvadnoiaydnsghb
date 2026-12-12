@@ -1,12 +1,13 @@
 import type { OptionSection } from "./types";
 
-export type Aspect = "colour" | "mark" | "text" | "stacking" | "linesAndAreas";
+export type Aspect = "colour" | "mark" | "text" | "shown" | "stacking" | "linesAndAreas";
 export type MarkKind = "dot" | "circled" | "alone";
 
 export const ASPECT_WORDS = {
   colour: "apiColour",
   mark: "markAspect",
   text: "textAspect",
+  shown: "shownAspect",
   stacking: "stackingAspect",
   linesAndAreas: "linesAndAreas",
 } as const;
@@ -19,7 +20,9 @@ export const drawsPoints = (sections: OptionSection[]) => sections.some((one) =>
 /** As the app's `FeatureStyleAspect.offered`: an API stacks, a file where the phone sends it. */
 export function aspectsOffered(kind: string, sections: OptionSection[]): Aspect[] {
   if (!drawsPoints(sections)) return ["colour"];
-  if (isAPI(kind)) return ["colour", "mark", "text", "stacking"];
+  // 291: what shows where features crowd, from a phone that sends the choice
+  const shown = sections.some((one) => one.aspect === "shown") ? ["shown" as const] : [];
+  if (isAPI(kind)) return ["colour", "mark", "text", ...shown, "stacking"];
   // 251 TestFlight AIKo: a GeoJSON file groups its points; the phone sends the choice for it alone.
   const stacks = sections.some((one) => one.aspect === "stacking");
   // 173: a track file's lines are drawn as it says, so the phone sends no width for them.
@@ -28,6 +31,7 @@ export function aspectsOffered(kind: string, sections: OptionSection[]): Aspect[
     "colour",
     "mark",
     "text",
+    ...shown,
     ...(stacks ? ["stacking" as const] : []),
     ...(lines ? ["linesAndAreas" as const] : []),
   ];

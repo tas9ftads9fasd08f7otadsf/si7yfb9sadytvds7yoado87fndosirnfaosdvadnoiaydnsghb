@@ -5,6 +5,7 @@ import { aspectsOffered, colourTitleKey, drawsPoints, markOf, offeredSections } 
 const mark: OptionSection = { kind: "choice", key: "pointMark", aspect: "mark", value: "dot" };
 const colour: OptionSection = { kind: "colour", key: "tint", aspect: "colour" };
 const stack: OptionSection = { kind: "switch", key: "stacking", aspect: "stacking" };
+const crowding: OptionSection = { kind: "choice", key: "crowding", aspect: "shown", value: "everything" };
 const lines: OptionSection = { kind: "slider", key: "lineWidth", aspect: "linesAndAreas" };
 
 describe("map markers", () => {
@@ -41,6 +42,20 @@ describe("map markers", () => {
       "linesAndAreas",
     ]);
     expect(aspectsOffered("Files", [mark, lines])).toEqual(["colour", "mark", "text", "linesAndAreas"]);
+  });
+
+  // 291: On the map comes after Text where the phone sends the choice, on any layer with points.
+  it("offers On the map where the phone sends where features crowd", () => {
+    expect(aspectsOffered("API", [mark, crowding])).toEqual(["colour", "mark", "text", "shown", "stacking"]);
+    expect(aspectsOffered("GeoJSON", [mark, crowding, lines])).toEqual([
+      "colour",
+      "mark",
+      "text",
+      "shown",
+      "linesAndAreas",
+    ]);
+    expect(aspectsOffered("Tiles", [colour, crowding])).toEqual(["colour"]);
+    expect(offeredSections("API", [mark, crowding])).toEqual([mark, crowding]);
   });
 
   // 168: a phone that sends too much is held to what the kind is offered.
