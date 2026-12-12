@@ -4,10 +4,22 @@ import type { OptionSection, ServerLookAsk } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { OptionsPanel } from "./OptionsPanel";
 
-const tint: OptionSection = { kind: "text", title: "Address", footnote: "", key: "address", layerScoped: true, value: "" };
-const look: ServerLookAsk = { server: "Coffee", version: 5, parts: [
-  { id: "markers", title: "Map content", changed: "Colour" },
-  { id: "details", title: "Details", changed: "2 rows", changedHere: true }] };
+const tint: OptionSection = {
+  kind: "text",
+  title: "Address",
+  footnote: "",
+  key: "address",
+  layerScoped: true,
+  value: "",
+};
+const look: ServerLookAsk = {
+  server: "Coffee",
+  version: 5,
+  parts: [
+    { id: "markers", title: "Map content", changed: "Colour" },
+    { id: "details", title: "Details", changed: "2 rows", changedHere: true },
+  ],
+};
 
 const asked = () => {
   const ask = vi.fn((input: RequestInfo | URL) => (void input, new Promise<Response>(() => {})));
@@ -46,8 +58,10 @@ describe("a layer's server update", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(screen.queryByLabelText("Address")).toBeNull();
     const group = (name: string) => screen.getByRole("radiogroup", { name });
-    const checked = (name: string) => within(group(name)).getAllByRole("radio").find((one) =>
-      one.getAttribute("aria-checked") === "true")?.textContent;
+    const checked = (name: string) =>
+      within(group(name))
+        .getAllByRole("radio")
+        .find((one) => one.getAttribute("aria-checked") === "true")?.textContent;
     expect(checked("Map content")).toBe("Server's");
     expect(checked("Details")).toBe("Keep mine");
     expect(screen.getByText("Changed here too")).toBeTruthy();
