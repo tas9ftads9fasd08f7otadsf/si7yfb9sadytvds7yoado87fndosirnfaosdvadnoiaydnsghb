@@ -306,8 +306,8 @@ describe("OptionsPanel's signs key", () => {
     expect(edit).not.toContain("layer=");
   });
 
-  // 168: a point layer's panel is Map markers, its colour titled for the mark.
-  it("titles a point layer's panel Map markers and its colour for the mark", () => {
+  // 168: a point layer's panel is Map content, its colour titled for the mark.
+  it("titles a point layer's panel Map content and its colour for the mark", () => {
     const sections: OptionSection[] = [
       {
         kind: "choice",
@@ -326,7 +326,7 @@ describe("OptionsPanel's signs key", () => {
     ];
     useViewer.setState({ mapID: "a", editToken: "t" });
     render(<OptionsPanel id="L" kind="GeoJSON" sections={sections} />);
-    expect(screen.getByRole("heading", { name: "Map markers" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Map content" })).toBeTruthy();
     expect(screen.getByText("Circle colour")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Lines and areas" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Stacking" })).toBeNull();
@@ -348,7 +348,7 @@ describe("OptionsPanel's signs key", () => {
     expect(screen.queryByRole("tab", { name: "Lines and areas" })).toBeNull();
     unmount();
     render(<OptionsPanel id="L" kind="Tiles" sections={[probe]} />);
-    expect(screen.queryByRole("heading", { name: "Map markers" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Map content" })).toBeNull();
   });
 
   // 260 Edit layer's Details row counts blocks with rules; its Data gains an Assets row

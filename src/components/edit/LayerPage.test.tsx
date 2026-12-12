@@ -239,7 +239,7 @@ describe("Edit layer's card and parts", () => {
           {
             id: "T",
             sections: [appearance, address],
-            serverLook: { server: "Coffee", version: 5, parts: [{ id: "markers", title: "Map markers" }] },
+            serverLook: { server: "Coffee", version: 5, parts: [{ id: "markers", title: "Map content" }] },
           },
         ],
       },
@@ -248,7 +248,7 @@ describe("Edit layer's card and parts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Options Trails" }));
     for (const tab of ["General", "Styling", "Data"]) {
       fireEvent.click(screen.getByRole("tab", { name: tab }));
-      expect(screen.getByRole("status").textContent).toContain("Map markers");
+      expect(screen.getByRole("status").textContent).toContain("Map content");
     }
   });
 

@@ -1060,6 +1060,7 @@ function apiPointSections(layer) {
   return [
     ...found,
     ...markSections(layer),
+    crowdingSection(layer),
     {
       kind: "text",
       title: "Text above points",
@@ -1307,6 +1308,7 @@ function editFeatures(layer, query, key) {
   }
   if (FEATURE_SWITCHES.includes(key)) layer[key] = value === "1";
   if (key === "stacking") layer.stacking = layer.picksStacking ? value : value === "1";
+  if (key === "crowding") layer.crowding = value;
   if (key === "lineWidth") layer.lineWidthScale = Number(value);
   if (key === "valueTint") layer.valueTints = { ...layer.valueTints, [value]: query.get("ink") || undefined };
   const shown = new Set(layer.shownValues || DRAWN_VALUES);
@@ -1333,23 +1335,27 @@ const MARK_ICONS = [
 
 const markOf = (layer) => (!layer.pointIcon ? "dot" : layer.pointIconAlone ? "alone" : "circled");
 
-// 251 TestFlight AIKo: a GeoJSON file groups or overlaps its points, as the phone's core offers.
+// 291: everything, a sample or groups where features crowd, as the phone's core offers.
+function crowdingSection(layer) {
+  return {
+    kind: "choice",
+    title: "Where features crowd",
+    footnote: "",
+    key: "crowding",
+    aspect: "shown",
+    layerScoped: true,
+    value: layer.crowding || "grouped",
+    options: [
+      ["everything", "Everything"],
+      ["sample", "A sample"],
+      ["grouped", "Grouped"],
+    ].map(([id, title]) => ({ id, title, detail: "" })),
+  };
+}
+
+// 251 TestFlight AIKo, 291: a GeoJSON file groups its points on On the map.
 function fileStacking(layer) {
-  return [
-    {
-      kind: "choice",
-      title: "Points in one place",
-      footnote: "",
-      key: "stacking",
-      aspect: "stacking",
-      layerScoped: true,
-      value: layer.stacking || "grouped",
-      options: [
-        ["grouped", "Grouped"],
-        ["overlap", "Overlap"],
-      ].map(([id, title]) => ({ id, title, detail: "" })),
-    },
-  ];
+  return [crowdingSection(layer)];
 }
 
 function markSections(layer) {
@@ -4728,14 +4734,14 @@ function testControl(route, query, response) {
         apiPoints: true,
       });
       break;
-    // 172: the Buses layer's server (Coffee) saved version 5 over the 3 it took: Map markers and Details changed.
+    // 172: the Buses layer's server (Coffee) saved version 5 over the 3 it took: Map content and Details changed.
     case "/__test/server-look":
       phone.maps[0].layers.find((one) => one.apiPoints).serverLook = {
         server: "Coffee",
         version: 5,
         answered: 3,
         parts: [
-          { id: "markers", title: "Map markers", changed: "Colour", behind: true },
+          { id: "markers", title: "Map content", changed: "Colour", behind: true },
           {
             id: "details",
             title: "Details",

@@ -648,7 +648,7 @@ const PanelLayer = createContext("");
 /** 251: the tab a panel stands on, so the Details section splits into its two rows. */
 const PanelPart = createContext<LayerPart | undefined>(undefined);
 
-/** 168: a point layer's panel, titled Map markers, one aspect of its look at a time. */
+/** 168, 291: a point layer's panel, titled Map content, one aspect of its look at a time. */
 function MapMarkers({ id, kind, sections }: { id: string; kind: string; sections: OptionSection[] }) {
   const words = useViewer((state) => state.words);
   const offered = aspectsOffered(kind, sections);

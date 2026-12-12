@@ -6,7 +6,7 @@ import { OptionsPanel } from "./OptionsPanel";
 
 const tint: OptionSection = { kind: "text", title: "Address", footnote: "", key: "address", layerScoped: true, value: "" };
 const look: ServerLookAsk = { server: "Coffee", version: 5, parts: [
-  { id: "markers", title: "Map markers", changed: "Colour" },
+  { id: "markers", title: "Map content", changed: "Colour" },
   { id: "details", title: "Details", changed: "2 rows", changedHere: true }] };
 
 const asked = () => {
@@ -29,7 +29,7 @@ describe("a layer's server update", () => {
   it("says which parts the server changed and keeps the options", () => {
     show(look);
     expect(screen.getByRole("status").querySelector("b")?.textContent).toBe("Server update");
-    expect(screen.getByRole("status").querySelector("small")?.textContent).toBe("Map markers and Details changed");
+    expect(screen.getByRole("status").querySelector("small")?.textContent).toBe("Map content and Details changed");
     expect(screen.getByRole("button", { name: "Review" })).toBeTruthy();
     expect(screen.getByLabelText("Address")).toBeTruthy();
   });
@@ -48,7 +48,7 @@ describe("a layer's server update", () => {
     const group = (name: string) => screen.getByRole("radiogroup", { name });
     const checked = (name: string) => within(group(name)).getAllByRole("radio").find((one) =>
       one.getAttribute("aria-checked") === "true")?.textContent;
-    expect(checked("Map markers")).toBe("Server's");
+    expect(checked("Map content")).toBe("Server's");
     expect(checked("Details")).toBe("Keep mine");
     expect(screen.getByText("Changed here too")).toBeTruthy();
   });
