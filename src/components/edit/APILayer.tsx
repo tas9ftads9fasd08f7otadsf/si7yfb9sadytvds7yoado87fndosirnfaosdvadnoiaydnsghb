@@ -17,7 +17,7 @@ import {
   readingNoBulletins,
 } from "@/lib/avalanche";
 import { NO_COOKIES, newDetailRow, rowChanged, shows, shownSwitched } from "@/lib/api";
-import type { APIChoice, APIDetailRow, APIRead, APIReading, CookiePreflight } from "@/lib/types";
+import type { APIChoice, APIDetailRow, APIRead, APIReading, CookiePreflight, DetailsLayout } from "@/lib/types";
 import {
   isStationNetwork,
   readingNoStations,
@@ -30,6 +30,7 @@ import {
 import { addAPI, readAPI, useViewer } from "@/store/viewer";
 import { APIKeys } from "./APIKeys";
 import { APIPoints } from "./APIPoints";
+import { DetailsLayoutPanel } from "./DetailsLayoutPanel";
 import { Sym } from "../ui/Sym";
 import { Switch } from "../ui/Switch";
 
@@ -374,6 +375,7 @@ function Details({
   amend,
   address,
   onAddress,
+  layOut,
 }: {
   read: APIRead;
   reading: APIReading;
@@ -381,9 +383,10 @@ function Details({
   amend: (change: Partial<APIReading>) => void;
   address: string;
   onAddress: (address: string) => void;
+  layOut: (query: Record<string, string>) => void;
 }) {
   const words = useViewer((state) => state.words);
-  const [page, setPage] = useState<"form" | "points" | "keys">("form");
+  const [page, setPage] = useState<"form" | "points" | "keys" | "layout">("form");
   const shown = stationShown(reading);
   const avalanche = avalancheOf(reading);
   if (avalanche) {
@@ -405,8 +408,12 @@ function Details({
         <Stations shown={shown} onShown={(each) => amend(readingStations(reading, each))} />
         <Refresh reading={reading} choices={read.choices} amend={amend} />
         <DetailRows rows={reading.detailRows ?? []} onRows={(detailRows) => amend({ detailRows })} />
+        <TappedPoint read={read} onOpen={() => setPage("layout")} />
       </>
     );
+  }
+  if (page === "layout" && read.layout?.layout) {
+    return <LayoutPage layout={read.layout.layout} onSend={layOut} onDone={() => setPage("form")} />;
   }
   if (page === "points" && read.answer !== undefined) {
     return <APIPoints answer={read.answer} reading={reading} pick={pick} onDone={() => setPage("form")} />;
@@ -517,7 +524,51 @@ function Details({
       </div>
       <DetailRows rows={reading.detailRows ?? []} onRows={(detailRows) => amend({ detailRows })} />
       <Refresh reading={reading} choices={choices} amend={amend} />
+      <TappedPoint read={read} onOpen={() => setPage("layout")} />
     </>
+  );
+}
+
+/** 296 How a tapped point's sheet is laid out, set before the layer is added, as the app's Add layer. */
+function TappedPoint({ read, onOpen }: { read: APIRead; onOpen: () => void }) {
+  const words = useViewer((state) => state.words);
+  const layout = read.layout?.layout;
+  if (!layout) return null;
+  return (
+    <>
+      <h2 className="title">{words.apiTappedPoint}</h2>
+      <div className="card" id="apiTapped">
+        <button type="button" className="row" id="apiDetailsLayout" onClick={onOpen}>
+          <span className="words">
+            {words.apiDetails}
+            <small>{layout.words.used}</small>
+          </span>
+          <Sym name="chevron.right" />
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** 296 The layout's own page: the Details editor, its steps kept here until the layer is added. */
+function LayoutPage({
+  layout,
+  onSend,
+  onDone,
+}: {
+  layout: DetailsLayout;
+  onSend: (query: Record<string, string>) => void;
+  onDone: () => void;
+}) {
+  const words = useViewer((state) => state.words);
+  return (
+    <div id="apiLayout">
+      <h2 className="title">{words.apiTappedPoint}</h2>
+      <DetailsLayoutPanel layout={layout} scoped={(query) => query} onSend={onSend} />
+      <button type="button" className="action" id="apiLayoutDone" onClick={onDone}>
+        {words.done}
+      </button>
+    </div>
   );
 }
 
@@ -554,10 +605,11 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
   const [name, setName] = useState("");
   const [tint, setTint] = useState<string | null>(null);
   const [read, setRead] = useState<APIRead | null>(null);
-  const ask = { cookies, cookie };
+  // 296 the Details layout's steps, replayed by the phone on each read and on adding
+  const [ops, setOps] = useState<Record<string, string>[]>([]);
+  const ask = { cookies, cookie, ops };
   const reading = read?.reading;
-  const askAgain = async (asked?: APIReading | null, at = address) => {
-    const answer = await readAPI(at.trim(), asked, ask);
+  const taken = (answer: APIRead | null) =>
     // 171 the answer is sent once; a read that asks again about it does not need it back
     setRead((held) =>
       withBulletins(
@@ -568,7 +620,19 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
         ),
       ),
     );
+  const askAgain = async (asked?: APIReading | null, at = address) => {
+    const answer = await readAPI(at.trim(), asked, ask);
+    taken(answer);
     return answer;
+  };
+  // 296 a block the page adds is named here, so the steps replay to the same layout
+  const layOut = async (query: Record<string, string>) => {
+    const step = query.details === "add" && !query.id ? { ...query, id: crypto.randomUUID().toUpperCase() } : query;
+    const next = [...ops, step];
+    const answer = await readAPI(address.trim(), reading, { ...ask, ops: next });
+    if (!answer) return;
+    setOps(next);
+    taken(answer);
   };
   // another language is another answer, so the held one is not kept for it
   const reaskAt = async (asked: string) => {
@@ -642,6 +706,7 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
             amend={amend}
             address={address}
             onAddress={(asked) => void reaskAt(asked)}
+            layOut={(query) => void layOut(query)}
           />
         ) : (
           <div className="foot-note">{words.apiReadFirst}</div>

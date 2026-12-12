@@ -266,6 +266,7 @@ export const ENGLISH = {
   coordinates: "Coordinates",
   apiSource: "Source",
   apiDetails: "Details",
+  apiTappedPoint: "A tapped point",
   apiStyling: "Styling",
   apiAnswers: "What it answers with",
   apiOrder: "Order",
