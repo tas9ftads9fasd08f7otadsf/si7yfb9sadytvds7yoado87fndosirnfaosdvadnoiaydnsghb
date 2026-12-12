@@ -1016,6 +1016,33 @@ const FEATURE_KEYS = [
   "stacking",
 ];
 const API_KEYS = ["line", "status", "colour"];
+// 293: what the Buses answer carried for each key, commonest first, as the phone reads its kept answer.
+const API_VALUES = { line: ["12", "7"], status: ["late", "on time", "early"], colour: ["red"] };
+
+// 293: a colour per value the answer carried, then those coloured though not answered, then (empty).
+function answeredValues(layer) {
+  const tints = layer.valueTints || {};
+  const answered = API_VALUES[layer.tintKey] || [];
+  const extra = Object.keys(tints)
+    .filter((one) => one && tints[one] && !answered.includes(one))
+    .sort();
+  return {
+    kind: "valueColours",
+    title: "Colours by value",
+    footnote: "(empty) colours a feature without the value.",
+    label: "Add a value",
+    layerScoped: true,
+    palette: ["#E5533D", "#2E9E5B"],
+    items: [...answered, ...extra, ""].map((value) => ({
+      id: value,
+      title: value || "(empty)",
+      light: tints[value] || "",
+      dark: tints[value] || "",
+      isOn: Boolean(tints[value]),
+    })),
+  };
+}
+
 // 295: an API layer's Asks again, Where it asks and Last answer, as `PeerWebLayerOptions+APIAnswer` lists them.
 const API_ANSWER_KEYS = ["refresh", "layerCoverage", "keepsAnswer"];
 const API_RATES = [
@@ -1122,7 +1149,7 @@ function apiPointSections(layer) {
       ? [colour]
       : mode === "fromKey"
         ? [keyed("Colour key", layer.colourKey)]
-        : [keyed("Value key", layer.tintKey), colour]),
+        : [keyed("Value key", layer.tintKey), colour, answeredValues(layer)]),
   ].map((one) => ({ ...one, aspect: "colour" }));
   return [
     ...found,
@@ -1393,7 +1420,7 @@ function editFeatures(layer, query, key) {
 }
 
 // 64: Edit layer's Mark rows, as `PeerWebLayerMarks` lists them for a layer whose points the app draws.
-const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour"];
+const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour", "pointHeading"];
 const MARK_ICONS = [
   ["mappin", "Places"],
   ["house.fill", "Places"],
@@ -1489,6 +1516,16 @@ function markSections(layer) {
       palette: ["#E5533D", "#2E9E5B"],
     });
   }
+  // 293: the app's Direction arrow row, the key each point's arrow turns by.
+  found.push({
+    kind: "text",
+    title: "Direction arrow",
+    footnote: "An arrow on each point turns to the {key}'s angle — 0 north, 90 east.",
+    key: "pointHeading",
+    layerScoped: true,
+    value: layer.pointHeadingKey ? `{${layer.pointHeadingKey}}` : "",
+    keys: layer.apiPoints ? API_KEYS : ["bearing"],
+  });
   return found.map((one) => ({ ...one, aspect: "mark" }));
 }
 
@@ -1503,6 +1540,9 @@ function editMarks(layer, query, key) {
   } else if (key === "pointIcon") {
     if (kind === "dot" || !MARK_ICONS.some(([id]) => id === value)) return false;
     layer.pointIcon = value;
+  } else if (key === "pointHeading") {
+    if (value.length > 512) return false;
+    layer.pointHeadingKey = bare(value) || undefined;
   } else if (key === "pointSize") {
     layer.pointSizeScale = Number(value);
   } else if (key === "circlePadding") {
