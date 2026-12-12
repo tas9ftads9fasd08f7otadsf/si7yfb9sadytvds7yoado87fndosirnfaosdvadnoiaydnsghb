@@ -22,6 +22,7 @@ import {
   showServerPart,
   useViewer,
 } from "@/store/viewer";
+import { ServerLookEditor } from "./edit/ServerLookEditor";
 import { Swatch } from "./edit/Styling";
 import { CommitField } from "./ui/CommitField";
 import { MarkTile } from "./ui/MarkTile";
@@ -165,6 +166,8 @@ function ScopeHeader({ scope }: { scope: { pill: string; banner: string } }) {
 function ServerLayerView({ server, keyed }: { server: Server; keyed: ServerLayerKey }) {
   const words = useViewer((state) => state.words);
   const [page, setPage] = useState<ServerLayerPage | null>(null);
+  // 294 each saved change of the look moves the version, the rows and the maps' states
+  const saved = useViewer((state) => state.serverLookEpoch);
   useEffect(() => {
     let live = true;
     void loadServerLayer(server.id, keyed).then((found) => {
@@ -173,7 +176,7 @@ function ServerLayerView({ server, keyed }: { server: Server; keyed: ServerLayer
     return () => {
       live = false;
     };
-  }, [server.id, keyed]);
+  }, [server.id, keyed, saved]);
   return (
     <div id="serverLayerPage" className={page?.scope ? "scoped" : undefined}>
       <button
@@ -223,7 +226,12 @@ function ServerLayerView({ server, keyed }: { server: Server; keyed: ServerLayer
                   </div>
                 ))}
               </div>
-              {page.versionNote ? <div className="foot-note">{page.versionNote}</div> : null}
+              {page.versionNote ? (
+                <div className="foot-note" id="serverLayerVersion">
+                  {page.versionNote}
+                </div>
+              ) : null}
+              <ServerLookEditor server={server.id} keyed={keyed} />
             </>
           ) : null}
           {page.maps.length ? (

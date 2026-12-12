@@ -126,6 +126,8 @@ let phone = {
   discarded: [],
   esriAsks: [],
   serverLookAnswers: [],
+  serverLooks: new Map(),
+  serverLookSaves: [],
   legendEverywhere: true,
   ownsSettings: true,
   shares: freshShares(),
@@ -337,6 +339,8 @@ function reset() {
     discarded: [],
     esriAsks: [],
     serverLookAnswers: [],
+    serverLooks: new Map(),
+    serverLookSaves: [],
     legendEverywhere: true,
     ownsSettings: true,
     shares: freshShares(),
@@ -1024,7 +1028,7 @@ function apiPointSections(layer) {
     footnote: "",
     key: "tint",
     layerScoped: true,
-    value: layer.tint || null,
+    value: layer.tintHex || layer.tint || null,
     automatic: "#0A84FF",
     palette: ["#E5533D", "#2E9E5B"],
   };
@@ -2630,6 +2634,55 @@ const DATA_KINDS = ["links", "connection", "headers", "probe"];
 const partOf = (one) =>
   DATA_KINDS.includes(one.kind) || DATA_KEYS.includes(one.key) || one.key?.startsWith("link:") ? "data" : "styling";
 
+// 294: as `PeerWebServerLook` holds an API server's layer look: the one layer of a map with no style.
+const lookKey = (server, layer, service) => `${server}|${layer}|${service ?? ""}`;
+
+function heldLook(server, layer, service) {
+  const row = server.rows.find(
+    (each) => each.pick && each.pick.layer === layer && (each.pick.service ?? null) === (service ?? null),
+  );
+  if (!row || server.kindID !== "api") return null;
+  const key = lookKey(server.id, layer, service);
+  if (!phone.serverLooks.has(key)) {
+    phone.serverLooks.set(key, {
+      id: randomUUID().toUpperCase(),
+      name: row.title,
+      kind: "API",
+      symbol: "cup.and.saucer",
+      drawn: true,
+      apiPoints: true,
+      version: 0,
+    });
+  }
+  return phone.serverLooks.get(key);
+}
+
+function lookPage(look) {
+  const { sections } = layerOptions({ layers: [look], styles: [] }).layers[0] ?? { sections: [] };
+  return { layer: look.id, name: look.name, kind: look.kind, symbol: look.symbol, tintHex: look.tintHex, sections };
+}
+
+// 294: the same edits a map's layer takes, made on the look's bench; each saved change is a version.
+function editLook(look, query) {
+  const bench = { id: look.id, layers: [look], styles: [{ id: "bench", name: "", adjustments: {} }], revision: 0 };
+  const stub = {
+    status: 200,
+    writeHead(status) {
+      this.status = status;
+    },
+    end() {},
+  };
+  if (query.get("layer") !== look.id) return [404, ""];
+  if (["order", "removeLayer", "shown", "addPackages"].some((key) => query.has(key)))
+    return [409, "Edit layer offers no such setting for this layer"];
+  edit(bench, query, stub);
+  if (stub.status === 200) {
+    look.version += 1;
+    phone.serverLookSaves.push(Object.fromEntries(query));
+  }
+  return [stub.status, ""];
+}
+
 function layerOptions(each) {
   const hidden = (style) => style.adjustments?.hiddenSkiKinds || [];
   const anyDraws = (key) => each.styles.some((style) => style.adjustments?.[key] !== true);
@@ -3798,6 +3851,13 @@ async function answer(request, response) {
       });
       return json(response, listedServers());
     }
+    if (parts[4] === "look") {
+      // 294: `PeerWebServerLook.edited`: the layer's own settings only, kept on the server.
+      const look = heldLook(server, url.searchParams.get("serverLayer"), url.searchParams.get("service"));
+      if (!look) return send(response, 404, "");
+      const [status, said] = editLook(look, url.searchParams);
+      return status === 200 ? json(response, lookPage(look)) : send(response, status, said);
+    }
     if (parts[4] === "add-layer") {
       // 188: as `PeerWebServerEdit.typedLayer`: an address on the server's own host, or an Esri number.
       const typed = url.searchParams.get("address") ?? "";
@@ -3883,6 +3943,14 @@ async function answer(request, response) {
       picture: { z: 7, x: 70, y: 44, minZoom: 0, maxZoom: 17 },
     });
   }
+  if (parts[2] === "server-look" && parts.length === 3) {
+    // 294: as `PeerWebServerLook` answers: the layer's look as Edit layer lists it, made at the first ask.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const server = heldServers().find((each) => each.id === url.searchParams.get("server"));
+    const look = server && heldLook(server, url.searchParams.get("layer"), url.searchParams.get("service"));
+    return look ? json(response, lookPage(look)) : send(response, 404, "");
+  }
   if (parts[2] === "server-layer" && parts.length === 3) {
     // 186: as `PeerWebServerLayer` answers: the phone's own page, an API layer's under its scope.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -3914,7 +3982,7 @@ async function answer(request, response) {
         { part: "details", title: "Details" },
         { part: "questions", title: "Questions" },
       ],
-      versionNote: "Saving makes version 1. Maps that use this layer are asked whether to take it.",
+      versionNote: `Saving makes version ${(phone.serverLooks.get(lookKey(server.id, url.searchParams.get("layer"), service))?.version ?? 0) + 1}. Maps that use this layer are asked whether to take it.`,
       footnote: "Add an API from Add layer › Servers, where its location key is picked.",
     });
   }
@@ -4748,6 +4816,8 @@ function testControl(route, query, response) {
       break;
     case "/__test/server-look-answers":
       return json(response, phone.serverLookAnswers);
+    case "/__test/server-look-saves":
+      return json(response, phone.serverLookSaves);
     case "/__test/linked-files":
       for (const [id, name] of [
         ["6F1E2A10-0000-4000-8000-0000000000F1", "Districts"],

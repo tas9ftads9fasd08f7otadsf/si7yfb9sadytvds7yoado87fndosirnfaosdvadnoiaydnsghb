@@ -920,6 +920,16 @@ export interface ServerLayerPage {
   footnote: string;
 }
 
+/** 294 An API server's layer look as Edit layer lists it: the card's facts and the options of the one layer. */
+export interface ServerLook {
+  layer: string;
+  name: string;
+  kind: string;
+  symbol?: string | null;
+  tintHex?: string | null;
+  sections: OptionSection[];
+}
+
 /** 187 The server form's address part as sent; a header without a value keeps the phone's. */
 export interface ServerForm {
   kind: string;

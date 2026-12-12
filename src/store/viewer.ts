@@ -45,6 +45,7 @@ import type {
   ServerChange,
   ServerForm,
   ServerLayerPage,
+  ServerLook,
   ServerLayerTyped,
   ServerList,
   ServerPreviewRead,
@@ -138,6 +139,10 @@ export interface ViewerState {
   /** 182 The ticked layer whose own page is open, as the app's sliders open it. */
   serverTuning: { server: Server; row: ServerRow } | null;
   serviceRead: ServiceRead | null;
+  /** 294 The look of the API server's layer whose page is open, as Edit layer's options list it. */
+  serverLook: { server: string; layer: string; service?: string; look: ServerLook } | null;
+  /** 294 Counts each saved change of that look, so the page's rows and maps are read again. */
+  serverLookEpoch: number;
   layerOptions: LayerOptions | null;
   optionsOpen: Set<string>;
   /** 289 The part of each open layer's page that is shown; a refused change draws the page anew. */
@@ -243,6 +248,8 @@ const firstState = (): ViewerState => ({
   serverPicks: new Map(),
   serverTuning: null,
   serviceRead: null,
+  serverLook: null,
+  serverLookEpoch: 0,
   layerOptions: null,
   optionsOpen: new Set(),
   layerPart: new Map(),
@@ -1254,6 +1261,38 @@ export async function loadServerLayer(
   return told(await editing(() => backend.serverLayer(server, layer, service)));
 }
 
+/** 294 The look the app's Edit layer shows for an API server's layer; null where the phone cannot give it. */
+export async function loadServerLook(server: string, { layer, service }: ServerLayerKey): Promise<boolean> {
+  const answer = await editing(() => backend.serverLook(server, layer, service), { quiet: true });
+  if (!answer?.ok || !Array.isArray(answer.value.sections)) return false;
+  set({ serverLook: { server, layer, service, look: answer.value } });
+  return true;
+}
+
+export function closeServerLook() {
+  set({ serverLook: null });
+}
+
+/** 294 One change of the look; a refusal is said and the look read again as the phone holds it. */
+async function changeServerLook(fields: Record<string, string>): Promise<boolean> {
+  const held = get().serverLook;
+  if (!held) return false;
+  const { server, layer, service, look } = held;
+  const answer = await editing(() =>
+    backend.changeServerLook(server, layer, service, { layer: look.layer, ...fields }),
+  );
+  if (!answer) return false;
+  if (!answer.ok) {
+    notice(answer.said);
+    set({ editEpoch: get().editEpoch + 1 });
+    return false;
+  }
+  if (get().serverLook?.server === server && get().serverLook?.layer === layer) {
+    set({ serverLook: { server, layer, service, look: answer.value }, serverLookEpoch: get().serverLookEpoch + 1 });
+  }
+  return true;
+}
+
 export function showServerPart(part: ServerPart) {
   const { route } = get();
   if (route.screen === "servers" && route.server) go({ screen: "servers", server: route.server, part });
@@ -1366,6 +1405,11 @@ export async function changeAssets(
 
 /** Every choice goes into each style, so the phone's list is read again. */
 export async function setDrawn(fields: Record<string, string>) {
+  // 294 an API server's layer look takes the same changes, kept on the server and not in a map
+  if (get().serverLook) {
+    await changeServerLook(fields);
+    return;
+  }
   if (await change({ kind: "layerOptions", fields })) await rereadLayerOptions();
 }
 

@@ -41,6 +41,7 @@ import type {
   ServerForm,
   FoundServers,
   ServerLayerPage,
+  ServerLook,
   ServerLayerTyped,
   ServerPreviewRead,
   ServerList,
@@ -279,6 +280,15 @@ export interface Backend {
   removeServerLayer(id: string, layer: string): Promise<Answer<ServerList>>;
   saveServerForm(id: string, form: ServerForm): Promise<Answer<ServerList>>;
   serverLayer(id: string, layer: string, service?: string): Promise<Answer<ServerLayerPage>>;
+  /** 294 An API server's layer look, as Edit layer's options list it; read at first as adding it would make it. */
+  serverLook(id: string, layer: string, service?: string): Promise<Answer<ServerLook>>;
+  /** 294 One change of that look, the fields Edit layer sends; the look as it now stands answers. */
+  changeServerLook(
+    id: string,
+    layer: string,
+    service: string | undefined,
+    fields: Record<string, string>,
+  ): Promise<Answer<ServerLook>>;
   serverPreview(id: string, layer: string, service?: string): Promise<Answer<ServerPreviewRead>>;
   serverPreviewTile(
     id: string,

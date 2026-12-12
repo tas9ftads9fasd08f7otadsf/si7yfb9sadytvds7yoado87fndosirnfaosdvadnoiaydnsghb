@@ -237,6 +237,12 @@ export const backend: Backend = {
     ),
   serverLayer: (server, layer, service) =>
     editing(`${ROOT}/server-layer?${new URLSearchParams({ server, layer, ...(service ? { service } : {}) })}`, "GET"),
+  serverLook: (server, layer, service) =>
+    editing(`${ROOT}/server-look?${new URLSearchParams({ server, layer, ...(service ? { service } : {}) })}`, "GET"),
+  changeServerLook: (id, layer, service, fields) =>
+    editing(
+      `${ROOT}/servers/${id}/look?${new URLSearchParams({ ...fields, serverLayer: layer, ...(service ? { service } : {}) })}`,
+    ),
   saveServerForm: (id, { kind, address, referrer, headers, login }) =>
     editing(
       `${ROOT}/servers/${id}/form?${new URLSearchParams({
