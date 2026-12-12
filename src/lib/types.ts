@@ -364,7 +364,8 @@ export interface OptionSection {
     | "symbols"
     | "signKey"
     | "links"
-    | "valueColours";
+    | "valueColours"
+    | "coverage";
   title?: string;
   /** 168: the part of a point layer's look it belongs to. */
   aspect?: "colour" | "mark" | "text" | "stacking" | "linesAndAreas";
