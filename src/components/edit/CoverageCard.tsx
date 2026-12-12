@@ -1,12 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { foldedContinents, shownCountries, sideOf, toggled } from "@/lib/coverage";
 import type { Coverage, CoverageRegion, CoverageSide, Place } from "@/lib/types";
-import { editCoverage, pickCoverageSide, setCoverageOpen, setCoverageQuery, toggleCoverageShown, useViewer }
+import { editCoverage as editMapCoverage, pickCoverageSide, setCoverageOpen, setCoverageQuery, toggleCoverageShown, useViewer }
   from "@/store/viewer";
 import { Switch } from "../ui/Switch";
 import { Sym } from "../ui/Sym";
+
+/** 295 Who takes a pick: the map's coverage by default, a layer's where the picker is laid under one. */
+export const CoverageEdit = createContext<(changeSide: (places: CoverageSide) => void) => void>(
+  (changeSide) => void editMapCoverage(changeSide),
+);
 
 interface TickProps {
   title: string;
@@ -49,6 +54,7 @@ interface Sides {
 }
 
 function RegionTick({ region, isWhole, here, other }: Sides & { region: CoverageRegion; isWhole: boolean }) {
+  const editCoverage = useContext(CoverageEdit);
   return (
     <TickRow title={region.name} isTicked={isWhole || (here.regions ?? []).includes(region.id)}
       isOther={(other.regions ?? []).includes(region.id)} region disabled={isWhole} id={region.id}
@@ -57,6 +63,7 @@ function RegionTick({ region, isWhole, here, other }: Sides & { region: Coverage
 }
 
 function CountryRows({ country, regions, here, other }: Sides & { country: Place; regions: CoverageRegion[] }) {
+  const editCoverage = useContext(CoverageEdit);
   const opened = useViewer((state) => state.coverageOpen.get(country.id));
   const isWhole = (here.countries ?? []).includes(country.id);
   const isOpen = opened ?? regions.some((region) => (here.regions ?? []).includes(region.id));
@@ -113,7 +120,9 @@ function Countries({ here, other }: Sides) {
   );
 }
 
-function Pickers({ coverage }: { coverage: Coverage }) {
+/** The picker under the card, also under a layer's coverage row. */
+export function Pickers({ coverage }: { coverage: Coverage }) {
+  const editCoverage = useContext(CoverageEdit);
   const words = useViewer((state) => state.words);
   const side = useViewer((state) => state.coverageSide);
   const places = useViewer((state) => state.coveragePlaces);

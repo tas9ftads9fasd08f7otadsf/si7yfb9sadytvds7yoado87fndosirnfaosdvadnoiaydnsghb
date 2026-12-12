@@ -16,6 +16,7 @@ import {
   offeredSections,
 } from "@/lib/markers";
 import { AppearanceRow } from "./LayerPage";
+import { LayerCoverage } from "./LayerCoverage";
 import { inPart, isAppearance, type LayerPart } from "@/lib/layer-parts";
 import { MarkSymbols } from "./MarkSymbols";
 import { ServerLookBanner, ServerLookReview } from "./ServerLook";
@@ -549,6 +550,7 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   if (section.kind === "links") return <Links section={section} scoped={scoped} />;
   if (section.kind === "valueColours") return <ValueColours section={section} scoped={scoped} />;
   if (section.kind === "probe") return <Probe section={section} scoped={scoped} />;
+  if (section.kind === "coverage") return <LayerCoverage section={section} scoped={scoped} />;
   if (section.kind === "details") {
     return section.layout ? (
       <>

@@ -126,6 +126,7 @@ let phone = {
   discarded: [],
   esriAsks: [],
   serverLookAnswers: [],
+  apiAnswerEdits: [],
   legendEverywhere: true,
   ownsSettings: true,
   shares: freshShares(),
@@ -337,6 +338,7 @@ function reset() {
     discarded: [],
     esriAsks: [],
     serverLookAnswers: [],
+  apiAnswerEdits: [],
     legendEverywhere: true,
     ownsSettings: true,
     shares: freshShares(),
@@ -1014,6 +1016,66 @@ const FEATURE_KEYS = [
   "stacking",
 ];
 const API_KEYS = ["line", "status", "colour"];
+// 295: an API layer's Asks again, Where it asks and Last answer, as `PeerWebLayerOptions+APIAnswer` lists them.
+const API_ANSWER_KEYS = ["refresh", "layerCoverage", "keepsAnswer"];
+const API_RATES = [
+  ["0", "On the move"],
+  ["10", "10 sec"],
+  ["60", "1 min"],
+  ["86400", "1 day"],
+];
+
+function coverageWords(coverage) {
+  const named = [coverage?.world ? "Whole world" : null, coverage?.mountains ? "Every mountain range" : null, ...(coverage?.countries || []), ...(coverage?.regions || [])];
+  const taken = named.filter(Boolean).join(", ");
+  const left = [...(coverage?.exclude?.countries || []), ...(coverage?.exclude?.regions || [])].join(", ");
+  return (taken || (coverage ? "Whole world" : "Not limited")) + (left ? " · except " + left : "");
+}
+
+function apiAnswerSections(layer) {
+  return [
+    {
+      kind: "choice",
+      title: "Asks again",
+      footnote: "",
+      key: "refresh",
+      layerScoped: true,
+      value: String(layer.refreshSeconds || 0),
+      options: API_RATES.map(([id, title]) => ({ id, title, detail: "" })),
+    },
+    {
+      kind: "coverage",
+      title: "Where it asks",
+      footnote: "The map asks this API only where its coverage lies.",
+      key: "layerCoverage",
+      label: coverageWords(layer.coverage),
+      layerScoped: true,
+      value: layer.coverage ? JSON.stringify(layer.coverage) : "",
+    },
+    {
+      kind: "switch",
+      title: "Last answer",
+      footnote: "Drawn at once and offline; asked again as Refresh says",
+      key: "keepsAnswer",
+      label: "Keep its last answer",
+      isOn: layer.keepsAnswer === true,
+      layerScoped: true,
+    },
+  ];
+}
+
+function editApiAnswer(layer, query, key) {
+  const value = query.get(key);
+  if (key === "keepsAnswer") layer.keepsAnswer = value === "1";
+  else if (key === "refresh") {
+    if (!API_RATES.some(([id]) => id === value)) return false;
+    layer.refreshSeconds = Number(value) || undefined;
+  } else {
+    const made = value && value !== "null" ? JSON.parse(value) : null;
+    layer.coverage = made && Object.keys(made).length ? made : undefined;
+  }
+  return true;
+}
 
 // 70: an API layer's Colour and Text rows, as `PeerWebLayerOptions+Features` lists them.
 function apiPointSections(layer) {
@@ -1091,6 +1153,7 @@ function apiPointSections(layer) {
       isOn: layer.stacking === true,
       layerScoped: true,
     },
+    ...apiAnswerSections(layer),
   ];
 }
 
@@ -2625,8 +2688,9 @@ const DATA_KEYS = [
   "offlineDownload",
   "test",
   "header",
+  ...API_ANSWER_KEYS,
 ];
-const DATA_KINDS = ["links", "connection", "headers", "probe"];
+const DATA_KINDS = ["links", "connection", "headers", "probe", "coverage"];
 const partOf = (one) =>
   DATA_KINDS.includes(one.kind) || DATA_KEYS.includes(one.key) || one.key?.startsWith("link:") ? "data" : "styling";
 
@@ -3244,6 +3308,7 @@ function edit(each, query, response) {
   const marked = query.has("layer") && MARK_KEYS.find((key) => query.has(key));
   const asking = query.has("layer") && QUESTION_KEYS.find((key) => query.has(key));
   const networked = query.has("layer") && NETWORK_KEYS.find((key) => query.has(key));
+  const answered = query.has("layer") && API_ANSWER_KEYS.find((key) => query.has(key));
   if (query.has("layer") && query.has("details")) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.layout) return send(response, 409, "This change does not fit the map");
@@ -3265,6 +3330,11 @@ function edit(each, query, response) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.drawn && !layer?.esri) return send(response, 404, "This change does not fit the map");
     editFeatures(layer, query, featured);
+  } else if (answered) {
+    const layer = each.layers.find((one) => one.id === query.get("layer"));
+    if (!layer?.apiPoints) return send(response, 409, "This change does not fit the map");
+    if (!editApiAnswer(layer, query, answered)) return send(response, 409, "This change does not fit the map");
+    phone.apiAnswerEdits.push(Object.fromEntries(query));
   } else if (networked) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.net) return send(response, 404, "This change does not fit the map");
@@ -4746,6 +4816,8 @@ function testControl(route, query, response) {
         ],
       };
       break;
+    case "/__test/api-answer-edits":
+      return json(response, phone.apiAnswerEdits);
     case "/__test/server-look-answers":
       return json(response, phone.serverLookAnswers);
     case "/__test/linked-files":

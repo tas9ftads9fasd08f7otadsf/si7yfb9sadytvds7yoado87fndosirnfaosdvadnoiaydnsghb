@@ -415,4 +415,60 @@ describe("OptionsPanel's signs key", () => {
     fireEvent.click(row);
     expect(useViewer.getState().route).toMatchObject({ screen: "assets", map: "a", layer: "L" });
   });
+
+  // 295: an API layer's coverage is a row saying where it asks; a tap opens the picks, a pick is sent as JSON
+  describe("an API layer's coverage", () => {
+    const coverage = (value: string, line = "Not limited"): OptionSection => ({
+      kind: "coverage",
+      title: "Where it asks",
+      footnote: "The map asks this API only where its coverage lies.",
+      key: "layerCoverage",
+      label: line,
+      layerScoped: true,
+      value,
+    });
+    const places = {
+      continents: [{ id: "europe", name: "Europe" }],
+      countries: [{ id: "SK", name: "Slovakia" }],
+      regions: [{ id: "kosicky", name: "Košický kraj", country: "SK", isRange: false }],
+      mountains: "Mountains",
+    };
+
+    it("says the line and keeps its picks shut until asked", () => {
+      show([coverage("")]);
+      expect(screen.getByRole("button", { name: "Not limited" }).getAttribute("aria-expanded")).toBe("false");
+      expect(document.querySelector("#coveragePickers")).toBeNull();
+    });
+
+    it("sends what is picked, and an empty pick as blank", async () => {
+      const sent = asked();
+      useViewer.setState({ coveragePlaces: places });
+      show([coverage("{\"countries\":[\"SK\"]}", "SK")]);
+      fireEvent.click(screen.getByRole("button", { name: "SK" }));
+      expect(document.querySelector("#coveragePickers")).not.toBeNull();
+      fireEvent.click(document.querySelector("button[data-id=SK]") as HTMLElement);
+      await act(async () => {});
+      const query = new URLSearchParams(sent().split("?")[1]);
+      expect(query.get("layer")).toBe("L");
+      expect(query.get("layerCoverage")).toBe("");
+    });
+
+    it("builds on the coverage it holds, and sends a mountain pick beside it", async () => {
+      const sent = asked();
+      useViewer.setState({ coveragePlaces: places });
+      show([coverage("{\"countries\":[\"SK\"]}", "SK")]);
+      fireEvent.click(screen.getByRole("button", { name: "SK" }));
+      fireEvent.click(screen.getByRole("button", { name: "Every mountain range" }));
+      await act(async () => {});
+      const query = new URLSearchParams(sent().split("?")[1]);
+      expect(JSON.parse(query.get("layerCoverage") ?? "")).toEqual({ countries: ["SK"], mountains: true });
+    });
+
+    it("reads a value that is no JSON as no coverage", () => {
+      useViewer.setState({ coveragePlaces: places });
+      show([coverage("{countries", "Not limited")]);
+      fireEvent.click(screen.getByRole("button", { name: "Not limited" }));
+      expect(document.querySelectorAll("#coverageCountries [data-id][aria-pressed=true]")).toHaveLength(0);
+    });
+  });
 });
