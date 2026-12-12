@@ -367,7 +367,7 @@ export interface OptionSection {
     | "valueColours";
   title?: string;
   /** 168: the part of a point layer's look it belongs to. */
-  aspect?: "colour" | "mark" | "text" | "stacking" | "linesAndAreas";
+  aspect?: "colour" | "mark" | "text" | "shown" | "stacking" | "linesAndAreas";
   /** 251: the Edit layer tab it stands on; General is the page's own. Older phones send none. */
   part?: "styling" | "data";
   footnote?: string;
