@@ -99,8 +99,9 @@ test("an API layer's look is set on its server's page and read back", async ({ p
 
   const editor = page.locator("#serverLookEditor");
   await expect(editor.locator("[data-layer-card]")).toContainText("items");
-  // one part has options, so there are no parts to pick between
-  await expect(editor.locator(".layer-parts")).toHaveCount(0);
+  // 304 a look has Styling and Data, no General, and opens on Styling
+  await expect(editor.locator(".layer-parts [role=tab]")).toHaveText(["Styling", "Data"]);
+  await expect(editor.locator(".layer-parts [aria-selected=true]")).toHaveText("Styling");
   await expect(page.locator("#serverLayerVersion")).toContainText("Saving makes version 1.");
   const asked = page.waitForRequest((one) => one.url().includes("/look?"));
   await editor.locator("[data-hex='#E5533D']").click();
