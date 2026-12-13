@@ -99,9 +99,8 @@ test("an API layer's look is set on its server's page and read back", async ({ p
 
   const editor = page.locator("#serverLookEditor");
   await expect(editor.locator("[data-layer-card]")).toContainText("items");
-  // 304 a look has Styling and Data, no General, and opens on Styling
-  await expect(editor.locator(".layer-parts [role=tab]")).toHaveText(["Styling", "Data"]);
-  await expect(editor.locator(".layer-parts [aria-selected=true]")).toHaveText("Styling");
+  // 302: Styling and Data both have options now that Details and Test are listed
+  await expect(editor.locator(".layer-parts").getByRole("tab")).toHaveText(["Styling", "Data"]);
   await expect(page.locator("#serverLayerVersion")).toContainText("Saving makes version 1.");
   const asked = page.waitForRequest((one) => one.url().includes("/look?"));
   await editor.locator("[data-hex='#E5533D']").click();
@@ -116,8 +115,50 @@ test("an API layer's look is set on its server's page and read back", async ({ p
   await expect(page.locator("#serverLookEditor [data-hex='#E5533D']")).toHaveAttribute("aria-pressed", "true");
   const saves = await (await request.get("/__test/server-look-saves")).json();
   expect(saves).toHaveLength(1);
-  // the Details layout and Test belong to a map's layer
+  // 302: Details is laid out on the page, not opened over a map
   await expect(page.locator("#serverLookEditor .open-details")).toHaveCount(0);
+});
+
+// 302: the look's Details layout and Test, as a map's API layer has them, kept on the server too.
+test("an API layer's look lays out its Details and tests its address", async ({ page, request }) => {
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#editButton").click();
+  await page.locator("#addLayer").click();
+  await addFrom(page, "server");
+  await page.locator("#serverKind").selectOption("api");
+  await page.locator("#serverAddress").fill("https://api.caffes.test/v1/items.json");
+  await page.locator("#serverName").fill("Caffès");
+  await page.locator("#addServer").click();
+  await expect(page.locator("[data-server]").filter({ hasText: "Caffès" })).toBeVisible();
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#railServers").click();
+  await page.locator("[data-server-card]", { hasText: "Caffès" }).getByRole("button", { name: "View Caffès" }).click();
+  await page.locator("#serverLayers").getByRole("button", { name: "items" }).click();
+
+  const editor = page.locator("#serverLookEditor");
+  const layout = editor.locator("[data-look-details] .details-layout");
+  await expect(layout).toBeVisible();
+  await expect(editor.locator(".open-details")).toHaveCount(0);
+  const asked = page.waitForRequest((one) => one.url().includes("/look?") && one.url().includes("details=addSection"));
+  await layout.getByRole("button", { name: "Add section" }).click();
+  const query = new URL((await asked).url());
+  expect(query.pathname).toMatch(/\/servers\/[^/]+\/look$/);
+  expect(Object.fromEntries(query.searchParams)).toMatchObject({ details: "addSection" });
+  await expect(layout.getByRole("button", { name: "Remove section" })).toHaveCount(2);
+  await expect(page.locator("#serverLayerVersion")).toContainText("Saving makes version 2.");
+
+  await editor.getByRole("tab", { name: "Data" }).click();
+  await editor.getByRole("button", { name: "Read" }).click();
+  await expect(editor.locator(".probe")).toHaveAttribute("data-reachable", "true");
+  await expect(editor.locator(".probe [role=status]")).toHaveText("Answered");
+  const tests = await (await request.get("/__test/server-look-tests")).json();
+  expect(tests).toHaveLength(1);
+  expect(tests[0]).toHaveProperty("server");
+
+  await page.reload();
+  await expect(
+    page.locator("#serverLookEditor [data-look-details]").getByRole("button", { name: "Remove section" }),
+  ).toHaveCount(2);
 });
 
 // 294: only an API server's layer has a look to set; an Esri layer's page has no editor.

@@ -15,6 +15,7 @@ import {
   markOf,
   offeredSections,
 } from "@/lib/markers";
+import { DetailsLayoutPanel } from "./DetailsLayoutPanel";
 import { AppearanceRow } from "./LayerPage";
 import { LayerCoverage } from "./LayerCoverage";
 import { inPart, isAppearance, type LayerPart } from "@/lib/layer-parts";
@@ -475,6 +476,8 @@ function Probe({ section, scoped }: { section: OptionSection; scoped: Scoped }) 
 function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }) {
   const key = section.key ?? "";
   const part = useContext(PanelPart);
+  // 302 an API server's layer look has no map to open a Details page over, so its layout is laid out here
+  const inLook = useViewer((state) => state.serverLook != null);
   if (section.kind === "kinds") {
     return (section.items ?? []).map((item) => (
       <div className="row" key={item.id}>
@@ -554,7 +557,13 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   if (section.kind === "details") {
     return section.layout ? (
       <>
-        {part === "data" ? null : <OpenDetails layout={section.layout} />}
+        {part === "data" ? null : inLook ? (
+          <div className="look-details" data-look-details={scoped({}).layer}>
+            <DetailsLayoutPanel layout={section.layout} scoped={scoped} />
+          </div>
+        ) : (
+          <OpenDetails layout={section.layout} />
+        )}
         {section.layout.assets && part !== "styling" ? <OpenAssets layout={section.layout} /> : null}
       </>
     ) : null;

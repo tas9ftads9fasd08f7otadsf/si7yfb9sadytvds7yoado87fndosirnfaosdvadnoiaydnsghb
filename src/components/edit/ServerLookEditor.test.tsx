@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OptionSection, ServerLook } from "@/lib/types";
+import type { DetailsLayout, OptionSection, ServerLook } from "@/lib/types";
 import { resetViewer, setDrawn, useViewer } from "@/store/viewer";
 import { ServerLookEditor } from "./ServerLookEditor";
 
@@ -24,8 +24,35 @@ const address: OptionSection = {
   value: "https://api.test/items",
   part: "data",
 };
-const details = { kind: "details", title: "Details", footnote: "", part: "styling" } as OptionSection;
-const test = { kind: "probe", title: "Test", footnote: "", key: "test", part: "data" } as OptionSection;
+// 302 the layout the phone lists for the look, as it lists it for a map's layer
+const layout = {
+  sections: [
+    { name: "Section 1", blocks: [{ handle: "t1", kind: "text", name: "Text", value: "{note}", counts: true }] },
+  ],
+  used: 1,
+  limit: 10,
+  parts: [],
+  keys: ["note"],
+  offers: [{ id: "text", title: "Text" }],
+  words: { addContent: "Add content", addSection: "Add section", removeSection: "Remove section", used: "1 of 10" },
+} as unknown as DetailsLayout;
+const details = {
+  kind: "details",
+  title: "Details",
+  footnote: "",
+  layerScoped: true,
+  part: "styling",
+  layout,
+} as OptionSection;
+const test = {
+  kind: "probe",
+  title: "",
+  footnote: "",
+  key: "test",
+  label: "Read",
+  layerScoped: true,
+  part: "data",
+} as OptionSection;
 
 const look = (more: Partial<ServerLook> = {}): ServerLook => ({
   layer: "L1",
@@ -62,7 +89,7 @@ describe("an API server's layer look", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reads the look off the phone and lists its tabs, leaving out Details and Test", async () => {
+  it("reads the look off the phone and lists its tabs", async () => {
     const fetcher = answering(look());
     await open();
     expect(fetcher.mock.calls[0]![0]).toBe("/riki/v1/server-look?server=s&layer=items");
@@ -70,10 +97,71 @@ describe("an API server's layer look", () => {
     // a look has no General: its name, order and removal are a map's layer's
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Styling", "Data"]);
     expect(screen.getByRole("group", { name: "Colour" })).toBeTruthy();
-    expect(screen.queryByText("Details")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Data" }));
     expect(screen.getByLabelText("Address")).toBeTruthy();
-    expect(screen.queryByText("Test")).toBeNull();
+  });
+
+  // 302 Details is laid out on the page itself, not behind a map's Details screen
+  it("lays the Details layout out inline, where a map's layer opens a screen", async () => {
+    answering(look());
+    await open();
+    expect(document.querySelector("[data-look-details='L1']")).toBeTruthy();
+    expect(document.querySelector(".open-details")).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove Text" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    expect(document.querySelector("[data-look-details]")).toBeNull();
+  });
+
+  // 302 a layout change is the server's, sent with the look's layer, and the look answers whole
+  it("sends a layout change as the look's and takes the layout the phone answers", async () => {
+    const changed = { ...layout, sections: [...layout.sections, { name: "Section 2", blocks: [] }] };
+    const fetcher = answering(look(), look({ sections: [colour, address, { ...details, layout: changed }, test] }));
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Add section" }));
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    const sent = new URL(String(fetcher.mock.calls[1]![0]), "http://phone");
+    expect(sent.pathname).toBe("/riki/v1/servers/s/look");
+    expect(Object.fromEntries(sent.searchParams)).toEqual({ layer: "L1", details: "addSection", serverLayer: "items" });
+    await waitFor(() =>
+      expect(
+        useViewer.getState().serverLook?.look.sections.find((one) => one.kind === "details")?.layout?.sections,
+      ).toHaveLength(2),
+    );
+  });
+
+  // 302 Test asks the look's own address on the phone, no map being open
+  it("asks Test of the look's address and says what came back", async () => {
+    const fetcher = answering(look());
+    await open();
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    fetcher.mockImplementation(async () => new Response(JSON.stringify({ reachable: true, said: "Answered" })));
+    fireEvent.click(screen.getByRole("button", { name: "Read" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Answered"));
+    expect(fetcher.mock.calls[1]![0]).toBe("/riki/v1/server-look-test?server=s&layer=items");
+    expect(document.querySelector(".probe")?.getAttribute("data-reachable")).toBe("true");
+  });
+
+  it("says what Test could not reach, and the service of a directory's layer", async () => {
+    const fetcher = answering(look());
+    await open("https://x.test/MapServer");
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    fetcher.mockImplementation(
+      async () => new Response(JSON.stringify({ reachable: false, said: "Server replied 401" })),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Read" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Server replied 401"));
+    expect(fetcher.mock.calls[1]![0]).toBe(
+      "/riki/v1/server-look-test?server=s&layer=items&service=https%3A%2F%2Fx.test%2FMapServer",
+    );
+  });
+
+  it("says a refused Test as the phone says it", async () => {
+    const fetcher = answering(look());
+    await open();
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    fetcher.mockImplementation(async () => new Response("The server is gone", { status: 404 }));
+    fireEvent.click(screen.getByRole("button", { name: "Read" }));
+    await waitFor(() => expect(document.querySelector(".probe")?.getAttribute("data-reachable")).toBe("false"));
   });
 
   it("shows a look with options on one tab without tabs", async () => {
