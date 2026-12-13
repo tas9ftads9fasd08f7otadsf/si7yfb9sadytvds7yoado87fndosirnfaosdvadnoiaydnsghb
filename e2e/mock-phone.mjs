@@ -2881,7 +2881,8 @@ function heldLook(server, layer, service) {
 }
 
 function lookPage(look) {
-  const drawn = layerOptions({ layers: [{ ...look, layout: undefined }], styles: [], general: false }).layers[0]?.sections ?? [];
+  const drawn =
+    layerOptions({ layers: [{ ...look, layout: undefined }], styles: [], general: false }).layers[0]?.sections ?? [];
   // 302: Details and Test, which the phone lists with the look's styling and data options
   const test = { kind: "probe", title: "", footnote: "", key: "test", label: "Read", layerScoped: true };
   const sections = [...drawn, ...detailsSections(look), test].map((one) => ({ ...one, part: one.part ?? partOf(one) }));
