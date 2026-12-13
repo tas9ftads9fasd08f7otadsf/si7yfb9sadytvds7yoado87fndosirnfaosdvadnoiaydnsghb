@@ -638,7 +638,7 @@ function KindFields({
               <CommitField
                 value={row.value}
                 aria-label={`${words.value} ${row.index + 1}`}
-                        spellCheck={false}
+                spellCheck={false}
                 onCommit={(value) =>
                   value.trim() &&
                   send({ details: "editRow", ...place, row: String(row.index), title: row.title, value })
@@ -724,7 +724,7 @@ function KindFields({
             value={settings.card?.[part.id] ?? ""}
             aria-label={part.title}
             placeholder={`{${part.id}}`}
-                spellCheck={false}
+            spellCheck={false}
             autoCapitalize="off"
             onCommit={(line) => set({ [part.id]: line })}
           />
