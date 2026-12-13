@@ -129,6 +129,7 @@ let phone = {
   serverLooks: new Map(),
   serverLookSaves: [],
   serverLookTests: [],
+  serverLookDetailsAsked: [],
   apiAnswerEdits: [],
   legendEverywhere: true,
   ownsSettings: true,
@@ -344,6 +345,7 @@ function reset() {
     serverLooks: new Map(),
     serverLookSaves: [],
     serverLookTests: [],
+    serverLookDetailsAsked: [],
     apiAnswerEdits: [],
     legendEverywhere: true,
     ownsSettings: true,
@@ -641,7 +643,123 @@ function savedShape(row) {
   return { type: "Feature", id: row.id, geometry, properties: row };
 }
 
-const savedState = () => (phone.saved ??= { empty: false, gone: false, total: null });
+// 308: what the phone's edits left, copied from the rows above once per reset; `editable` is a phone that takes edits.
+const savedState = () =>
+  (phone.saved ??= {
+    empty: false,
+    gone: false,
+    total: null,
+    editable: false,
+    rows: structuredClone(SAVED_ROWS),
+    folders: structuredClone(SAVED_FOLDERS),
+    requests: [],
+  });
+
+// 308: as `PeerWebSaved` words a folder's powers: Rita's is someone else's and read only.
+const savedFolderTold = (folder) => {
+  const canEdit = !folder.isSharedWithMe;
+  return { ...folder, canEdit, canRename: canEdit, canDelete: canEdit && !folder.isShared };
+};
+
+const SAVED_MARKS = {
+  kind: "symbols",
+  title: "Icon",
+  key: "pointIcon",
+  options: [
+    { id: "house.fill", title: "house.fill", detail: "Places" },
+    { id: "drop.fill", title: "drop.fill", detail: "Places" },
+    { id: "figure.hiking", title: "figure.hiking", detail: "Sport" },
+    { id: "star.fill", title: "star.fill", detail: "Sport" },
+  ],
+  palette: ["star.fill", "house.fill"],
+};
+
+const savedChanged = (state, more = {}) => ({
+  features: [],
+  deletedFeatures: [],
+  folders: [],
+  deletedFolders: [],
+  ...more,
+  total: state.rows.length,
+});
+
+// 308: the Saved tab's edits as `PeerWebSavedEdit` takes them; the rules themselves are the core's own.
+async function savedEdit(request, response, state, rest) {
+  state.requests.push({ path: rest.join("/"), query: new URL(request.url, "http://x").search });
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  let body = {};
+  try {
+    body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
+  } catch {
+    return send(response, 400, "Send a JSON object");
+  }
+  state.requests.at(-1).body = body;
+  const folder = (id) => state.folders.find((each) => each.id === id);
+  const editableIn = (row) => !row.folderID || savedFolderTold(folder(row.folderID)).canEdit;
+  const told = (value) => json(response, value, { "Cache-Control": "no-store" });
+  if (state.failing) return send(response, 500, "The phone could not save that");
+  if (rest[0] === "move" || rest[0] === "delete") {
+    const found = state.rows.filter((row) => body.ids?.includes(row.id));
+    if (!found.length) return send(response, 404, "No such saved place");
+    if (!found.every(editableIn)) return send(response, 403, "This folder is read only on this phone");
+    if (rest[0] === "delete") {
+      state.rows = state.rows.filter((row) => !found.includes(row));
+      return told(savedChanged(state, { deletedFeatures: found.map((row) => row.id) }));
+    }
+    if (body.folder && !folder(body.folder)) return send(response, 404, "No such folder");
+    if (body.folder && !savedFolderTold(folder(body.folder)).canEdit) {
+      return send(response, 403, "This folder is read only on this phone");
+    }
+    for (const row of found) row.folderID = body.folder ?? undefined;
+    return told(savedChanged(state, { features: found }));
+  }
+  if (rest[0] === "folders") {
+    if (rest.length === 1) {
+      if (!String(body.name ?? "").trim()) return send(response, 400, "A name cannot be empty");
+      const made = {
+        id: `5A1E0000-0000-4000-8000-0000000000${10 + state.folders.length}`,
+        name: body.name.trim(),
+        symbol: "folder",
+        isShared: false,
+        isSharedWithMe: false,
+      };
+      state.folders.push(made);
+      return told(savedChanged(state, { folders: [savedFolderTold(made)] }));
+    }
+    const found = folder(rest[1]);
+    if (!found) return send(response, 404, "No such folder");
+    if (!savedFolderTold(found).canRename) return send(response, 403, "This folder is read only on this phone");
+    if (rest[2] === "delete") {
+      const keep = new URL(request.url, "http://x").searchParams.get("features");
+      if (keep !== "keep" && keep !== "delete") return send(response, 400, "Say features=keep or features=delete");
+      if (!savedFolderTold(found).canDelete) return send(response, 409, "Stop sharing this folder on the phone first");
+      const inside = state.rows.filter((row) => row.folderID === found.id);
+      state.folders = state.folders.filter((each) => each !== found);
+      if (keep === "delete") state.rows = state.rows.filter((row) => !inside.includes(row));
+      else for (const row of inside) row.folderID = undefined;
+      return told(
+        savedChanged(state, {
+          deletedFolders: [found.id],
+          ...(keep === "delete" ? { deletedFeatures: inside.map((row) => row.id) } : { features: inside }),
+        }),
+      );
+    }
+    found.name = String(body.name ?? "").trim() || found.name;
+    return told(savedChanged(state, { folders: [savedFolderTold(found)] }));
+  }
+  const row = state.rows.find((each) => each.id === rest[0]);
+  if (!row) return send(response, 404, "No such saved place");
+  if (!editableIn(row)) return send(response, 403, "This folder is read only on this phone");
+  if (typeof body.name === "string" && !body.name.trim()) return send(response, 400, "A name cannot be empty");
+  for (const key of ["name", "note", "category", "symbol", "ink"]) {
+    if (!(key in body)) continue;
+    const text = body[key] == null ? "" : String(body[key]).trim();
+    if (text) row[key] = key === "ink" ? text.toUpperCase() : text;
+    else delete row[key];
+  }
+  return told(savedChanged(state, { features: [row] }));
+}
 
 // MARK: - Answers
 
@@ -2129,6 +2247,10 @@ async function assetsRoute(request, response, url, parts, each) {
 
 // 29: a layer's Details layout as `PeerWebLayerOptions+Details` lists it, and its edits.
 const LAYOUT_WORDS = {
+  allFields: "All fields",
+  fieldsNote: "Write a key in braces, as {name}, to show its value.",
+  setKeys: "Set its keys",
+  partKeysNote: "The app fills this from these keys. Set its keys to read others, as an API layer names them.",
   addContent: "Add content",
   addSection: "Add section",
   removeSection: "Remove section",
@@ -2255,8 +2377,20 @@ function detailsSections(layer) {
         keys: layer.keys ?? ["line", "note"],
         offers: [
           { id: "text", title: "Text" },
+          // 309: every layer is offered the Connection card, as the app's picker offers it
+          ...(layer.takesConnection ? [{ id: "connectionCard", title: "Connection card" }] : []),
           ...(layer.takesPlace ? [{ id: "placeCard", title: "Place card" }] : []),
         ],
+        // 309: Reset, as `PeerWebDetailsListing.Reset` words it
+        ...(layer.takesReset
+          ? {
+              reset: {
+                button: "Reset Details to the layer\u2019s defaults",
+                confirm: "Tap again to reset Details",
+                note: "Puts back the sheet this layer shows with no layout of its own.",
+              },
+            }
+          : {}),
         // 288: Copy where the map has other layers from the layer's source, as `PeerWebDetailsListing.Copy`.
         ...(layer.siblings
           ? {
@@ -2710,7 +2844,9 @@ function editLayout(layer, query) {
   const held = () => sections[number("section")]?.blocks[number("block")];
   const op = query.get("details");
   const byHandle =
-    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow", "placeCard"].includes(op) ||
+    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow", "placeCard", "partRows"].includes(
+      op,
+    ) ||
     (["showWhen", "picture"].includes(op) && !query.has("button")) ||
     (op === "buttonPlace" && query.has("was"));
   if (op === "translation") return translate(layer, query, held);
@@ -2727,6 +2863,30 @@ function editLayout(layer, query) {
       settings: {
         place: { kindKey: "amenity", hoursKey: "opening_hours", addressKey: "{addr:street} {addr:housenumber}" },
       },
+    });
+  } else if (op === "add" && query.get("kind") === "connectionCard") {
+    // 309: an empty card the app's picker adds, its keys set in its own settings
+    sections[number("section")].blocks.splice(number("place"), 0, {
+      handle: `c${Date.now()}`,
+      kind: "connectionCard",
+      name: "Connection card",
+      counts: true,
+      settings: { card: { delay: query.get("value") }, live: null },
+    });
+  } else if (op === "reset") {
+    // 309: as `LayerDetails.default(for:)` puts the layer's own layout back
+    if (!layer.defaultLayout) return false;
+    layer.layout = structuredClone(layer.defaultLayout);
+    layer.resets = (layer.resets ?? 0) + 1;
+  } else if (op === "partRows") {
+    // 309: as `makingPartRows` turns Get in touch into rows with its keys
+    const part = held();
+    if (!part?.settings?.partKeys) return false;
+    Object.assign(part, {
+      kind: "rows",
+      name: "Info rows",
+      part: undefined,
+      settings: { look: "nameAboveValue", icons: true, hidesEmpty: true, rows: part.settings.partKeys },
     });
   } else if (op === "copy") {
     if (!layer.siblings) return false;
@@ -2860,6 +3020,14 @@ function heldLook(server, layer, service) {
       drawn: true,
       apiPoints: true,
       version: 0,
+      // 309: the points the phone read off the API's answer with the look's own keys
+      samples: [
+        {
+          caption: "Cafe Aroma · Feature 1 of 2",
+          properties: { name: "Cafe Aroma", note: "Open late", rating: "4.5" },
+        },
+        { caption: "Bar Luna · Feature 2 of 2", properties: { name: "Bar Luna", note: "Closed Mondays" } },
+      ],
       // 302: the layout every API layer starts with, which Details lays out on the look's own page
       layout: [
         {
@@ -2870,7 +3038,12 @@ function heldLook(server, layer, service) {
               kind: "rows",
               name: "Info rows",
               counts: true,
-              settings: { look: "nameAboveValue", icons: true, hidesEmpty: true, rows: [] },
+              settings: {
+                look: "nameAboveValue",
+                icons: true,
+                hidesEmpty: true,
+                rows: [{ index: 0, title: "Rating", value: "{rating}", symbol: "star" }],
+              },
             },
           ],
         },
@@ -4198,6 +4371,17 @@ async function answer(request, response) {
     const look = server && heldLook(server, url.searchParams.get("layer"), url.searchParams.get("service"));
     return look ? json(response, lookPage(look)) : send(response, 404, "");
   }
+  if (parts[2] === "server-look-details" && parts.length === 3) {
+    // 309: as `PeerWebServerLookRoute` fills the look's layout from one of its API's points.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const server = heldServers().find((each) => each.id === url.searchParams.get("server"));
+    const look = server && heldLook(server, url.searchParams.get("layer"), url.searchParams.get("service"));
+    if (!look) return send(response, 404, "");
+    const values = JSON.parse(url.searchParams.get("values") || "{}");
+    phone.serverLookDetailsAsked.push({ ...Object.fromEntries(url.searchParams), values });
+    return json(response, filledSheet(look, values));
+  }
   if (parts[2] === "server-look-test" && parts.length === 3) {
     // 302: as `PeerWebServerLook` answers Test: the look's address asked with the host's values.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -4248,20 +4432,23 @@ async function answer(request, response) {
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     return json(response, listedServers());
   }
-  if (parts[2] === "saved" && parts.length <= 4) {
+  if (parts[2] === "saved" && parts.length <= 6) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     const state = savedState();
     if (state.gone) return send(response, 404, "");
-    const rows = state.empty ? [] : SAVED_ROWS;
+    if (method === "POST") return savedEdit(request, response, state, parts.slice(3));
+    if (parts[3] === "marks") return json(response, SAVED_MARKS, { "Cache-Control": "no-store" });
+    const rows = state.empty ? [] : state.rows;
     if (parts.length === 3) {
       return send(
         response,
         200,
         JSON.stringify({
-          folders: state.empty ? [] : SAVED_FOLDERS,
+          folders: state.empty ? [] : state.editable ? state.folders.map(savedFolderTold) : state.folders,
           features: rows,
           total: state.total ?? rows.length,
+          ...(state.editable ? { canEdit: true } : {}),
         }),
         "application/json",
         { "Cache-Control": "no-store" },
@@ -5085,6 +5272,8 @@ function testControl(route, query, response) {
       return json(response, phone.apiAnswerEdits);
     case "/__test/server-look-answers":
       return json(response, phone.serverLookAnswers);
+    case "/__test/server-look-details":
+      return json(response, phone.serverLookDetailsAsked);
     case "/__test/server-look-tests":
       return json(response, phone.serverLookTests);
     case "/__test/server-look-saves":
@@ -5203,8 +5392,15 @@ function testControl(route, query, response) {
         empty: query.get("empty") === "1",
         gone: query.get("gone") === "1",
         total: query.get("total") ? Number(query.get("total")) : null,
+        editable: query.get("editable") === "1",
+        failing: query.get("failing") === "1",
       });
       break;
+    // 308: what the phone's Saved was asked to change, in order, and what it holds now.
+    case "/__test/saved-requests":
+      return json(response, savedState().requests);
+    case "/__test/saved-rows":
+      return json(response, { rows: savedState().rows, folders: savedState().folders });
     // 148: W17's six sample maps, beside High Tatras and Bratislava, each pill kind once.
     // 149: every map answers as an older phone's: none of 3490's new fields.
     case "/__test/old-maps":
@@ -5272,6 +5468,28 @@ function testControl(route, query, response) {
       Object.assign(layer, { takesPlace: true, siblings: 2, copied: 0 });
       break;
     }
+    case "/__test/details-parity": {
+      // 309: the laid out layer takes Reset and the Connection card, and holds Get in touch as the app fills it
+      const layer = phone.maps[0].layers.find((one) => one.layout);
+      layer.defaultLayout = structuredClone(layer.layout);
+      layer.layout[0].blocks.push({
+        handle: "g1",
+        kind: "app",
+        name: "Get in touch",
+        part: "contact",
+        counts: false,
+        settings: {
+          partKeys: [
+            { index: 0, title: "Call", value: "{phone}", symbol: "phone" },
+            { index: 1, title: "Website", value: "{website}", symbol: "globe" },
+          ],
+        },
+      });
+      Object.assign(layer, { takesReset: true, takesConnection: true, resets: 0 });
+      break;
+    }
+    case "/__test/details-resets":
+      return json(response, phone.maps[0].layers.find((one) => one.layout)?.resets ?? 0);
     case "/__test/details-copied":
       return json(response, phone.maps[0].layers.find((one) => one.layout)?.copied ?? 0);
     case "/__test/picture-layer": {

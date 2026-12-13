@@ -13,6 +13,7 @@ import {
   BlockSettingsFields,
   CopyField,
   HeaderFields,
+  ResetField,
   TapsFields,
   headerPicture,
 } from "./DetailsSettings";
@@ -119,11 +120,18 @@ export function AddContent({ layout, section, send }: { layout: DetailsLayout; s
     link: ["label", "value"],
     image: ["value"],
     text: ["title", "value"],
+    // 309 an empty card is not kept, so it is added with the key its delay is read from
+    connectionCard: ["value"],
   };
   const named: Record<string, string | undefined> = {
     title: kind === "rows" ? words.name : words.heading,
     label: words.label,
-    value: kind === "rows" || kind === "text" ? words.value : words.link,
+    value:
+      kind === "connectionCard"
+        ? (layout.choices?.cardParts?.[0]?.title ?? words.value)
+        : kind === "rows" || kind === "text"
+          ? words.value
+          : words.link,
   };
   // 234 the card the core offered is added whole, as the app's picker adds it
   const card =
@@ -395,6 +403,7 @@ function LayoutList({
       <small className="used">{layout.used >= layout.limit ? words.full : words.used}</small>
       <TapsFields layout={layout} send={send} />
       <CopyField layout={layout} send={send} />
+      <ResetField layout={layout} send={send} />
     </>
   );
 }

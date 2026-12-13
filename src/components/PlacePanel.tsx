@@ -1,10 +1,12 @@
 "use client";
 
 import { featureTitle } from "@/lib/feature";
-import { savedDate, savedLine } from "@/lib/saved";
+import { useState } from "react";
+import { canEditSaved, savedDate, savedLine } from "@/lib/saved";
 import type { SavedRow } from "@/lib/types";
 import { copyText, showPlace, useViewer } from "@/store/viewer";
 import { FeatureCard } from "./FeatureCard";
+import { SavedEditor } from "./SavedEditor";
 import { Sym } from "./ui/Sym";
 
 const coordinateText = (lat: number, lng: number) =>
@@ -39,9 +41,12 @@ export function PlacePanel() {
     (state) => state.editing || ["details", "assets", "data", "settings"].includes(state.route.screen),
   );
   const savedFolders = useViewer((state) => state.saved?.folders);
+  const listing = useViewer((state) => state.saved);
+  const [changing, setChanging] = useState<string | null>(null);
   if (!place || editing) return null;
   const [first] = place.found;
   const saved = place.saved;
+  const mayChange = saved ? canEditSaved(listing, saved) : false;
   const title = saved?.name || first?.details?.title || first?.title || featureTitle(first?.properties ?? {});
   const coordinates = coordinateText(place.lat, place.lng);
   const layers = [...new Set(place.found.map((each) => each.layer).filter(Boolean))].join(" · ");
@@ -79,9 +84,17 @@ export function PlacePanel() {
           <Sym name="square.and.arrow.up" />
           {words.share}
         </button>
+        {saved && mayChange ? (
+          <button type="button" id="savedEdit" onClick={() => setChanging(saved.id)}>
+            <Sym name="pencil" />
+            {words.editSaved}
+          </button>
+        ) : null}
       </div>
       <div className="place-body">
-        {saved ? (
+        {saved && changing === saved.id ? (
+          <SavedEditor key={saved.id} row={saved} onDone={() => setChanging(null)} />
+        ) : saved ? (
           <SavedBody row={saved} />
         ) : (
           place.found.map((one, index) => (

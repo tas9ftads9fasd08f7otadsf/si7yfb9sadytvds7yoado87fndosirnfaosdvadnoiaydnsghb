@@ -5509,3 +5509,53 @@ body.place-open .maplibregl-ctrl-bottom-right {
     background: none;
   }
 }
+
+/* 308 The Saved tab's edits: folder and selection tools, and a saved place's form. */
+.saved-form,
+.saved-selection,
+.saved-edit {
+  margin: 10px 16px 0;
+}
+.saved-form input {
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.saved-selection {
+  display: grid;
+  gap: 8px;
+}
+.saved-selection .buttons,
+.saved-form .buttons {
+  display: flex;
+  gap: 8px;
+}
+.saved-selection .action,
+.saved-form .action {
+  margin: 0;
+}
+.saved-pick {
+  flex: none;
+  margin: 0 4px 0 0;
+}
+.saved-edit {
+  display: grid;
+  gap: 8px;
+}
+.saved-edit .field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.saved-edit .buttons {
+  display: flex;
+  gap: 8px;
+}
+.saved-edit .action {
+  margin: 0;
+}
+.saved-ink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

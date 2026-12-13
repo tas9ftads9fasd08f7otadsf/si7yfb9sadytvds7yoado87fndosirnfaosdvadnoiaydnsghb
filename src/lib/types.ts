@@ -276,6 +276,10 @@ export interface SavedFolder {
   note?: string;
   isShared: boolean;
   isSharedWithMe: boolean;
+  /** 308 What the phone lets the page do with the folder; an older app says nothing, which is read only. */
+  canEdit?: boolean;
+  canRename?: boolean;
+  canDelete?: boolean;
 }
 
 export interface SavedBounds {
@@ -310,6 +314,27 @@ export interface SavedRow {
 export interface SavedListing {
   folders: SavedFolder[];
   features: SavedRow[];
+  total: number;
+  /** 308 Set by a phone that takes the page's edits; the page makes no edit control without it. */
+  canEdit?: boolean;
+}
+
+/** 308 A change to one place: a field left out stays, an empty one empties it. */
+export interface SavedChange {
+  name?: string;
+  note?: string;
+  category?: string;
+  symbol?: string;
+  ink?: string;
+}
+
+/** 308 What an edit changed on the phone, which the page merges into the listing it holds. */
+export interface SavedChanged {
+  features: SavedRow[];
+  deletedFeatures: string[];
+  folders: SavedFolder[];
+  deletedFolders: string[];
+  /** How many places the phone holds after the edit. */
   total: number;
 }
 
@@ -442,6 +467,15 @@ export interface DetailsLayout {
   assets?: LayerAsset[];
   /** 288 Copy to the map's other layers from the same source; absent where there are none or from an older phone. */
   copy?: LayoutCopy | null;
+  /** 309 Reset to the layer's defaults, asked twice as the app asks; absent from an older phone. */
+  reset?: LayoutReset | null;
+}
+
+/** 309 `details=reset` puts back the sheet the layer shows with no layout of its own; each line is the phone's. */
+export interface LayoutReset {
+  button: string;
+  confirm: string;
+  note: string;
 }
 
 /** 288 `details=copy` lays the others out like this layer; each line is the phone's, in its language. */
@@ -589,6 +623,8 @@ export interface BlockSettings {
   /** 283 An Info rows block's link, "" for the point itself, and its rows before Show all. */
   link?: string;
   shownRows?: number;
+  /** 309 An app part's keys as rows, which `details=partRows` turns the part into. */
+  partKeys?: { index: number; title: string; value: string; symbol?: string }[];
 }
 
 export interface LayoutBlock {

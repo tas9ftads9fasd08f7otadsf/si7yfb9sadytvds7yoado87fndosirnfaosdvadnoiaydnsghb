@@ -161,6 +161,39 @@ test("an API layer's look lays out its Details and tests its address", async ({ 
   ).toHaveCount(2);
 });
 
+// 309: the look has sample points the phone read off its API, so the layout is previewed as a map's layer's is.
+test("an API layer's look previews its Details layout from the API's points", async ({ page, request }) => {
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#editButton").click();
+  await page.locator("#addLayer").click();
+  await addFrom(page, "server");
+  await page.locator("#serverKind").selectOption("api");
+  await page.locator("#serverAddress").fill("https://api.caffes.test/v1/items.json");
+  await page.locator("#serverName").fill("Caffès");
+  await page.locator("#addServer").click();
+  await expect(page.locator("[data-server]").filter({ hasText: "Caffès" })).toBeVisible();
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#railServers").click();
+  await page.locator("[data-server-card]", { hasText: "Caffès" }).getByRole("button", { name: "View Caffès" }).click();
+  await page.locator("#serverLayers").getByRole("button", { name: "items" }).click();
+
+  const preview = page.locator("#serverLookEditor").getByRole("group", { name: "Preview" });
+  await expect(preview).toContainText("Cafe Aroma · Feature 1 of 2");
+  await expect(preview).toContainText("4.5");
+  await preview.getByRole("button", { name: "Another" }).click();
+  await expect(preview).toContainText("Bar Luna · Feature 2 of 2");
+  const asked = await (await request.get("/__test/server-look-details")).json();
+  expect(asked.at(0)).toMatchObject({ preview: "1", values: { name: "Cafe Aroma", rating: "4.5" } });
+  expect(asked.at(-1).values).toMatchObject({ name: "Bar Luna" });
+  // a change to the layout fills the preview again from the same point
+  const refilled = asked.length;
+  await page.locator("#serverLookEditor [data-look-details]").getByRole("button", { name: "Add section" }).click();
+  await expect
+    .poll(async () => (await (await request.get("/__test/server-look-details")).json()).length)
+    .toBeGreaterThan(refilled);
+  await preview.screenshot({ path: "test-results/server-look-preview.png" });
+});
+
 // 294: only an API server's layer has a look to set; an Esri layer's page has no editor.
 test("a layer of any other server has no look editor", async ({ page }) => {
   await openViewer(page, "/e/7q4-k29");
