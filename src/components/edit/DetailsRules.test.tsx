@@ -164,6 +164,16 @@ describe("Show when", () => {
     expect(query().get("match")).toBe("all");
   });
 
+  // 306 the next change carries the rule just added, before the phone's listing came back
+  it("sends the rules added before the listing came back with the next change", () => {
+    const query = asked();
+    show(layout(rules));
+    fireEvent.click(screen.getByRole("button", { name: /^Rules/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a rule" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Match" }), { target: { value: "all" } });
+    expect(JSON.parse(query().get("rules") ?? "")).toHaveLength(3);
+  });
+
   it("offers each key with a sample value and takes a rule away", () => {
     const query = asked();
     show(layout(rules));

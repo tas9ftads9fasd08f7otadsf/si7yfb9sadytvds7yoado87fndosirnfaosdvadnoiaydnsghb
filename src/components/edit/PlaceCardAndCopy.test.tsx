@@ -150,6 +150,49 @@ describe("the place card in the editor", () => {
     expect(JSON.parse(sent.get("card") ?? "").kindKey).toBeNull();
   });
 
+  // 306 a second field committed before the page re-reads the listing dropped the first one
+  it("sends a second field on top of the first, with no re-read between", () => {
+    const query = asked();
+    show(layout());
+    fireEvent.click(screen.getByRole("button", { name: /^Place card/ }));
+    const rating = screen.getByRole("combobox", { name: "T rating" });
+    fireEvent.change(rating, { target: { value: "{stars}" } });
+    fireEvent.blur(rating);
+    const closes = screen.getByRole("spinbutton", { name: "Closes soon" });
+    fireEvent.change(closes, { target: { value: "45" } });
+    fireEvent.blur(closes);
+    expect(query.count()).toBe(2);
+    expect(JSON.parse(query.last().get("card") ?? "")).toEqual({
+      ...placed,
+      ratingKey: "stars",
+      closesSoonMinutes: 45,
+    });
+  });
+
+  // 306 once the phone's listing changes, the page builds on that listing again
+  it("builds on the phone's listing once it has come back", () => {
+    const query = asked();
+    useViewer.setState({ mapID: "a", editToken: "t" });
+    const panel = (shown: DetailsLayout) => (
+      <DetailsLayoutPanel layout={shown} scoped={(asking) => ({ layer: "L", ...asking })} />
+    );
+    const { rerender } = render(panel(layout()));
+    fireEvent.click(screen.getByRole("button", { name: /^Place card/ }));
+    const rating = screen.getByRole("combobox", { name: "T rating" });
+    fireEvent.change(rating, { target: { value: "{stars}" } });
+    fireEvent.blur(rating);
+    rerender(panel(layout({}, { ...placed, ratingKey: "rating", priceKey: "cost" })));
+    const closes = screen.getByRole("spinbutton", { name: "Closes soon" });
+    fireEvent.change(closes, { target: { value: "45" } });
+    fireEvent.blur(closes);
+    expect(JSON.parse(query.last().get("card") ?? "")).toEqual({
+      ...placed,
+      ratingKey: "rating",
+      priceKey: "cost",
+      closesSoonMinutes: 45,
+    });
+  });
+
   // 288 Closes soon: the app's stepper runs 0 to 120 and 30 is its default, stored as none
   it.each([
     ["45", 45],

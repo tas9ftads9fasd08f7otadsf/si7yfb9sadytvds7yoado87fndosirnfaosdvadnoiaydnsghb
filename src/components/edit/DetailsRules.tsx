@@ -6,6 +6,7 @@ import type { DetailsLayout, ShowRule, ShowWhen } from "@/lib/types";
 import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
+import { useSentCard } from "./useSentCard";
 
 type Send = (query: Record<string, string>) => void;
 
@@ -72,7 +73,7 @@ export function RulesRow({
 
 /** 260 Always, Only when or Hide when, All rules or Any rule, the rules, and a check with a point. */
 export function ShowWhenPanel({
-  showWhen,
+  showWhen: listed,
   layout,
   place,
   send,
@@ -83,18 +84,22 @@ export function ShowWhenPanel({
   send: Send;
 }) {
   const { words } = layout;
+  const [showWhen, remember] = useSentCard(listed ?? null, place);
   const mode = modeOf(showWhen);
   const rules = showWhen?.rules ?? [];
   const keys = ruleKeys(layout.keys, showWhen);
   // The phone keeps what it is sent whole, so every change carries the rest.
   const set = (changed: { mode?: Mode; match?: "all" | "any"; rules?: ShowRule[] }) => {
     const next = changed.mode ?? mode;
+    const match = changed.match ?? showWhen?.match ?? "all";
+    const sentRules = changed.rules ?? rules;
+    remember(next === "always" ? null : { mode: next, match, rules: sentRules });
     send({
       details: "showWhen",
       ...place,
       mode: next === "always" ? "" : next,
-      match: changed.match ?? showWhen?.match ?? "all",
-      rules: JSON.stringify(changed.rules ?? rules),
+      match,
+      rules: JSON.stringify(sentRules),
     });
   };
   const edit = (index: number, change: Partial<ShowRule>) =>
