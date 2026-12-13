@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { layerPart, openViewer, phone, pickPart, reset } from "./phone.mjs";
+import { layerPart, openViewer, phone, reset } from "./phone.mjs";
 
 const layer = "6F1E2A10-0000-4000-8000-0000000000A5";
 
@@ -41,18 +41,29 @@ test("a place card is added and its keys and Closes soon are set", async ({ page
   await expect(fields.locator("[data-part]")).toHaveCount(9);
   await expect(fields.getByRole("combobox", { name: "Kind" })).toHaveValue("{amenity}");
 
-  asked = sent(page);
+  // 306 the phone's answer to the first send is held, so the page has not re-read when the second goes
+  let release = () => {};
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route("**/edit?*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const asks = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/edit?")) asks.push(Object.fromEntries(new URL(request.url()).searchParams));
+  });
   await fields.getByRole("combobox", { name: "Rating" }).fill("{stars}");
   await fields.getByRole("combobox", { name: "Rating" }).press("Enter");
-  const rating = await asked;
-  expect(rating).toMatchObject({ details: "placeCard", section: "0", block: "2" });
-  expect(JSON.parse(rating.card)).toMatchObject({ kindKey: "amenity", ratingKey: "stars" });
+  await expect.poll(() => asks.length).toBe(1);
+  expect(asks[0]).toMatchObject({ details: "placeCard", section: "0", block: "2" });
+  expect(JSON.parse(asks[0].card)).toMatchObject({ kindKey: "amenity", ratingKey: "stars" });
   await expect(fields.getByRole("combobox", { name: "Rating" })).toHaveValue("{stars}");
 
-  asked = sent(page);
   await fields.getByRole("spinbutton", { name: "Closes soon" }).fill("45");
   await fields.getByRole("spinbutton", { name: "Closes soon" }).press("Enter");
-  expect(JSON.parse((await asked).card)).toMatchObject({ ratingKey: "stars", closesSoonMinutes: 45 });
+  await expect.poll(() => asks.length).toBe(2);
+  expect(JSON.parse(asks[1].card)).toMatchObject({ kindKey: "amenity", ratingKey: "stars", closesSoonMinutes: 45 });
+  release();
 });
 
 // 288 3478 the layout goes to the map's other layers from the same source after a second tap

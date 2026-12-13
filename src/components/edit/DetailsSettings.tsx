@@ -8,11 +8,21 @@ import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
 import { AssetChooser, PictureFields } from "./DetailsPicture";
+import { useSentCard as useSent } from "./useSentCard";
 import { RulesRow } from "./DetailsRules";
 import { Translations } from "./DetailsTranslations";
 
 type Send = (query: Record<string, string>) => void;
 type Place = Record<string, string>;
+
+function useSentCard<T>(listed: T, place: Place, details: string, send: Send): [T, (changed: T) => void] {
+  const [card, remember] = useSent(listed, place);
+  const set = (changed: T) => {
+    remember(changed);
+    send({ details, ...place, card: JSON.stringify(changed) });
+  };
+  return [card, set];
+}
 
 const flag = (on: boolean) => (on ? "1" : "0");
 
@@ -755,7 +765,7 @@ const CLOSES_SOON = 30;
 
 /** 288 3667: the place card's keys and Closes soon as the app's `DetailPlaceCardSettings`, sent back whole. */
 function PlaceCardFields({
-  card,
+  card: listed,
   place,
   layout,
   send,
@@ -768,7 +778,7 @@ function PlaceCardFields({
   const { words } = layout;
   const keysID = useId();
   const hints = layout.choices?.placeHints ?? [];
-  const set = (changed: PlaceCardSpec) => send({ details: "placeCard", ...place, card: JSON.stringify(changed) });
+  const [card, set] = useSentCard(listed, place, "placeCard", send);
   return (
     <div className="block-fields place-fields">
       <small>{words.card}</small>
@@ -817,7 +827,7 @@ function PlaceCardFields({
 
 /** 234 The weather card's settings as the app's `DetailWeatherCardSettings`, sent back whole. */
 function WeatherCardFields({
-  card,
+  card: listed,
   place,
   layout,
   send,
@@ -833,7 +843,7 @@ function WeatherCardFields({
   const units = layout.choices?.weatherUnits ?? [];
   const charts = layout.choices?.weatherCharts;
   const order = quantities.map((quantity) => quantity.id);
-  const set = (changed: WeatherCardSpec) => send({ details: "weatherCard", ...place, card: JSON.stringify(changed) });
+  const [card, set] = useSentCard(listed, place, "weatherCard", send);
   return (
     <div className="block-fields weather-fields">
       <small>{words.card}</small>
@@ -918,7 +928,7 @@ function WeatherCardFields({
 
 /** AVB-010C The bulletin card's parts, texts and link as the app's `DetailAvalancheCardSettings`. */
 function AvalancheCardFields({
-  card,
+  card: listed,
   place,
   layout,
   send,
@@ -932,9 +942,8 @@ function AvalancheCardFields({
   const site = useViewer((state) => state.words);
   const offered = layout.choices?.avalancheParts ?? [];
   const all = offered.map((part) => part.id);
+  const [card, set] = useSentCard(listed, place, "avalancheCard", send);
   const shown = shownParts(card, all);
-  const set = (changed: AvalancheCardSpec) =>
-    send({ details: "avalancheCard", ...place, card: JSON.stringify(changed) });
   return (
     <div className="block-fields avalanche-fields">
       <small>{words.avalancheParts}</small>

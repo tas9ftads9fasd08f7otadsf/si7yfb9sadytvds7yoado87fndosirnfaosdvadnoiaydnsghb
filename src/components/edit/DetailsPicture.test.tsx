@@ -121,6 +121,7 @@ describe("Picture block", () => {
     });
   });
 
+  // 306 the look change builds on the asset just picked, not on the listing before it
   it("picks one asset by its tile and sets the look", () => {
     const { query } = asked();
     show(layout({ asset: "tram" }));
@@ -130,10 +131,11 @@ describe("Picture block", () => {
     fireEvent.click(group.getByRole("button", { name: "bus" }));
     expect(query()).toMatchObject({ source: "asset", asset: "bus" });
     fireEvent.change(screen.getByRole("combobox", { name: "Look" }), { target: { value: "icon" } });
-    expect(query()).toMatchObject({ source: "asset", asset: "tram", look: "icon" });
+    expect(query()).toMatchObject({ source: "asset", asset: "bus", look: "icon" });
   });
 
   // 260 By value: a key's value picks an asset, then Anything else
+  // 306 each change carries the values added before the phone's listing came back
   it("maps a key's values to assets and says what each point shows", () => {
     const { query } = asked();
     show(layout({ byValue: { key: "type", map: { tram: "tram" }, otherwise: "bus" } }));
@@ -148,16 +150,20 @@ describe("Picture block", () => {
     expect(JSON.parse(query().map ?? "")).toEqual({ tram: "tram", boat: "bus" });
 
     fireEvent.click(screen.getByRole("button", { name: "Remove value tram" }));
-    expect(JSON.parse(query().map ?? "")).toEqual({});
+    expect(JSON.parse(query().map ?? "")).toEqual({ boat: "bus" });
     fireEvent.change(screen.getByRole("combobox", { name: "Anything else" }), { target: { value: "" } });
     expect(query().otherwise).toBe("");
+    expect(JSON.parse(query().map ?? "")).toEqual({ boat: "bus" });
   });
 
+  // 306 From data follows the By value just sent, whose listing has not come back
   it("starts By value on the layer's first key, and From data keeps an asset for when it fails", () => {
     const { query } = asked();
     show(layout());
     fireEvent.change(screen.getByRole("combobox", { name: "Picture from" }), { target: { value: "byValue" } });
     expect(query()).toMatchObject({ source: "byValue", key: "type", map: "{}" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Picture from" }), { target: { value: "fromData" } });
+    expect(query()).toMatchObject({ source: "fromData", otherwise: "" });
     fireEvent.change(screen.getByRole("combobox", { name: "When it does not load" }), { target: { value: "bus" } });
     expect(query()).toMatchObject({ source: "fromData", otherwise: "bus" });
   });

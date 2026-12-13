@@ -92,6 +92,7 @@ describe("the avalanche bulletin card in the editor", () => {
   });
 
   // 267 the settings switch, order and fold the parts, and send the card back whole
+  // 306 each change builds on the one sent before it, with no listing in between
   it("switches, moves and folds the parts, and sets the link", () => {
     const query = asked();
     show(layout(null));
@@ -99,13 +100,13 @@ describe("the avalanche bulletin card in the editor", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Highlights" }));
     expect(sentCard(query).parts).toBeNull();
     fireEvent.click(screen.getByRole("switch", { name: "Danger level" }));
-    expect(sentCard(query).parts).toEqual(["problems"]);
-    fireEvent.click(screen.getByRole("button", { name: "Move up Avalanche problems" }));
+    expect(sentCard(query).parts).toEqual(["problems", "highlights"]);
+    fireEvent.click(screen.getByRole("button", { name: "Move down Avalanche problems" }));
     let sent = query();
     expect([sent.get("details"), sent.get("block"), sent.get("was")]).toEqual(["avalancheCard", "0", "a1"]);
-    expect(sentCard(() => sent).parts).toEqual(["problems", "danger"]);
+    expect(sentCard(() => sent).parts).toEqual(["highlights", "problems"]);
     fireEvent.change(screen.getByRole("combobox", { name: "Texts" }), { target: { value: "open" } });
-    expect(sentCard(query)).toEqual({ parts: ["danger", "problems"], link: "https://example.org", texts: "open" });
+    expect(sentCard(query)).toEqual({ parts: ["highlights", "problems"], link: "https://example.org", texts: "open" });
     const link = screen.getByRole("textbox", { name: "Bulletin page" });
     fireEvent.change(link, { target: { value: " " } });
     fireEvent.blur(link);

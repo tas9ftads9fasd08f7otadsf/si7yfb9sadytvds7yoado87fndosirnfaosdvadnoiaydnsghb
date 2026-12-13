@@ -146,7 +146,14 @@ describe("the weather card in the editor", () => {
     ]);
     fireEvent.change(screen.getByRole("combobox", { name: "Unit Wind" }), { target: { value: "m/s" } });
     sent = query();
-    expect(JSON.parse(sent.get("card") ?? "").values[1]).toEqual({ quantity: "windSpeed", key: "WG", unit: "m/s" });
+    // 306 the unit goes on top of the key just sent, whose listing has not come back
+    const values = JSON.parse(sent.get("card") ?? "").values as { quantity: string; key: string; unit?: string }[];
+    expect(values.find((value) => value.quantity === "windSpeed")).toEqual({
+      quantity: "windSpeed",
+      key: "WG",
+      unit: "m/s",
+    });
+    expect(values.find((value) => value.quantity === "snowDepth")?.key).toBe("HS");
   });
 
   it("offers the charts on a station network layer", () => {

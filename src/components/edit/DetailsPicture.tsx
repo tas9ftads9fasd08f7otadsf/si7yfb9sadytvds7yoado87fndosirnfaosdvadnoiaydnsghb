@@ -6,6 +6,7 @@ import type { DetailPicture, DetailsLayout, LayoutBlock } from "@/lib/types";
 import { Sym } from "../ui/Sym";
 import { AddPictureFile } from "./AddPictureFile";
 import { AssetThumb } from "./AssetThumb";
+import { useSentCard } from "./useSentCard";
 
 type Send = (query: Record<string, string>) => void;
 type Source = "asset" | "byValue" | "fromData";
@@ -29,25 +30,41 @@ export function PictureFields({
 }) {
   const { words } = layout;
   const assets = layout.assets ?? [];
-  const picture = block.settings?.picture;
+  const [{ picture, look }, remember] = useSentCard(
+    { picture: block.settings?.picture, look: block.settings?.look ?? "wide" },
+    place,
+  );
   const source = sourceOf(picture);
-  const look = block.settings?.look ?? "wide";
   // The phone keeps what it is sent whole, so every change carries the rest of the picture.
   const set = (
     next: Source,
     fields: Partial<{ asset: string; key: string; map: Record<string, string>; otherwise: string }>,
     lookNow = look,
-  ) =>
+  ) => {
+    const asset = fields.asset ?? picture?.asset ?? "";
+    const key = fields.key ?? picture?.byValue?.key ?? "";
+    const map = fields.map ?? picture?.byValue?.map ?? {};
+    const otherwise = fields.otherwise ?? picture?.byValue?.otherwise ?? picture?.fromData?.otherwise ?? "";
+    remember({
+      picture:
+        next === "asset"
+          ? { asset }
+          : next === "byValue"
+            ? { byValue: { key, map, otherwise } }
+            : { fromData: { otherwise } },
+      look: lookNow,
+    });
     send({
       details: "picture",
       ...place,
       source: next,
-      asset: fields.asset ?? picture?.asset ?? "",
-      key: fields.key ?? picture?.byValue?.key ?? "",
-      map: JSON.stringify(fields.map ?? picture?.byValue?.map ?? {}),
-      otherwise: fields.otherwise ?? picture?.byValue?.otherwise ?? picture?.fromData?.otherwise ?? "",
+      asset,
+      key,
+      map: JSON.stringify(map),
+      otherwise,
       look: lookNow,
     });
+  };
   const from = (next: Source) => {
     if (next === source) return;
     if (next === "asset") return set(next, { asset: assets[0]?.name ?? "" });
