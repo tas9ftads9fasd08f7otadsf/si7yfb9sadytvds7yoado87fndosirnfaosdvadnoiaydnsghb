@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, pickPart, reset } from "./phone.mjs";
+import { layerPart, openViewer, phone, pickPart, reset } from "./phone.mjs";
 
 const layer = "6F1E2A10-0000-4000-8000-0000000000A5";
 
@@ -19,6 +19,8 @@ async function openLayout(page) {
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
+  // 304 the Details row stands on Styling
+  await layerPart(row, "Styling");
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await page.locator("#details .layout-pane").waitFor();
   return page.locator("#details");
