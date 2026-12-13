@@ -128,6 +128,7 @@ let phone = {
   serverLookAnswers: [],
   serverLooks: new Map(),
   serverLookSaves: [],
+  serverLookTests: [],
   apiAnswerEdits: [],
   legendEverywhere: true,
   ownsSettings: true,
@@ -342,6 +343,7 @@ function reset() {
     serverLookAnswers: [],
     serverLooks: new Map(),
     serverLookSaves: [],
+    serverLookTests: [],
     apiAnswerEdits: [],
     legendEverywhere: true,
     ownsSettings: true,
@@ -2800,13 +2802,31 @@ function heldLook(server, layer, service) {
       drawn: true,
       apiPoints: true,
       version: 0,
+      // 302: the layout every API layer starts with, which Details lays out on the look's own page
+      layout: [
+        {
+          title: null,
+          blocks: [
+            {
+              handle: "r1",
+              kind: "rows",
+              name: "Info rows",
+              counts: true,
+              settings: { look: "nameAboveValue", icons: true, hidesEmpty: true, rows: [] },
+            },
+          ],
+        },
+      ],
     });
   }
   return phone.serverLooks.get(key);
 }
 
 function lookPage(look) {
-  const { sections } = layerOptions({ layers: [look], styles: [] }).layers[0] ?? { sections: [] };
+  const drawn = layerOptions({ layers: [{ ...look, layout: undefined }], styles: [] }).layers[0]?.sections ?? [];
+  // 302: Details and Test, which the phone lists with the look's styling and data options
+  const test = { kind: "probe", title: "", footnote: "", key: "test", label: "Read", layerScoped: true };
+  const sections = [...drawn, ...detailsSections(look), test].map((one) => ({ ...one, part: one.part ?? partOf(one) }));
   return { layer: look.id, name: look.name, kind: look.kind, symbol: look.symbol, tintHex: look.tintHex, sections };
 }
 
@@ -4105,6 +4125,16 @@ async function answer(request, response) {
     const look = server && heldLook(server, url.searchParams.get("layer"), url.searchParams.get("service"));
     return look ? json(response, lookPage(look)) : send(response, 404, "");
   }
+  if (parts[2] === "server-look-test" && parts.length === 3) {
+    // 302: as `PeerWebServerLook` answers Test: the look's address asked with the host's values.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const server = heldServers().find((each) => each.id === url.searchParams.get("server"));
+    const look = server && heldLook(server, url.searchParams.get("layer"), url.searchParams.get("service"));
+    if (!look) return send(response, 404, "");
+    phone.serverLookTests.push(Object.fromEntries(url.searchParams));
+    return json(response, { reachable: true, said: "Answered" });
+  }
   if (parts[2] === "server-layer" && parts.length === 3) {
     // 186: as `PeerWebServerLayer` answers: the phone's own page, an API layer's under its scope.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -4982,6 +5012,8 @@ function testControl(route, query, response) {
       return json(response, phone.apiAnswerEdits);
     case "/__test/server-look-answers":
       return json(response, phone.serverLookAnswers);
+    case "/__test/server-look-tests":
+      return json(response, phone.serverLookTests);
     case "/__test/server-look-saves":
       return json(response, phone.serverLookSaves);
     case "/__test/linked-files":
