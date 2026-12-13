@@ -1,9 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { editTab, openViewer, phone, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
-const layerItem = (page, name) => page.locator("#editBody .layer-item").filter({ has: page.getByRole("switch", { name }) });
+const layerItem = (page, name) =>
+  page.locator("#editBody .layer-item").filter({ has: page.getByRole("switch", { name }) });
 
 async function openData(page, tab) {
   await openViewer(page, "/e/7q4-k29");
@@ -17,9 +20,19 @@ test("Data's Layers table has a Size column with each layer's size", async ({ pa
   await openData(page, "Layers");
   const table = page.getByRole("table");
   await expect(table.getByRole("columnheader", { name: "Size" })).toBeVisible();
-  await expect(table.getByRole("row", { name: /Trails/ }).getByRole("cell").nth(3)).toHaveText("263 MB");
+  await expect(
+    table
+      .getByRole("row", { name: /Trails/ })
+      .getByRole("cell")
+      .nth(3),
+  ).toHaveText("263 MB");
   await expect(table.getByRole("row", { name: /Huts/ }).getByRole("cell").nth(3)).toHaveText("");
-  await expect(table.getByRole("row", { name: /Streets/ }).getByRole("cell").nth(3)).toHaveText("");
+  await expect(
+    table
+      .getByRole("row", { name: /Streets/ })
+      .getByRole("cell")
+      .nth(3),
+  ).toHaveText("");
 });
 
 // 141: W4's Regions table: the drawn region's size beside "On the phone", none for a region still to download.
@@ -47,7 +60,7 @@ test("Edit map's Offline regions say what the phone holds of a drawn region", as
   await openViewer(page, "/e/7q4-k29");
   await page.locator("#editButton").click();
   await editTab(page, "Offline");
-  const drawn = page.locator('#mapRegions [data-region="vysoke_tatry"]');
+  const drawn = page.locator('#mapRegions [data-region="vysoke-tatry-vychod"]');
   await expect(drawn).toContainText("412 MB");
   await expect(drawn).toContainText("On the phone");
   await expect(page.locator('#mapRegions [data-region="presovsky"]')).not.toContainText("MB");
@@ -68,5 +81,5 @@ test("an older phone's tables keep On the phone and show no size", async ({ page
   await page.locator("#editButton").click();
   await expect(layerItem(page, "Trails").locator(".words small").first()).toHaveText("Vector tiles");
   await editTab(page, "Offline");
-  await expect(page.locator('#mapRegions [data-region="vysoke_tatry"]')).not.toContainText("MB");
+  await expect(page.locator('#mapRegions [data-region="vysoke-tatry-vychod"]')).not.toContainText("MB");
 });

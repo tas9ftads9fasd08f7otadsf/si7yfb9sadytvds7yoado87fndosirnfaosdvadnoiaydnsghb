@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { openViewer, phone, reset, editTab } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openEdit(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -10,16 +12,25 @@ async function openEdit(page) {
   await editTab(page, "General");
 }
 
-const asked = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => new URL(request.url()).searchParams);
+const asked = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => new URL(request.url()).searchParams);
 
 // 2947: a new map opens where it was left; picking coordinates takes the browser's view, as the phone's.
 test("Opens at takes the map's centre, and goes back to where it was left", async ({ page }) => {
   await openEdit(page);
   const kind = page.getByRole("combobox", { name: "Opens at" });
   await expect(kind).toHaveValue("none");
-  await expect(kind.locator("option")).toHaveText(["Where it was left", "Your location", "Coordinates", "Region",
-    "Country", "State", "City"]);
+  await expect(kind.locator("option")).toHaveText([
+    "Where it was left",
+    "Your location",
+    "Coordinates",
+    "Region",
+    "Country",
+    "State",
+    "City",
+  ]);
 
   let query = asked(page);
   await kind.selectOption("coordinates");
@@ -47,7 +58,9 @@ test("a latitude past the pole is marked and not sent", async ({ page }) => {
   await page.getByRole("combobox", { name: "Opens at" }).selectOption("coordinates");
   await expect(page.locator("#startLatitude")).toBeVisible();
   let sent = 0;
-  page.on("request", (request) => { if (request.url().includes("/edit?")) sent += 1; });
+  page.on("request", (request) => {
+    if (request.url().includes("/edit?")) sent += 1;
+  });
   await page.locator("#startLatitude").fill("95");
   await page.locator("#startLatitude").press("Tab");
   await expect(page.locator("#startLatitude")).toHaveAttribute("aria-invalid", "true");
@@ -79,9 +92,10 @@ test("a region is picked from the phone's list, filtered as it is typed", async 
   await rows.first().click();
   const sent = await query;
   expect(sent.get("start")).toBe("region");
-  expect(sent.get("region")).toBe("vysoke_tatry");
-  await expect.poll(() => page.evaluate(() => __riki.state().portable.start))
-    .toEqual({ kind: "region", region: "vysoke_tatry" });
+  expect(sent.get("region")).toBe("vysoke-tatry-vychod");
+  await expect
+    .poll(() => page.evaluate(() => __riki.state().portable.start))
+    .toEqual({ kind: "region", region: "vysoke-tatry-vychod" });
   await expect(page.getByRole("combobox", { name: "Opens at" })).toHaveValue("region");
   await expect(page.locator("#startPlaces .row.picked")).toHaveText("Vysoké Tatry");
 });

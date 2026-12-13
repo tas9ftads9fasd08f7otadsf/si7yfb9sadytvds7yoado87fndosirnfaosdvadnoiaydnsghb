@@ -22,6 +22,7 @@ export interface StoredForCore {
   texts: Record<string, string>;
   country: string | null;
   range: boolean;
+  eaws: string | null;
   bbox: number[] | null;
 }
 
@@ -35,12 +36,17 @@ export function createRegionPackages(parts: Parts) {
   let catalogRead: Promise<Map<string, CatalogRegion>> | null = null;
   const catalog = () => {
     catalogRead ??= (parts.catalog ?? (() => fetchCatalog(parts.fetcher, parts.base)))();
-    catalogRead.catch(() => { catalogRead = null; });
+    catalogRead.catch(() => {
+      catalogRead = null;
+    });
     return catalogRead;
   };
 
   const rows = async (needs: RegionNeed[]): Promise<RegionRow[]> => {
-    const [known, held] = await Promise.all([catalog().catch(() => new Map<string, CatalogRegion>()), parts.store.list()]);
+    const [known, held] = await Promise.all([
+      catalog().catch(() => new Map<string, CatalogRegion>()),
+      parts.store.list(),
+    ]);
     const regions = [...new Set([...needs.map((each) => each.region), ...held.map((each) => each.region)])];
     return regions.flatMap((region) => {
       const listed = known.get(region);
@@ -53,7 +59,14 @@ export function createRegionPackages(parts: Parts) {
         return [{ piece, bytes: offered.bytes, update: stored !== undefined }];
       });
       if (!listed && have.length === 0) return [];
-      return [{ region, name: listed?.name ?? region, fetch, held: have.map((each) => ({ piece: each.piece, bytes: each.bytes })) }];
+      return [
+        {
+          region,
+          name: listed?.name ?? region,
+          fetch,
+          held: have.map((each) => ({ piece: each.piece, bytes: each.bytes })),
+        },
+      ];
     });
   };
 
@@ -61,7 +74,9 @@ export function createRegionPackages(parts: Parts) {
     rows,
 
     async download(region, needs, progress, signal) {
-      const known = await catalog().catch((error: unknown) => { throw new RegionFailed("host", String(error)); });
+      const known = await catalog().catch((error: unknown) => {
+        throw new RegionFailed("host", String(error));
+      });
       const row = (await rows(needs)).find((each) => each.region === region);
       const listed = known.get(region);
       if (!row || !listed) throw new RegionFailed("host", `${region} is not in the catalog`);
@@ -70,8 +85,15 @@ export function createRegionPackages(parts: Parts) {
       let before = 0;
       for (const each of row.fetch) {
         const piece = listed.pieces[each.piece]!;
-        await downloadPiece({ region, piece, store: parts.store, fetcher: parts.fetcher, base: parts.base, signal,
-          onProgress: (done) => progress(before + done, total) });
+        await downloadPiece({
+          region,
+          piece,
+          store: parts.store,
+          fetcher: parts.fetcher,
+          base: parts.base,
+          signal,
+          onProgress: (done) => progress(before + done, total),
+        });
         before += each.bytes;
       }
       progress(total, total);
@@ -81,23 +103,36 @@ export function createRegionPackages(parts: Parts) {
       for (const each of (await parts.store.list()).filter((stored) => stored.region === region)) {
         await parts.store.remove(region, each.piece);
       }
-    }
+    },
   };
 
   /** Every held package, with its JSON files' text and its region's facts, as the style's catalog hands them to the core. */
   const stored = async (): Promise<StoredForCore[]> => {
-    const [list, known]: [StoredPackage[], Map<string, CatalogRegion>] = await Promise.all([parts.store.list(),
-      catalog().catch(() => new Map<string, CatalogRegion>())]);
-    return Promise.all(list.map(async (each) => {
-      const texts: Record<string, string> = {};
-      for (const path of each.files.filter(readAsText)) {
-        const blob = await parts.store.blob(each.region, each.piece, path);
-        if (blob) texts[path] = await blob.text();
-      }
-      const listed = known.get(each.region);
-      return { region: each.region, piece: each.piece, version: each.version, files: each.files, texts,
-        country: listed?.country ?? null, range: listed?.range ?? false, bbox: listed?.box ? [...listed.box] : null };
-    }));
+    const [list, known]: [StoredPackage[], Map<string, CatalogRegion>] = await Promise.all([
+      parts.store.list(),
+      catalog().catch(() => new Map<string, CatalogRegion>()),
+    ]);
+    return Promise.all(
+      list.map(async (each) => {
+        const texts: Record<string, string> = {};
+        for (const path of each.files.filter(readAsText)) {
+          const blob = await parts.store.blob(each.region, each.piece, path);
+          if (blob) texts[path] = await blob.text();
+        }
+        const listed = known.get(each.region);
+        return {
+          region: each.region,
+          piece: each.piece,
+          version: each.version,
+          files: each.files,
+          texts,
+          country: listed?.country ?? null,
+          range: listed?.range ?? false,
+          eaws: listed?.eaws ?? null,
+          bbox: listed?.box ? [...listed.box] : null,
+        };
+      }),
+    );
   };
 
   return { packages, stored };

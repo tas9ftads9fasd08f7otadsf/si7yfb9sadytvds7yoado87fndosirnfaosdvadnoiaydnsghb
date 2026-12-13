@@ -1685,6 +1685,12 @@ label.action {
   font-size: 11px;
   white-space: nowrap;
 }
+.coverage .row small.eaws {
+  display: inline;
+  margin-left: 6px;
+  color: var(--secondary);
+  font-size: 11px;
+}
 .coverage .row.region {
   padding-left: 26px;
 }

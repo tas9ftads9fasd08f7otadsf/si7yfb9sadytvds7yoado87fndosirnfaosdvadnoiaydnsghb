@@ -89,6 +89,7 @@ describe("the core's wrapper", () => {
         texts: { "contents.json": "{}" },
         country: "slovensko",
         range: false,
+        eaws: null,
         bbox: [19.6, 49.1, 20.4, 49.3],
       },
     ];

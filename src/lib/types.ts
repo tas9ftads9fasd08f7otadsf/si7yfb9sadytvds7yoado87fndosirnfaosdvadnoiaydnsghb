@@ -176,6 +176,8 @@ export interface Place {
 export interface CoverageRegion extends Place {
   country: string;
   isRange?: boolean;
+  /** 307 A range's EAWS micro-region id, absent where the EAWS draws none. */
+  eaws?: string | null;
 }
 
 export interface CoveragePlaces {
