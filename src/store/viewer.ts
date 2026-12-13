@@ -1429,15 +1429,25 @@ export const iconURL = (name: string) => backend.iconURL(name);
 
 /** 60 Test on a layer's Network settings: the phone asks the address and says what came back. */
 export async function testLayer(layerID: string): Promise<LayerTest | null> {
-  const { mapID } = get();
-  if (!mapID) return null;
-  const answer = await editing(() => backend.testLayer(mapID, layerID));
+  const { mapID, serverLook } = get();
+  // 302 an API server's layer look is asked on its server's page, where no map is open
+  if (!mapID && !serverLook) return null;
+  const answer = await editing(() =>
+    serverLook
+      ? backend.testServerLook(serverLook.server, serverLook.layer, serverLook.service)
+      : backend.testLayer(mapID!, layerID),
+  );
   if (!answer) return null;
   return answer.ok ? answer.value : { reachable: false, said: answer.said };
 }
 
 /** A refused layout change reads the layout again: the phone's may have moved on. */
 export async function setLayout(fields: Record<string, string>) {
+  // 302 the look's layout is kept on its server and read back whole, as a drawn option is
+  if (get().serverLook) {
+    await changeServerLook(fields);
+    return;
+  }
   await change({ kind: "layerDetails", fields });
   await rereadLayerOptions();
 }
