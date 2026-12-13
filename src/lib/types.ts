@@ -442,6 +442,15 @@ export interface DetailsLayout {
   assets?: LayerAsset[];
   /** 288 Copy to the map's other layers from the same source; absent where there are none or from an older phone. */
   copy?: LayoutCopy | null;
+  /** 309 Reset to the layer's defaults, asked twice as the app asks; absent from an older phone. */
+  reset?: LayoutReset | null;
+}
+
+/** 309 `details=reset` puts back the sheet the layer shows with no layout of its own; each line is the phone's. */
+export interface LayoutReset {
+  button: string;
+  confirm: string;
+  note: string;
 }
 
 /** 288 `details=copy` lays the others out like this layer; each line is the phone's, in its language. */
@@ -589,6 +598,8 @@ export interface BlockSettings {
   /** 283 An Info rows block's link, "" for the point itself, and its rows before Show all. */
   link?: string;
   shownRows?: number;
+  /** 309 An app part's keys as rows, which `details=partRows` turns the part into. */
+  partKeys?: { index: number; title: string; value: string; symbol?: string }[];
 }
 
 export interface LayoutBlock {

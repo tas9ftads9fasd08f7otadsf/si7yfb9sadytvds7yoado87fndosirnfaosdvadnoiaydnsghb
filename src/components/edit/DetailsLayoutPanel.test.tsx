@@ -4,22 +4,47 @@ import type { DetailsLayout } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { DetailsLayoutPanel } from "./DetailsLayoutPanel";
 
-const words = { addContent: "Add content", addSection: "Add section", removeSection: "Remove section",
-  sectionTitle: "Title", fromTheApp: "From the app", name: "Name", value: "Value", label: "Label",
-  link: "Link", heading: "Title", plain: "Plain", box: "Box", warning: "Warning",
-  used: "2 of 10 content blocks used", full: "This layout holds 10 content blocks" };
+const words = {
+  addContent: "Add content",
+  addSection: "Add section",
+  removeSection: "Remove section",
+  sectionTitle: "Title",
+  fromTheApp: "From the app",
+  name: "Name",
+  value: "Value",
+  label: "Label",
+  link: "Link",
+  heading: "Title",
+  plain: "Plain",
+  box: "Box",
+  warning: "Warning",
+  used: "2 of 10 content blocks used",
+  full: "This layout holds 10 content blocks",
+};
 
 const layout = (used = 2): DetailsLayout => ({
   sections: [
-    { name: "Section 1", blocks: [
-      { handle: "r1", kind: "rows", name: "Info rows", counts: true },
-      { handle: "t1", kind: "text", name: "Text", value: "{note}", style: "box", counts: true }] },
-    { title: "Source", name: "Source", blocks: [
-      { handle: "a1", kind: "app", name: "Source and every tag", part: "allTags", counts: false }] }],
-  used, limit: 10,
+    {
+      name: "Section 1",
+      blocks: [
+        { handle: "r1", kind: "rows", name: "Info rows", counts: true },
+        { handle: "t1", kind: "text", name: "Text", value: "{note}", style: "box", counts: true },
+      ],
+    },
+    {
+      title: "Source",
+      name: "Source",
+      blocks: [{ handle: "a1", kind: "app", name: "Source and every tag", part: "allTags", counts: false }],
+    },
+  ],
+  used,
+  limit: 10,
   parts: [{ handle: "p1", kind: "app", name: "Get in touch", part: "contact", counts: false }],
   keys: ["note", "speed"],
-  offers: [{ id: "rows", title: "Info rows" }, { id: "text", title: "Text" }],
+  offers: [
+    { id: "rows", title: "Info rows" },
+    { id: "text", title: "Text" },
+  ],
   words,
 });
 
@@ -74,7 +99,8 @@ describe("DetailsLayoutPanel", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Add content" })[0]!);
     const [first] = screen.getAllByRole("combobox", { name: "Add content" });
     fireEvent.change(first!, { target: { value: "text" } });
-    const button = screen.getAllByRole("button", { name: "Add content" })
+    const button = screen
+      .getAllByRole("button", { name: "Add content" })
       .find((each) => !each.classList.contains("add-content-toggle")) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     // The new block's value offers the layer's keys, which makes it a combobox.
@@ -97,7 +123,10 @@ describe("DetailsLayoutPanel", () => {
 
   // 79: the preview of a sample point; 95 in W16's third pane, beside the layout and its settings.
   it("puts the preview of a sample point in its own pane", () => {
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
     show({ ...layout(), samples: [{ caption: "Hut · Feature 1 of 1", properties: { note: "Open" } }] });
     const preview = screen.getByRole("group", { name: "Preview" });
     expect(preview.textContent).toContain("Hut · Feature 1 of 1");
@@ -119,5 +148,100 @@ describe("DetailsLayoutPanel", () => {
     expect(text.getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".settings-pane")?.textContent).toContain("Text");
     expect(screen.getByRole("combobox", { name: "Text" })).toBeTruthy();
+  });
+
+  // 309: Reset is asked twice, as the app asks it, and sends nothing the first time
+  it("resets the layout on the second press only", () => {
+    const query = asked();
+    show({ ...layout(), reset: { button: "Reset Details", confirm: "Tap again to reset", note: "Puts back" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset Details" }));
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Tap again to reset" }));
+    expect(query().get("details")).toBe("reset");
+    expect(query().get("layer")).toBe("L");
+    expect(screen.getByRole("button", { name: "Reset Details" })).toBeTruthy();
+  });
+
+  // 309: a press, then a press away, leaves the layout alone
+  it("sends nothing when Reset is pressed and then pressed back", () => {
+    asked();
+    show({ ...layout(), reset: { button: "Reset Details", confirm: "Tap again to reset", note: "Puts back" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reset Details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tap again to reset" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset Details" }));
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  // 309: an older phone sends no Reset
+  it("offers no Reset from a phone that sends none", () => {
+    show();
+    expect(document.querySelector(".layout-reset")).toBeNull();
+  });
+
+  // 309: the app's picker offers the Connection card, added with the key its delay is read from
+  it("adds a Connection card with its delay key", () => {
+    const query = asked();
+    show({
+      ...layout(),
+      offers: [{ id: "connectionCard", title: "Connection card" }],
+      choices: { cardParts: [{ id: "delay", title: "Delay in minutes" }] },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Add content" })[0]!);
+    const [first] = screen.getAllByRole("combobox", { name: "Add content" });
+    fireEvent.change(first!, { target: { value: "connectionCard" } });
+    const button = screen
+      .getAllByRole("button", { name: "Add content" })
+      .find((each) => !each.classList.contains("add-content-toggle")) as HTMLButtonElement;
+    // an empty card is not kept by the phone, so one with no key is not sent
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByRole("combobox", { name: "Delay in minutes" }), { target: { value: "{delay}" } });
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    const sent = query();
+    expect([sent.get("details"), sent.get("kind"), sent.get("value"), sent.get("section"), sent.get("place")]).toEqual([
+      "add",
+      "connectionCard",
+      "{delay}",
+      "0",
+      "2",
+    ]);
+  });
+
+  // 309: Get in touch lists the keys the app fills it from, and Set its keys turns it into rows
+  it("turns a part with keys into rows by its handle", () => {
+    const query = asked();
+    const held = layout();
+    held.sections[1]!.blocks.push({
+      handle: "g1",
+      kind: "app",
+      name: "Get in touch",
+      part: "contact",
+      counts: false,
+      settings: {
+        partKeys: [
+          { index: 0, title: "Call", value: "{phone}" },
+          { index: 1, title: "Website", value: "{website}" },
+        ],
+      },
+    });
+    show({ ...held, words: { ...words, setKeys: "Set its keys", partKeysNote: "The app fills this" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Get in touch/ }));
+    expect(screen.getByText("{phone}")).toBeTruthy();
+    expect(screen.getByText("The app fills this")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Set its keys" }));
+    const sent = query();
+    expect([sent.get("details"), sent.get("section"), sent.get("block"), sent.get("was")]).toEqual([
+      "partRows",
+      "1",
+      "1",
+      "g1",
+    ]);
+  });
+
+  // 309: a part the app fills from no key has nothing to set
+  it("offers no Set its keys on a part with no keys", () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /^Source and every tag/ }));
+    expect(screen.queryByRole("button", { name: "Set its keys" })).toBeNull();
   });
 });
