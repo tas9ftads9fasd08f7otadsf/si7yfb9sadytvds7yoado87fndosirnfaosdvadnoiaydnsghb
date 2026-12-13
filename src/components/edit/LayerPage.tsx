@@ -11,17 +11,19 @@ import { Sym } from "../ui/Sym";
 export function LayerCard({
   symbol,
   tint,
+  ink,
   name,
   facts,
 }: {
   symbol?: string | null;
   tint?: string | null;
+  ink?: string | null;
   name: string;
   facts: string;
 }) {
   return (
     <div className="layer-card" data-layer-card>
-      <MarkTile symbol={symbol} tint={tint} />
+      <MarkTile symbol={symbol} tint={tint} ink={ink} />
       <div className="words">
         <b>{name}</b>
         <small>{facts}</small>

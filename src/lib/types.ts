@@ -83,6 +83,9 @@ export interface StackLayer {
   name: string;
   symbol?: string;
   tintHex?: string | null;
+  /** 301 The ground of its icon's tile, and the icon's own colour on it. */
+  iconTintHex?: string | null;
+  iconInkHex?: string | null;
   opacity?: number;
   /** 217 A tile layer's contrast, -1…1; none is as its tiles come. */
   rasterContrast?: number | null;
@@ -369,8 +372,8 @@ export interface OptionSection {
   title?: string;
   /** 168: the part of a point layer's look it belongs to. */
   aspect?: "colour" | "mark" | "text" | "shown" | "stacking" | "linesAndAreas";
-  /** 251: the Edit layer tab it stands on; General is the page's own. Older phones send none. */
-  part?: "styling" | "data";
+  /** 251: the Edit layer tab it stands on; its name, kind and order the page draws itself. Older phones send none. */
+  part?: "general" | "styling" | "data";
   footnote?: string;
   layerScoped?: boolean;
   family?: string;
