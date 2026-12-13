@@ -129,7 +129,11 @@ test("a folder is made, renamed and deleted with its places kept", async ({ page
   await expect(row(page, HUT)).toBeVisible();
   await expect(row(page, HUT)).not.toContainText("Tatras");
   const sent = await asked(request);
-  expect(sent.map((one) => one.path)).toEqual(["folders", expect.stringMatching(/^folders\//), expect.stringMatching(/\/delete$/)]);
+  expect(sent.map((one) => one.path)).toEqual([
+    "folders",
+    expect.stringMatching(/^folders\//),
+    expect.stringMatching(/\/delete$/),
+  ]);
   expect(sent[2].query).toBe("?features=keep");
 });
 

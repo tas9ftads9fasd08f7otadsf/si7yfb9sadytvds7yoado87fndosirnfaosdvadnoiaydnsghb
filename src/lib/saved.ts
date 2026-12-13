@@ -51,7 +51,9 @@ export function savedBox(row: SavedRow): [number, number, number, number] | unde
 
 /** The mark a row wears when the phone named none. */
 export const KIND_SYMBOL: Record<SavedRow["kind"], string> = {
-  point: "mappin", line: "point.topleft.down.curvedpath.point.bottomright.up", area: "hexagon"
+  point: "mappin",
+  line: "point.topleft.down.curvedpath.point.bottomright.up",
+  area: "hexagon",
 };
 
 /** 308 Whether the page may change a place: the phone takes edits, and the place's folder is not read only. */

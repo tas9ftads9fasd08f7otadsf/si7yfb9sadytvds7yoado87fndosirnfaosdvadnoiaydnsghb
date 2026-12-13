@@ -284,9 +284,16 @@ describe("the phone backend", () => {
 
   // 308 a refusal keeps the phone's own words, which the page shows
   it("keeps the words of a Saved edit the phone refuses", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("This folder is read only on this phone", { status: 403 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("This folder is read only on this phone", { status: 403 })),
+    );
     backend.useToken(() => "t");
-    expect(await backend.savedMove(["A"], "F2")).toEqual({ ok: false, status: 403, said: "This folder is read only on this phone" });
+    expect(await backend.savedMove(["A"], "F2")).toEqual({
+      ok: false,
+      status: 403,
+      said: "This folder is read only on this phone",
+    });
   });
 
   // 36 the token is read when each call is made, and a refusal keeps the phone's words

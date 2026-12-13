@@ -715,8 +715,13 @@ async function savedEdit(request, response, state, rest) {
   if (rest[0] === "folders") {
     if (rest.length === 1) {
       if (!String(body.name ?? "").trim()) return send(response, 400, "A name cannot be empty");
-      const made = { id: `5A1E0000-0000-4000-8000-0000000000${10 + state.folders.length}`, name: body.name.trim(),
-        symbol: "folder", isShared: false, isSharedWithMe: false };
+      const made = {
+        id: `5A1E0000-0000-4000-8000-0000000000${10 + state.folders.length}`,
+        name: body.name.trim(),
+        symbol: "folder",
+        isShared: false,
+        isSharedWithMe: false,
+      };
       state.folders.push(made);
       return told(savedChanged(state, { folders: [savedFolderTold(made)] }));
     }

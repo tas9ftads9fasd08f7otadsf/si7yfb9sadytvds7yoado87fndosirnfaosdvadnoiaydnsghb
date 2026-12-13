@@ -949,9 +949,10 @@ function takeSaved(changed: SavedChanged) {
   const folder = savedFilter.folder;
   set({
     saved: next,
-    savedFilter: next.folders.some((each) => each.id === folder) || folder === ALL_SAVED || folder === "unfiled"
-      ? savedFilter
-      : { ...savedFilter, folder: ALL_SAVED },
+    savedFilter:
+      next.folders.some((each) => each.id === folder) || folder === ALL_SAVED || folder === "unfiled"
+        ? savedFilter
+        : { ...savedFilter, folder: ALL_SAVED },
   });
   const open = place?.saved;
   if (open) {

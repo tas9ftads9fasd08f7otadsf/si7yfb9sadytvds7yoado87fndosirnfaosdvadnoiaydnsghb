@@ -342,7 +342,9 @@ export const backend: Backend = {
   savedNewFolder: (name) => savedPost("/folders", { name }),
   savedRenameFolder: (id, name) => savedPost(`/folders/${encodeURIComponent(id)}`, { name }),
   savedDeleteFolder: (id, keepFeatures) =>
-    savedPost(`/folders/${encodeURIComponent(id)}/delete?${new URLSearchParams({ features: keepFeatures ? "keep" : "delete" })}`),
+    savedPost(
+      `/folders/${encodeURIComponent(id)}/delete?${new URLSearchParams({ features: keepFeatures ? "keep" : "delete" })}`,
+    ),
 
   regions: (mapID) => readJSON(`${ROOT}/maps/${mapID}/regions`),
   downloadRegion: (mapID, regionID) =>

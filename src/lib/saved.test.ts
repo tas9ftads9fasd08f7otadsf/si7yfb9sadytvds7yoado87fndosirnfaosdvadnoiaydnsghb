@@ -1,18 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { NO_FILTER, UNFILED, canEditSaved, isCut, mergeSaved, savedBox, savedDate, savedLine, shownSaved, tickedSaved } from "./saved";
+import {
+  NO_FILTER,
+  UNFILED,
+  canEditSaved,
+  isCut,
+  mergeSaved,
+  savedBox,
+  savedDate,
+  savedLine,
+  shownSaved,
+  tickedSaved,
+} from "./saved";
 import type { SavedChanged, SavedFolder, SavedListing, SavedRow } from "./types";
 
-const row = (id: string, more: Partial<SavedRow> = {}): SavedRow => ({ id, name: id, kind: "point", latitude: 48, longitude: 17,
-  savedAt: "2026-01-01T10:00:00Z", isComplete: true, ...more });
+const row = (id: string, more: Partial<SavedRow> = {}): SavedRow => ({
+  id,
+  name: id,
+  kind: "point",
+  latitude: 48,
+  longitude: 17,
+  savedAt: "2026-01-01T10:00:00Z",
+  isComplete: true,
+  ...more,
+});
 
 const rows = [
   row("Hut", { note: "Water nearby", category: "Shelter", folderID: "F1", savedAt: "2026-03-01T10:00:00Z" }),
   row("Ridge", { kind: "line", savedAt: "2026-05-01T10:00:00Z", bounds: { south: 1, west: 2, north: 3, east: 4 } }),
-  row("Lake", { kind: "area", category: "Water", folderID: "F2", savedAt: "2026-04-01T10:00:00Z" })
+  row("Lake", { kind: "area", category: "Water", folderID: "F2", savedAt: "2026-04-01T10:00:00Z" }),
 ];
 const folders: SavedFolder[] = [
   { id: "F1", name: "Tatras", symbol: "folder", isShared: false, isSharedWithMe: false },
-  { id: "F2", name: "Shared hikes", symbol: "folder", isShared: true, isSharedWithMe: true }
+  { id: "F2", name: "Shared hikes", symbol: "folder", isShared: true, isSharedWithMe: true },
 ];
 const names = (found: SavedRow[]) => found.map((each) => each.name);
 
@@ -79,8 +98,15 @@ describe("mergeSaved", () => {
 
   // 308 a changed row takes its place; a new folder joins the others, a renamed one stays where it was
   it("replaces a changed place and a renamed folder in place and appends a new one", () => {
-    const merged = mergeSaved(listing, { ...none, features: [{ ...rows[0]!, name: "Hut 2" }, row("New")], total: 4,
-      folders: [{ ...folders[0]!, name: "High Tatras" }, { id: "F3", name: "Ski", symbol: "folder", isShared: false, isSharedWithMe: false }] });
+    const merged = mergeSaved(listing, {
+      ...none,
+      features: [{ ...rows[0]!, name: "Hut 2" }, row("New")],
+      total: 4,
+      folders: [
+        { ...folders[0]!, name: "High Tatras" },
+        { id: "F3", name: "Ski", symbol: "folder", isShared: false, isSharedWithMe: false },
+      ],
+    });
     expect(names(merged.features)).toEqual(["Hut 2", "Ridge", "Lake", "New"]);
     expect(merged.folders.map((each) => each.name)).toEqual(["High Tatras", "Shared hikes", "Ski"]);
     expect(merged.total).toBe(4);
@@ -89,7 +115,10 @@ describe("mergeSaved", () => {
 
   // 308 deleted places and folders go, and the phone's own count stands where the list is cut
   it("takes out what was deleted and keeps the phone's total", () => {
-    const merged = mergeSaved({ ...listing, total: 5200 }, { ...none, deletedFeatures: ["Hut", "Gone"], deletedFolders: ["F2", "F9"], total: 5198 });
+    const merged = mergeSaved(
+      { ...listing, total: 5200 },
+      { ...none, deletedFeatures: ["Hut", "Gone"], deletedFolders: ["F2", "F9"], total: 5198 },
+    );
     expect(names(merged.features)).toEqual(["Ridge", "Lake"]);
     expect(merged.folders.map((each) => each.id)).toEqual(["F1"]);
     expect(merged.total).toBe(5198);
@@ -109,7 +138,10 @@ describe("mergeSaved", () => {
 });
 
 describe("canEditSaved", () => {
-  const folderRows: SavedFolder[] = [{ ...folders[0]!, canEdit: true }, { ...folders[1]!, canEdit: false }];
+  const folderRows: SavedFolder[] = [
+    { ...folders[0]!, canEdit: true },
+    { ...folders[1]!, canEdit: false },
+  ];
   const listing: SavedListing = { folders: folderRows, features: rows, total: 3, canEdit: true };
 
   // 308 a phone that does not say it takes edits is read only, and so is a folder it holds read only

@@ -6,30 +6,76 @@ import { PlacePanel } from "./PlacePanel";
 import { SavedPage } from "./SavedPage";
 import { savedChangeOf } from "./SavedEditor";
 
-const fake = vi.hoisted(() => ({ savedEdit: vi.fn(), savedMove: vi.fn(), savedDelete: vi.fn(), savedNewFolder: vi.fn(),
-  savedRenameFolder: vi.fn(), savedDeleteFolder: vi.fn(), savedMarks: vi.fn() }));
+const fake = vi.hoisted(() => ({
+  savedEdit: vi.fn(),
+  savedMove: vi.fn(),
+  savedDelete: vi.fn(),
+  savedNewFolder: vi.fn(),
+  savedRenameFolder: vi.fn(),
+  savedDeleteFolder: vi.fn(),
+  savedMarks: vi.fn(),
+}));
 vi.mock("@backend", async (original) => {
   const phone = await original<typeof import("@/targets/phone/backend")>();
   return { backend: { ...phone.backend, offers: () => true, ...fake } };
 });
 
-const row = (id: string, more: Partial<SavedRow> = {}): SavedRow => ({ id, name: id, kind: "point", latitude: 48.1,
-  longitude: 17.1, savedAt: "2026-03-01T10:00:00Z", isComplete: true, ...more });
-const folder = (id: string, name: string, more: Partial<SavedFolder> = {}): SavedFolder => ({ id, name, symbol: "folder",
-  isShared: false, isSharedWithMe: false, canEdit: true, canRename: true, canDelete: true, ...more });
-const changed = (more: Partial<SavedChanged>) => ({ ok: true as const, value: { features: [], deletedFeatures: [], folders: [],
-  deletedFolders: [], total: 3, ...more } });
+const row = (id: string, more: Partial<SavedRow> = {}): SavedRow => ({
+  id,
+  name: id,
+  kind: "point",
+  latitude: 48.1,
+  longitude: 17.1,
+  savedAt: "2026-03-01T10:00:00Z",
+  isComplete: true,
+  ...more,
+});
+const folder = (id: string, name: string, more: Partial<SavedFolder> = {}): SavedFolder => ({
+  id,
+  name,
+  symbol: "folder",
+  isShared: false,
+  isSharedWithMe: false,
+  canEdit: true,
+  canRename: true,
+  canDelete: true,
+  ...more,
+});
+const changed = (more: Partial<SavedChanged>) => ({
+  ok: true as const,
+  value: { features: [], deletedFeatures: [], folders: [], deletedFolders: [], total: 3, ...more },
+});
 
-const listing: SavedListing = { canEdit: true, total: 3,
-  folders: [folder("F1", "Tatras"), folder("F2", "Rita's", { canEdit: false, canRename: false, canDelete: false, isSharedWithMe: true }),
-    folder("F3", "Ours", { isShared: true, canDelete: false })],
-  features: [row("Hut", { folderID: "F1", category: "Shelter", note: "Water", symbol: "house.fill", ink: "#B5651D",
-    savedAt: "2026-05-01T10:00:00Z" }), row("Trail", { kind: "line", folderID: "F2", savedAt: "2026-04-01T10:00:00Z" }),
-  row("Spring", { savedAt: "2026-03-01T10:00:00Z" })] };
+const listing: SavedListing = {
+  canEdit: true,
+  total: 3,
+  folders: [
+    folder("F1", "Tatras"),
+    folder("F2", "Rita's", { canEdit: false, canRename: false, canDelete: false, isSharedWithMe: true }),
+    folder("F3", "Ours", { isShared: true, canDelete: false }),
+  ],
+  features: [
+    row("Hut", {
+      folderID: "F1",
+      category: "Shelter",
+      note: "Water",
+      symbol: "house.fill",
+      ink: "#B5651D",
+      savedAt: "2026-05-01T10:00:00Z",
+    }),
+    row("Trail", { kind: "line", folderID: "F2", savedAt: "2026-04-01T10:00:00Z" }),
+    row("Spring", { savedAt: "2026-03-01T10:00:00Z" }),
+  ],
+};
 
 const seed = (saved: SavedListing = listing, filter = "all") => {
   history.replaceState(null, "", "/saved");
-  useViewer.setState({ editToken: "t", route: { screen: "saved" }, saved, savedFilter: { text: "", kind: "all", folder: filter } });
+  useViewer.setState({
+    editToken: "t",
+    route: { screen: "saved" },
+    saved,
+    savedFilter: { text: "", kind: "all", folder: filter },
+  });
 };
 const rowsOf = () => [...document.querySelectorAll("[data-saved]")].map((each) => each.getAttribute("data-saved"));
 
@@ -144,7 +190,9 @@ describe("the Saved tab's tools", () => {
   // 308 Select ticks rows (not a read-only folder's), moves them in one call, and ends the selection
   it("moves the ticked places to a folder", async () => {
     seed();
-    fake.savedMove.mockResolvedValue(changed({ features: [row("Hut", { folderID: "F3" }), row("Spring", { folderID: "F3" })] }));
+    fake.savedMove.mockResolvedValue(
+      changed({ features: [row("Hut", { folderID: "F3" }), row("Spring", { folderID: "F3" })] }),
+    );
     render(<SavedPage />);
     fireEvent.click(screen.getByRole("button", { name: "Select" }));
     const move = screen.getByRole("button", { name: "Move" }) as HTMLButtonElement;
@@ -204,11 +252,21 @@ describe("the Saved tab's tools", () => {
 });
 
 describe("the place panel's editor", () => {
-  const marks = { kind: "symbols" as const, title: "Icon", key: "pointIcon",
-    options: [{ id: "house.fill", title: "house.fill", detail: "Places" }, { id: "drop.fill", title: "drop.fill", detail: "Places" }] };
+  const marks = {
+    kind: "symbols" as const,
+    title: "Icon",
+    key: "pointIcon",
+    options: [
+      { id: "house.fill", title: "house.fill", detail: "Places" },
+      { id: "drop.fill", title: "drop.fill", detail: "Places" },
+    ],
+  };
   const open = (id: string) => {
     seed();
-    useViewer.setState({ savedMarks: marks, place: { found: [], lng: 17.1, lat: 48.1, saved: listing.features.find((each) => each.id === id) } });
+    useViewer.setState({
+      savedMarks: marks,
+      place: { found: [], lng: 17.1, lat: 48.1, saved: listing.features.find((each) => each.id === id) },
+    });
     render(<PlacePanel />);
   };
   beforeEach(() => {
@@ -228,14 +286,18 @@ describe("the place panel's editor", () => {
   function cleanupAndSeed(saved: SavedListing, id: string) {
     document.body.innerHTML = "";
     seed(saved);
-    useViewer.setState({ place: { found: [], lng: 17.1, lat: 48.1, saved: listing.features.find((each) => each.id === id) } });
+    useViewer.setState({
+      place: { found: [], lng: 17.1, lat: 48.1, saved: listing.features.find((each) => each.id === id) },
+    });
     render(<PlacePanel />);
   }
 
   // 308 the form holds the place as it is; Save sends only what changed, then the folder move
   it("sends only the fields that changed, and the move after them", async () => {
     open("Hut");
-    fake.savedEdit.mockResolvedValue(changed({ features: [row("Hut", { name: "Chata", folderID: "F1", symbol: "drop.fill" })] }));
+    fake.savedEdit.mockResolvedValue(
+      changed({ features: [row("Hut", { name: "Chata", folderID: "F1", symbol: "drop.fill" })] }),
+    );
     fake.savedMove.mockResolvedValue(changed({ features: [row("Chata", { folderID: "F3" })] }));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Hut");
@@ -256,7 +318,9 @@ describe("the place panel's editor", () => {
   // 308 empty fields clear what the place held, and a colour is sent as the field holds it
   it("clears a note and a category by emptying them", async () => {
     open("Hut");
-    fake.savedEdit.mockResolvedValue(changed({ features: [row("Hut", { folderID: "F1", symbol: "house.fill", ink: "#B5651D" })] }));
+    fake.savedEdit.mockResolvedValue(
+      changed({ features: [row("Hut", { folderID: "F1", symbol: "house.fill", ink: "#B5651D" })] }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Note"), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "" } });

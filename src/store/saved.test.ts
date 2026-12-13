@@ -3,12 +3,33 @@ import type { MapControl } from "@/map/control";
 import { setMapControl } from "@/map/control";
 import type { SavedChanged, SavedListing, SavedRow, SavedShape } from "@/lib/types";
 import {
-  addSavedFolder, changeSaved, deleteSaved, deleteSavedFolder, loadSaved, loadSavedMarks, moveSaved, openSaved, readAddress,
-  renameSavedFolder, resetViewer, setSavedFilter, showPlace, useViewer,
+  addSavedFolder,
+  changeSaved,
+  deleteSaved,
+  deleteSavedFolder,
+  loadSaved,
+  loadSavedMarks,
+  moveSaved,
+  openSaved,
+  readAddress,
+  renameSavedFolder,
+  resetViewer,
+  setSavedFilter,
+  showPlace,
+  useViewer,
 } from "./viewer";
 
-const fake = vi.hoisted(() => ({ saved: vi.fn(), savedFeature: vi.fn(), savedEdit: vi.fn(), savedMove: vi.fn(),
-  savedDelete: vi.fn(), savedNewFolder: vi.fn(), savedRenameFolder: vi.fn(), savedDeleteFolder: vi.fn(), savedMarks: vi.fn() }));
+const fake = vi.hoisted(() => ({
+  saved: vi.fn(),
+  savedFeature: vi.fn(),
+  savedEdit: vi.fn(),
+  savedMove: vi.fn(),
+  savedDelete: vi.fn(),
+  savedNewFolder: vi.fn(),
+  savedRenameFolder: vi.fn(),
+  savedDeleteFolder: vi.fn(),
+  savedMarks: vi.fn(),
+}));
 vi.mock("@backend", async (original) => {
   const phone = await original<typeof import("@/targets/phone/backend")>();
   return { backend: { ...phone.backend, offers: () => true, ...fake } };
@@ -16,15 +37,45 @@ vi.mock("@backend", async (original) => {
 
 const get = useViewer.getState;
 
-const row = (id: string, more: Partial<SavedRow> = {}): SavedRow => ({ id, name: id, kind: "point", latitude: 48.1,
-  longitude: 17.1, savedAt: "2026-01-01T10:00:00Z", isComplete: true, ...more });
-const ridge = row("Ridge", { kind: "line", latitude: 49, longitude: 20, bounds: { south: 48, west: 19, north: 50, east: 21 } });
-const listing: SavedListing = { folders: [], total: 3, features: [row("Hut", { ink: "#336699" }), ridge, row("Spring")] };
-const shape: SavedShape = { type: "Feature", id: "Ridge", properties: ridge,
-  geometry: { type: "LineString", coordinates: [[19, 48], [21, 50]] } };
+const row = (id: string, more: Partial<SavedRow> = {}): SavedRow => ({
+  id,
+  name: id,
+  kind: "point",
+  latitude: 48.1,
+  longitude: 17.1,
+  savedAt: "2026-01-01T10:00:00Z",
+  isComplete: true,
+  ...more,
+});
+const ridge = row("Ridge", {
+  kind: "line",
+  latitude: 49,
+  longitude: 20,
+  bounds: { south: 48, west: 19, north: 50, east: 21 },
+});
+const listing: SavedListing = {
+  folders: [],
+  total: 3,
+  features: [row("Hut", { ink: "#336699" }), ridge, row("Spring")],
+};
+const shape: SavedShape = {
+  type: "Feature",
+  id: "Ridge",
+  properties: ridge,
+  geometry: {
+    type: "LineString",
+    coordinates: [
+      [19, 48],
+      [21, 50],
+    ],
+  },
+};
 
-const control = () => ({ showSaved: vi.fn(), flyTo: vi.fn() }) as unknown as MapControl & { showSaved: ReturnType<typeof vi.fn>;
-  flyTo: ReturnType<typeof vi.fn> };
+const control = () =>
+  ({ showSaved: vi.fn(), flyTo: vi.fn() }) as unknown as MapControl & {
+    showSaved: ReturnType<typeof vi.fn>;
+    flyTo: ReturnType<typeof vi.fn>;
+  };
 
 describe("the saved places", () => {
   beforeEach(() => {
@@ -43,7 +94,10 @@ describe("the saved places", () => {
     await loadSaved();
     expect(get().saved).toEqual(listing);
     const [marks] = map.showSaved.mock.calls.at(-1)!;
-    expect(marks).toEqual([{ id: "Hut", lng: 17.1, lat: 48.1, ink: "#336699" }, { id: "Spring", lng: 17.1, lat: 48.1, ink: undefined }]);
+    expect(marks).toEqual([
+      { id: "Hut", lng: 17.1, lat: 48.1, ink: "#336699" },
+      { id: "Spring", lng: 17.1, lat: 48.1, ink: undefined },
+    ]);
     setSavedFilter({ text: "hut" });
     expect(map.showSaved.mock.calls.at(-1)![0]).toEqual([{ id: "Hut", lng: 17.1, lat: 48.1, ink: "#336699" }]);
     setMapControl(null);
@@ -127,12 +181,26 @@ describe("the saved places", () => {
   });
 });
 
-const folder = (id: string, name: string) => ({ id, name, symbol: "folder", isShared: false, isSharedWithMe: false, canEdit: true,
-  canRename: true, canDelete: true });
-const editable: SavedListing = { canEdit: true, total: 3, folders: [folder("F1", "Tatras")],
-  features: [row("Hut", { folderID: "F1" }), ridge, row("Spring")] };
-const changed = (more: Partial<SavedChanged>): { ok: true; value: SavedChanged } => ({ ok: true,
-  value: { features: [], deletedFeatures: [], folders: [], deletedFolders: [], total: 3, ...more } });
+const folder = (id: string, name: string) => ({
+  id,
+  name,
+  symbol: "folder",
+  isShared: false,
+  isSharedWithMe: false,
+  canEdit: true,
+  canRename: true,
+  canDelete: true,
+});
+const editable: SavedListing = {
+  canEdit: true,
+  total: 3,
+  folders: [folder("F1", "Tatras")],
+  features: [row("Hut", { folderID: "F1" }), ridge, row("Spring")],
+};
+const changed = (more: Partial<SavedChanged>): { ok: true; value: SavedChanged } => ({
+  ok: true,
+  value: { features: [], deletedFeatures: [], folders: [], deletedFolders: [], total: 3, ...more },
+});
 
 describe("the saved edits", () => {
   beforeEach(() => {
@@ -229,7 +297,10 @@ describe("the saved edits", () => {
 
   // 308 the icons are asked once, however many editors ask
   it("reads the icons once", async () => {
-    fake.savedMarks.mockResolvedValue({ ok: true, value: { kind: "symbols", title: "Icon", key: "pointIcon", options: [] } });
+    fake.savedMarks.mockResolvedValue({
+      ok: true,
+      value: { kind: "symbols", title: "Icon", key: "pointIcon", options: [] },
+    });
     await loadSavedMarks();
     await loadSavedMarks();
     expect(fake.savedMarks).toHaveBeenCalledTimes(1);

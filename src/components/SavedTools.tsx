@@ -17,7 +17,13 @@ import { Sym } from "./ui/Sym";
 type Asking = null | "new" | "rename" | "deleteFolder" | "deleteSelected";
 
 /** 308 A folder's name, asked for as the phone's sheet asks it: one field, Cancel and the button. */
-function NameForm({ id, initial, confirm, onDone, onCancel }: {
+function NameForm({
+  id,
+  initial,
+  confirm,
+  onDone,
+  onCancel,
+}: {
   id: string;
   initial: string;
   confirm: string;
@@ -34,18 +40,37 @@ function NameForm({ id, initial, confirm, onDone, onCancel }: {
   };
   return (
     <form className="password saved-form" id={id} onSubmit={submit}>
-      <input type="text" id={`${id}-name`} aria-label={words.name} value={name} autoFocus autoComplete="off"
-        placeholder={words.name} onChange={(event) => setName(event.target.value)} />
+      <input
+        type="text"
+        id={`${id}-name`}
+        aria-label={words.name}
+        value={name}
+        autoFocus
+        autoComplete="off"
+        placeholder={words.name}
+        onChange={(event) => setName(event.target.value)}
+      />
       <div className="buttons">
-        <button type="button" className="action" onClick={onCancel}>{words.cancel}</button>
-        <button type="submit" className="action" id={`${id}-yes`} disabled={busy || !name.trim()}>{confirm}</button>
+        <button type="button" className="action" onClick={onCancel}>
+          {words.cancel}
+        </button>
+        <button type="submit" className="action" id={`${id}-yes`} disabled={busy || !name.trim()}>
+          {confirm}
+        </button>
       </div>
     </form>
   );
 }
 
 /** 308 The Saved tab's folder and selection tools: New folder, Select, a folder's Rename and Delete. */
-export function SavedTools({ saved, filter, selecting, ticked, setSelecting, setTicked }: {
+export function SavedTools({
+  saved,
+  filter,
+  selecting,
+  ticked,
+  setSelecting,
+  setTicked,
+}: {
   saved: SavedListing;
   filter: SavedFilter;
   selecting: boolean;
@@ -78,16 +103,23 @@ export function SavedTools({ saved, filter, selecting, ticked, setSelecting, set
         <button type="button" id="savedNewFolder" onClick={() => choose("new")}>
           <Sym name="folder.badge.plus" /> {words.newFolder}
         </button>
-        <button type="button" id="savedSelect" className={selecting ? "picked" : undefined} aria-pressed={selecting}
+        <button
+          type="button"
+          id="savedSelect"
+          className={selecting ? "picked" : undefined}
+          aria-pressed={selecting}
           onClick={() => {
             setSelecting(!selecting);
             setTicked(new Set());
             setAsking(null);
-          }}>
+          }}
+        >
           {words.selectSaved}
         </button>
         {folder?.canRename ? (
-          <button type="button" id="savedRenameFolder" onClick={() => choose("rename")}>{words.rename}</button>
+          <button type="button" id="savedRenameFolder" onClick={() => choose("rename")}>
+            {words.rename}
+          </button>
         ) : null}
         {folder?.canDelete ? (
           <button type="button" id="savedDeleteFolder" onClick={() => choose("deleteFolder")}>
@@ -96,26 +128,52 @@ export function SavedTools({ saved, filter, selecting, ticked, setSelecting, set
         ) : null}
       </div>
       {asking === "new" ? (
-        <NameForm id="savedNewForm" initial="" confirm={words.add} onCancel={() => setAsking(null)}
-          onDone={async (name) => finish(await addSavedFolder(name))} />
+        <NameForm
+          id="savedNewForm"
+          initial=""
+          confirm={words.add}
+          onCancel={() => setAsking(null)}
+          onDone={async (name) => finish(await addSavedFolder(name))}
+        />
       ) : null}
       {asking === "rename" && folder ? (
-        <NameForm id="savedRenameForm" initial={folder.name} confirm={words.done} onCancel={() => setAsking(null)}
-          onDone={async (name) => finish(name === folder.name || (await renameSavedFolder(folder.id, name)))} />
+        <NameForm
+          id="savedRenameForm"
+          initial={folder.name}
+          confirm={words.done}
+          onCancel={() => setAsking(null)}
+          onDone={async (name) => finish(name === folder.name || (await renameSavedFolder(folder.id, name)))}
+        />
       ) : null}
       {asking === "deleteFolder" && folder ? (
-        <form className="password confirm-delete" id="savedDeleteFolderAsk" role="alertdialog"
-          aria-label={filledIn(words.deleteFolderAsk, "name", folder.name)} onSubmit={(event) => event.preventDefault()}>
+        <form
+          className="password confirm-delete"
+          id="savedDeleteFolderAsk"
+          role="alertdialog"
+          aria-label={filledIn(words.deleteFolderAsk, "name", folder.name)}
+          onSubmit={(event) => event.preventDefault()}
+        >
           <b>{filledIn(words.deleteFolderAsk, "name", folder.name)}</b>
           <div className="buttons">
-            <button type="button" className="action" onClick={() => setAsking(null)}>{words.cancel}</button>
-            <button type="button" className="action" id="savedKeepFeatures"
-              onClick={async () => finish(await deleteSavedFolder(folder.id, true))}>
+            <button type="button" className="action" onClick={() => setAsking(null)}>
+              {words.cancel}
+            </button>
+            <button
+              type="button"
+              className="action"
+              id="savedKeepFeatures"
+              onClick={async () => finish(await deleteSavedFolder(folder.id, true))}
+            >
               {words.keepFeaturesUnfiled}
             </button>
-            <button type="button" className="action danger" id="savedDeleteFeatures"
-              onClick={async () => finish(await deleteSavedFolder(folder.id, false))}>
-              <Sym name="trash" />{words.deleteFeaturesToo}
+            <button
+              type="button"
+              className="action danger"
+              id="savedDeleteFeatures"
+              onClick={async () => finish(await deleteSavedFolder(folder.id, false))}
+            >
+              <Sym name="trash" />
+              {words.deleteFeaturesToo}
             </button>
           </div>
         </form>
@@ -123,37 +181,70 @@ export function SavedTools({ saved, filter, selecting, ticked, setSelecting, set
       {selecting ? (
         <div className="saved-selection" id="savedSelection">
           <label className="field">
-            <select id="savedMoveTo" aria-label={words.moveSavedTo} value={target}
-              onChange={(event) => setTarget(event.target.value)}>
-              <option value="" disabled>{words.moveSavedTo}</option>
+            <select
+              id="savedMoveTo"
+              aria-label={words.moveSavedTo}
+              value={target}
+              onChange={(event) => setTarget(event.target.value)}
+            >
+              <option value="" disabled>
+                {words.moveSavedTo}
+              </option>
               <option value={UNFILED}>{words.unfiledSaved}</option>
-              {saved.folders.filter((each) => each.canEdit !== false)
-                .map((each) => <option key={each.id} value={each.id}>{each.name}</option>)}
+              {saved.folders
+                .filter((each) => each.canEdit !== false)
+                .map((each) => (
+                  <option key={each.id} value={each.id}>
+                    {each.name}
+                  </option>
+                ))}
             </select>
           </label>
           <div className="buttons">
-            <button type="button" className="action" id="savedMove" disabled={!chosen.length || !target}
-              onClick={async () => afterSelection(await moveSaved(chosen, target === UNFILED ? null : target))}>
+            <button
+              type="button"
+              className="action"
+              id="savedMove"
+              disabled={!chosen.length || !target}
+              onClick={async () => afterSelection(await moveSaved(chosen, target === UNFILED ? null : target))}
+            >
               {words.moveSaved}
             </button>
-            <button type="button" className="action danger" id="savedDeleteSelected" disabled={!chosen.length}
-              onClick={() => choose("deleteSelected")}>
-              <Sym name="trash" />{words.deleteAction}
+            <button
+              type="button"
+              className="action danger"
+              id="savedDeleteSelected"
+              disabled={!chosen.length}
+              onClick={() => choose("deleteSelected")}
+            >
+              <Sym name="trash" />
+              {words.deleteAction}
             </button>
           </div>
         </div>
       ) : null}
       {asking === "deleteSelected" && chosen.length ? (
-        <form className="password confirm-delete" id="savedDeleteSelectedAsk" role="alertdialog"
+        <form
+          className="password confirm-delete"
+          id="savedDeleteSelectedAsk"
+          role="alertdialog"
           aria-label={filledIn(words.deleteSavedAsk, "count", String(chosen.length))}
-          onSubmit={(event) => event.preventDefault()}>
+          onSubmit={(event) => event.preventDefault()}
+        >
           <b>{filledIn(words.deleteSavedAsk, "count", String(chosen.length))}</b>
           <span>{words.cannotUndo}</span>
           <div className="buttons">
-            <button type="button" className="action" onClick={() => setAsking(null)}>{words.cancel}</button>
-            <button type="button" className="action danger" id="savedDeleteSelectedYes"
-              onClick={async () => afterSelection(await deleteSaved(chosen))}>
-              <Sym name="trash" />{words.deleteAction}
+            <button type="button" className="action" onClick={() => setAsking(null)}>
+              {words.cancel}
+            </button>
+            <button
+              type="button"
+              className="action danger"
+              id="savedDeleteSelectedYes"
+              onClick={async () => afterSelection(await deleteSaved(chosen))}
+            >
+              <Sym name="trash" />
+              {words.deleteAction}
             </button>
           </div>
         </form>
