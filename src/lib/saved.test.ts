@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NO_FILTER, UNFILED, isCut, savedBox, savedDate, savedLine, shownSaved } from "./saved";
-import type { SavedFolder, SavedRow } from "./types";
+import { NO_FILTER, UNFILED, canEditSaved, isCut, mergeSaved, savedBox, savedDate, savedLine, shownSaved, tickedSaved } from "./saved";
+import type { SavedChanged, SavedFolder, SavedListing, SavedRow } from "./types";
 
 const row = (id: string, more: Partial<SavedRow> = {}): SavedRow => ({ id, name: id, kind: "point", latitude: 48, longitude: 17,
   savedAt: "2026-01-01T10:00:00Z", isComplete: true, ...more });
@@ -69,5 +69,65 @@ describe("the saved screen's lines", () => {
   it("reads a date and leaves an unreadable one empty", () => {
     expect(savedDate("2026-03-01T10:00:00Z")).toMatch(/2026/);
     expect(savedDate("never")).toBe("");
+  });
+});
+
+const none: SavedChanged = { features: [], deletedFeatures: [], folders: [], deletedFolders: [], total: 3 };
+
+describe("mergeSaved", () => {
+  const listing: SavedListing = { folders, features: rows, total: 3, canEdit: true };
+
+  // 308 a changed row takes its place; a new folder joins the others, a renamed one stays where it was
+  it("replaces a changed place and a renamed folder in place and appends a new one", () => {
+    const merged = mergeSaved(listing, { ...none, features: [{ ...rows[0]!, name: "Hut 2" }, row("New")], total: 4,
+      folders: [{ ...folders[0]!, name: "High Tatras" }, { id: "F3", name: "Ski", symbol: "folder", isShared: false, isSharedWithMe: false }] });
+    expect(names(merged.features)).toEqual(["Hut 2", "Ridge", "Lake", "New"]);
+    expect(merged.folders.map((each) => each.name)).toEqual(["High Tatras", "Shared hikes", "Ski"]);
+    expect(merged.total).toBe(4);
+    expect(merged.canEdit).toBe(true);
+  });
+
+  // 308 deleted places and folders go, and the phone's own count stands where the list is cut
+  it("takes out what was deleted and keeps the phone's total", () => {
+    const merged = mergeSaved({ ...listing, total: 5200 }, { ...none, deletedFeatures: ["Hut", "Gone"], deletedFolders: ["F2", "F9"], total: 5198 });
+    expect(names(merged.features)).toEqual(["Ridge", "Lake"]);
+    expect(merged.folders.map((each) => each.id)).toEqual(["F1"]);
+    expect(merged.total).toBe(5198);
+  });
+
+  // 308 nothing changed, the listing is the same in every part
+  it("leaves a listing as it is for an answer that changed nothing", () => {
+    expect(mergeSaved(listing, none)).toEqual(listing);
+  });
+
+  // 308 the input is not written to
+  it("does not change the listing it was given", () => {
+    const before = structuredClone(listing);
+    mergeSaved(listing, { ...none, deletedFeatures: ["Hut"], deletedFolders: ["F1"], total: 2 });
+    expect(listing).toEqual(before);
+  });
+});
+
+describe("canEditSaved", () => {
+  const folderRows: SavedFolder[] = [{ ...folders[0]!, canEdit: true }, { ...folders[1]!, canEdit: false }];
+  const listing: SavedListing = { folders: folderRows, features: rows, total: 3, canEdit: true };
+
+  // 308 a phone that does not say it takes edits is read only, and so is a folder it holds read only
+  it("allows an edit only where the phone takes them and the folder is not read only", () => {
+    expect(canEditSaved(listing, rows[0]!)).toBe(true);
+    expect(canEditSaved(listing, rows[1]!)).toBe(true);
+    expect(canEditSaved(listing, rows[2]!)).toBe(false);
+    expect(canEditSaved({ ...listing, canEdit: undefined }, rows[0]!)).toBe(false);
+    expect(canEditSaved(null, rows[0]!)).toBe(false);
+    expect(canEditSaved(listing, row("Lost", { folderID: "F9" }))).toBe(true);
+  });
+});
+
+describe("tickedSaved", () => {
+  // 308 only the ticked places the filters still show are acted on, in the order shown
+  it("keeps the ticked rows that are shown, in order", () => {
+    expect(tickedSaved(rows, new Set(["Lake", "Hut", "Gone"]))).toEqual(["Hut", "Lake"]);
+    expect(tickedSaved(rows, new Set())).toEqual([]);
+    expect(tickedSaved([], new Set(["Hut"]))).toEqual([]);
   });
 });

@@ -276,6 +276,10 @@ export interface SavedFolder {
   note?: string;
   isShared: boolean;
   isSharedWithMe: boolean;
+  /** 308 What the phone lets the page do with the folder; an older app says nothing, which is read only. */
+  canEdit?: boolean;
+  canRename?: boolean;
+  canDelete?: boolean;
 }
 
 export interface SavedBounds {
@@ -310,6 +314,27 @@ export interface SavedRow {
 export interface SavedListing {
   folders: SavedFolder[];
   features: SavedRow[];
+  total: number;
+  /** 308 Set by a phone that takes the page's edits; the page makes no edit control without it. */
+  canEdit?: boolean;
+}
+
+/** 308 A change to one place: a field left out stays, an empty one empties it. */
+export interface SavedChange {
+  name?: string;
+  note?: string;
+  category?: string;
+  symbol?: string;
+  ink?: string;
+}
+
+/** 308 What an edit changed on the phone, which the page merges into the listing it holds. */
+export interface SavedChanged {
+  features: SavedRow[];
+  deletedFeatures: string[];
+  folders: SavedFolder[];
+  deletedFolders: string[];
+  /** How many places the phone holds after the edit. */
   total: number;
 }
 

@@ -1,18 +1,30 @@
 "use client";
 
-import { ALL_SAVED, KIND_SYMBOL, type SavedKindFilter, UNFILED, isCut, savedDate, savedLine, shownSaved }
+import { useState } from "react";
+import { ALL_SAVED, KIND_SYMBOL, type SavedKindFilter, UNFILED, canEditSaved, isCut, savedDate, savedLine, shownSaved, tickedSaved }
   from "@/lib/saved";
 import type { SavedRow } from "@/lib/types";
 import { filledIn } from "@/lib/words";
 import { openSaved, setSavedFilter, useViewer } from "@/store/viewer";
+import { SavedTools } from "./SavedTools";
 import { MarkTile } from "./ui/MarkTile";
 
 const KINDS: SavedKindFilter[] = ["all", "point", "line", "area"];
 
-function SavedLine({ row, line, isOpen }: { row: SavedRow; line: string; isOpen: boolean }) {
+/** `ticked` is null while the page is not selecting, then whether this row is one of the chosen. */
+function SavedLine({ row, line, isOpen, ticked, onTick }: {
+  row: SavedRow;
+  line: string;
+  isOpen: boolean;
+  ticked: boolean | null;
+  onTick: () => void;
+}) {
   return (
     <button type="button" className={isOpen ? "row hit picked" : "row hit"} data-saved={row.id}
-      aria-current={isOpen || undefined} onClick={() => openSaved(row)}>
+      aria-current={isOpen || undefined} aria-pressed={ticked ?? undefined}
+      onClick={ticked === null ? () => openSaved(row) : onTick}>
+      {ticked === null ? null : <input type="checkbox" className="saved-pick" checked={ticked} readOnly tabIndex={-1}
+        aria-hidden="true" />}
       <MarkTile symbol={row.symbol || KIND_SYMBOL[row.kind]} tint={row.ink} small />
       <span className="words">{row.name}<small>{line}</small></span>
       <small className="distance">{savedDate(row.savedAt)}</small>
@@ -26,6 +38,8 @@ export function SavedPage() {
   const saved = useViewer((state) => state.saved);
   const filter = useViewer((state) => state.savedFilter);
   const openID = useViewer((state) => (state.route.screen === "saved" ? state.route.id : undefined));
+  const [selecting, setSelecting] = useState(false);
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
   if (!saved) return <div id="savedPage"><div className="group-title"><span>{words.savedTitle}</span></div></div>;
   const rows = shownSaved(saved.features, filter);
   const kindWords: Record<SavedKindFilter, string> = { all: words.kindAll, point: words.kindPoints,
@@ -58,10 +72,18 @@ export function SavedPage() {
               {saved.folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
             </select>
           </label>
+          <SavedTools saved={saved} filter={filter} selecting={selecting} ticked={new Set(tickedSaved(rows, ticked))} setSelecting={setSelecting}
+            setTicked={setTicked} />
           {rows.length === 0 ? <div className="empty" id="savedNone">{words.nothingMatches}</div> : (
             <div className="group" role="list" aria-label={words.savedTitle}>
               {rows.map((row) => (
-                <SavedLine key={row.id} row={row} line={savedLine(row, saved.folders)} isOpen={row.id === openID} />
+                <SavedLine key={row.id} row={row} line={savedLine(row, saved.folders)} isOpen={row.id === openID}
+                  ticked={selecting && canEditSaved(saved, row) ? ticked.has(row.id) : null}
+                  onTick={() => setTicked((was) => {
+                    const next = new Set(was);
+                    if (!next.delete(row.id)) next.add(row.id);
+                    return next;
+                  })} />
               ))}
             </div>
           )}

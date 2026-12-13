@@ -1,4 +1,4 @@
-import type { SavedFolder, SavedListing, SavedRow } from "./types";
+import type { SavedChanged, SavedFolder, SavedListing, SavedRow } from "./types";
 
 export type SavedKindFilter = "all" | "point" | "line" | "area";
 
@@ -53,3 +53,24 @@ export function savedBox(row: SavedRow): [number, number, number, number] | unde
 export const KIND_SYMBOL: Record<SavedRow["kind"], string> = {
   point: "mappin", line: "point.topleft.down.curvedpath.point.bottomright.up", area: "hexagon"
 };
+
+/** 308 Whether the page may change a place: the phone takes edits, and the place's folder is not read only. */
+export function canEditSaved(listing: SavedListing | null, row: SavedRow): boolean {
+  if (listing?.canEdit !== true) return false;
+  return listing.folders.find((each) => each.id === row.folderID)?.canEdit !== false;
+}
+
+/** 308 The listing with what an edit changed: places and folders replaced or added, others taken out. */
+export function mergeSaved(listing: SavedListing, changed: SavedChanged): SavedListing {
+  const features = new Map(listing.features.map((row) => [row.id, row]));
+  const folders = new Map(listing.folders.map((folder) => [folder.id, folder]));
+  for (const id of changed.deletedFeatures) features.delete(id);
+  for (const id of changed.deletedFolders) folders.delete(id);
+  for (const row of changed.features) features.set(row.id, row);
+  for (const folder of changed.folders) folders.set(folder.id, folder);
+  return { ...listing, features: [...features.values()], folders: [...folders.values()], total: changed.total };
+}
+
+/** 308 The ids of the places the filters leave that are ticked, in the order shown. */
+export const tickedSaved = (rows: SavedRow[], ticked: ReadonlySet<string>) =>
+  rows.filter((row) => ticked.has(row.id)).map((row) => row.id);

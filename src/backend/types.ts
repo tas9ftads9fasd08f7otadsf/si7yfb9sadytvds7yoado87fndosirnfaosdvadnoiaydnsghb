@@ -22,6 +22,9 @@ import type {
   PublishOffer,
   PublishRequest,
   PublishStarted,
+  OptionSection,
+  SavedChange,
+  SavedChanged,
   SavedListing,
   SavedShape,
   LayerOptions,
@@ -329,6 +332,15 @@ export interface Backend {
   /** 135 What the phone saved, read only; a shape comes apart, by the row's id. */
   saved(): Promise<Answer<SavedListing>>;
   savedFeature(id: string): Promise<Answer<SavedShape>>;
+  /** 308 The icons a saved place's mark may be, as Edit layer's icon picker lists them. */
+  savedMarks(): Promise<Answer<OptionSection>>;
+  /** 308 The Saved tab's edits: a place's fields, places filed into a folder (null: none) or deleted, and folders. */
+  savedEdit(id: string, change: SavedChange): Promise<Answer<SavedChanged>>;
+  savedMove(ids: string[], folder: string | null): Promise<Answer<SavedChanged>>;
+  savedDelete(ids: string[]): Promise<Answer<SavedChanged>>;
+  savedNewFolder(name: string): Promise<Answer<SavedChanged>>;
+  savedRenameFolder(id: string, name: string): Promise<Answer<SavedChanged>>;
+  savedDeleteFolder(id: string, keepFeatures: boolean): Promise<Answer<SavedChanged>>;
   regions(mapID: string): Promise<RegionList>;
   downloadRegion(mapID: string, regionID: string): Promise<Answer<null>>;
   /** 57 Download tiles for the whole map, as the phone counts it for this area. */
