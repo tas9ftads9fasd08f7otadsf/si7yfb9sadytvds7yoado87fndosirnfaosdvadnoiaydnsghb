@@ -129,6 +129,7 @@ let phone = {
   serverLooks: new Map(),
   serverLookSaves: [],
   serverLookTests: [],
+  serverLookDetailsAsked: [],
   apiAnswerEdits: [],
   legendEverywhere: true,
   ownsSettings: true,
@@ -344,6 +345,7 @@ function reset() {
     serverLooks: new Map(),
     serverLookSaves: [],
     serverLookTests: [],
+    serverLookDetailsAsked: [],
     apiAnswerEdits: [],
     legendEverywhere: true,
     ownsSettings: true,
@@ -2129,6 +2131,10 @@ async function assetsRoute(request, response, url, parts, each) {
 
 // 29: a layer's Details layout as `PeerWebLayerOptions+Details` lists it, and its edits.
 const LAYOUT_WORDS = {
+  allFields: "All fields",
+  fieldsNote: "Write a key in braces, as {name}, to show its value.",
+  setKeys: "Set its keys",
+  partKeysNote: "The app fills this from these keys. Set its keys to read others, as an API layer names them.",
   addContent: "Add content",
   addSection: "Add section",
   removeSection: "Remove section",
@@ -2255,8 +2261,20 @@ function detailsSections(layer) {
         keys: layer.keys ?? ["line", "note"],
         offers: [
           { id: "text", title: "Text" },
+          // 309: every layer is offered the Connection card, as the app's picker offers it
+          ...(layer.takesConnection ? [{ id: "connectionCard", title: "Connection card" }] : []),
           ...(layer.takesPlace ? [{ id: "placeCard", title: "Place card" }] : []),
         ],
+        // 309: Reset, as `PeerWebDetailsListing.Reset` words it
+        ...(layer.takesReset
+          ? {
+              reset: {
+                button: "Reset Details to the layer\u2019s defaults",
+                confirm: "Tap again to reset Details",
+                note: "Puts back the sheet this layer shows with no layout of its own.",
+              },
+            }
+          : {}),
         // 288: Copy where the map has other layers from the layer's source, as `PeerWebDetailsListing.Copy`.
         ...(layer.siblings
           ? {
@@ -2710,7 +2728,7 @@ function editLayout(layer, query) {
   const held = () => sections[number("section")]?.blocks[number("block")];
   const op = query.get("details");
   const byHandle =
-    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow", "placeCard"].includes(op) ||
+    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow", "placeCard", "partRows"].includes(op) ||
     (["showWhen", "picture"].includes(op) && !query.has("button")) ||
     (op === "buttonPlace" && query.has("was"));
   if (op === "translation") return translate(layer, query, held);
@@ -2727,6 +2745,30 @@ function editLayout(layer, query) {
       settings: {
         place: { kindKey: "amenity", hoursKey: "opening_hours", addressKey: "{addr:street} {addr:housenumber}" },
       },
+    });
+  } else if (op === "add" && query.get("kind") === "connectionCard") {
+    // 309: an empty card the app's picker adds, its keys set in its own settings
+    sections[number("section")].blocks.splice(number("place"), 0, {
+      handle: `c${Date.now()}`,
+      kind: "connectionCard",
+      name: "Connection card",
+      counts: true,
+      settings: { card: { delay: query.get("value") }, live: null },
+    });
+  } else if (op === "reset") {
+    // 309: as `LayerDetails.default(for:)` puts the layer's own layout back
+    if (!layer.defaultLayout) return false;
+    layer.layout = structuredClone(layer.defaultLayout);
+    layer.resets = (layer.resets ?? 0) + 1;
+  } else if (op === "partRows") {
+    // 309: as `makingPartRows` turns Get in touch into rows with its keys
+    const part = held();
+    if (!part?.settings?.partKeys) return false;
+    Object.assign(part, {
+      kind: "rows",
+      name: "Info rows",
+      part: undefined,
+      settings: { look: "nameAboveValue", icons: true, hidesEmpty: true, rows: part.settings.partKeys },
     });
   } else if (op === "copy") {
     if (!layer.siblings) return false;
@@ -2860,6 +2902,11 @@ function heldLook(server, layer, service) {
       drawn: true,
       apiPoints: true,
       version: 0,
+      // 309: the points the phone read off the API's answer with the look's own keys
+      samples: [
+        { caption: "Cafe Aroma · Feature 1 of 2", properties: { name: "Cafe Aroma", note: "Open late", rating: "4.5" } },
+        { caption: "Bar Luna · Feature 2 of 2", properties: { name: "Bar Luna", note: "Closed Mondays" } },
+      ],
       // 302: the layout every API layer starts with, which Details lays out on the look's own page
       layout: [
         {
@@ -2870,7 +2917,12 @@ function heldLook(server, layer, service) {
               kind: "rows",
               name: "Info rows",
               counts: true,
-              settings: { look: "nameAboveValue", icons: true, hidesEmpty: true, rows: [] },
+              settings: {
+                look: "nameAboveValue",
+                icons: true,
+                hidesEmpty: true,
+                rows: [{ index: 0, title: "Rating", value: "{rating}", symbol: "star" }],
+              },
             },
           ],
         },
@@ -4198,6 +4250,17 @@ async function answer(request, response) {
     const look = server && heldLook(server, url.searchParams.get("layer"), url.searchParams.get("service"));
     return look ? json(response, lookPage(look)) : send(response, 404, "");
   }
+  if (parts[2] === "server-look-details" && parts.length === 3) {
+    // 309: as `PeerWebServerLookRoute` fills the look's layout from one of its API's points.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const server = heldServers().find((each) => each.id === url.searchParams.get("server"));
+    const look = server && heldLook(server, url.searchParams.get("layer"), url.searchParams.get("service"));
+    if (!look) return send(response, 404, "");
+    const values = JSON.parse(url.searchParams.get("values") || "{}");
+    phone.serverLookDetailsAsked.push({ ...Object.fromEntries(url.searchParams), values });
+    return json(response, filledSheet(look, values));
+  }
   if (parts[2] === "server-look-test" && parts.length === 3) {
     // 302: as `PeerWebServerLook` answers Test: the look's address asked with the host's values.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5085,6 +5148,8 @@ function testControl(route, query, response) {
       return json(response, phone.apiAnswerEdits);
     case "/__test/server-look-answers":
       return json(response, phone.serverLookAnswers);
+    case "/__test/server-look-details":
+      return json(response, phone.serverLookDetailsAsked);
     case "/__test/server-look-tests":
       return json(response, phone.serverLookTests);
     case "/__test/server-look-saves":
@@ -5272,6 +5337,28 @@ function testControl(route, query, response) {
       Object.assign(layer, { takesPlace: true, siblings: 2, copied: 0 });
       break;
     }
+    case "/__test/details-parity": {
+      // 309: the laid out layer takes Reset and the Connection card, and holds Get in touch as the app fills it
+      const layer = phone.maps[0].layers.find((one) => one.layout);
+      layer.defaultLayout = structuredClone(layer.layout);
+      layer.layout[0].blocks.push({
+        handle: "g1",
+        kind: "app",
+        name: "Get in touch",
+        part: "contact",
+        counts: false,
+        settings: {
+          partKeys: [
+            { index: 0, title: "Call", value: "{phone}", symbol: "phone" },
+            { index: 1, title: "Website", value: "{website}", symbol: "globe" },
+          ],
+        },
+      });
+      Object.assign(layer, { takesReset: true, takesConnection: true, resets: 0 });
+      break;
+    }
+    case "/__test/details-resets":
+      return json(response, phone.maps[0].layers.find((one) => one.layout)?.resets ?? 0);
     case "/__test/details-copied":
       return json(response, phone.maps[0].layers.find((one) => one.layout)?.copied ?? 0);
     case "/__test/picture-layer": {

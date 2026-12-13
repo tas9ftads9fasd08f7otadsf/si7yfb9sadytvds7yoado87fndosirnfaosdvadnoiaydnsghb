@@ -201,6 +201,7 @@ export function HeaderFields({ layout, layerID, send }: { layout: DetailsLayout;
         value={header.title ?? ""}
         aria-label={`${words.header} ${words.heading}`}
         placeholder={words.layerIcon}
+        list={KEYS_LIST}
         spellCheck={false}
         onCommit={(title) => set({ title })}
       />
@@ -334,6 +335,7 @@ export function ButtonFields({
         value={button.template ?? ""}
         aria-label={field}
         placeholder={field}
+        list={KEYS_LIST}
         spellCheck={false}
         autoCapitalize="off"
         onCommit={(template) => set({ template })}
@@ -474,6 +476,42 @@ export function CopyField({ layout, send }: { layout: DetailsLayout; send: Send 
   );
 }
 
+/** 309 The layer's keys as `{key}`, which a field offers where the app's Use key menu does. */
+export const KEYS_LIST = "layout-keys";
+
+export function KeyList({ layout }: { layout: DetailsLayout }) {
+  return (
+    <datalist id={KEYS_LIST}>
+      {layout.keys.map((key) => (
+        <option key={key} value={`{${key}}`} />
+      ))}
+    </datalist>
+  );
+}
+
+/** 309: puts the layer's own layout back, asked twice as the app's Reset asks. */
+export function ResetField({ layout, send }: { layout: DetailsLayout; send: Send }) {
+  const [asking, setAsking] = useState(false);
+  const { reset } = layout;
+  if (!reset) return null;
+  return (
+    <div className="layout-reset" data-part="reset">
+      <button
+        type="button"
+        className="pill danger"
+        data-confirm={asking}
+        onClick={() => {
+          if (asking) send({ details: "reset" });
+          setAsking(!asking);
+        }}
+      >
+        {asking ? reset.confirm : reset.button}
+      </button>
+      <small>{reset.note}</small>
+    </div>
+  );
+}
+
 /** 114: TestFlight ANfx, which of the layer's shapes a tap opens the sheet on. */
 export function TapsFields({ layout, send }: { layout: DetailsLayout; send: Send }) {
   const { words, taps } = layout;
@@ -536,6 +574,24 @@ function KindFields({
   const groups = layout.symbolGroups?.length ? layout.symbolGroups : undefined;
   if (!settings) return null;
   const set = (fields: Record<string, string>) => send({ details: "blockSettings", ...place, ...fields });
+  // 309 Get in touch reads the point's own keys, which Set its keys turns into rows to point elsewhere
+  if (block.kind === "app" && settings.partKeys?.length) {
+    return (
+      <div className="block-fields part-keys">
+        <ul>
+          {settings.partKeys.map((row) => (
+            <li key={row.index}>
+              <span>{row.title}</span> <code>{row.value}</code>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="pill" onClick={() => send({ details: "partRows", ...place })}>
+          {words.setKeys}
+        </button>
+        <small>{words.partKeysNote}</small>
+      </div>
+    );
+  }
   if (block.kind === "text") {
     return (
       <div className="block-fields">
@@ -597,6 +653,7 @@ function KindFields({
               <CommitField
                 value={row.value}
                 aria-label={`${words.value} ${row.index + 1}`}
+                list={KEYS_LIST}
                 spellCheck={false}
                 onCommit={(value) =>
                   value.trim() &&
@@ -683,6 +740,7 @@ function KindFields({
             value={settings.card?.[part.id] ?? ""}
             aria-label={part.title}
             placeholder={`{${part.id}}`}
+            list={KEYS_LIST}
             spellCheck={false}
             autoCapitalize="off"
             onCommit={(line) => set({ [part.id]: line })}

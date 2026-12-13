@@ -291,6 +291,13 @@ export interface Backend {
   ): Promise<Answer<ServerLook>>;
   /** 302 The look's address asked as Test asks it, with the values the phone keeps for its host. */
   testServerLook(id: string, layer: string, service?: string): Promise<Answer<LayerTest>>;
+  /** 309 The look's layout filled from one of its API's points, as `details` fills a map's layer's; null where it lays nothing out. */
+  serverLookDetails(
+    id: string,
+    layer: string,
+    service: string | undefined,
+    values: Record<string, string>,
+  ): Promise<DetailsSheet | null>;
   serverPreview(id: string, layer: string, service?: string): Promise<Answer<ServerPreviewRead>>;
   serverPreviewTile(
     id: string,

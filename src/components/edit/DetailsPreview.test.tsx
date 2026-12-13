@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DetailsLayout, DetailsSheet } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
-import { DetailsPreview } from "./DetailsPreview";
+import { DetailsPreview, sampleFields } from "./DetailsPreview";
 
 const layout = (more: Partial<DetailsLayout> = {}): DetailsLayout => ({
   sections: [
@@ -140,5 +140,73 @@ describe("DetailsPreview", () => {
     );
     render(<DetailsPreview layout={layout()} layer="L" />);
     expect(await screen.findByText("note")).toBeTruthy();
+  });
+
+  // 309: a server layer's look has no map, so the phone fills its layout from the look it keeps.
+  it("asks the server's look route for a sheet where a look is open and no map", async () => {
+    useViewer.setState({
+      mapID: null,
+      editToken: "t",
+      serverLook: { server: "S1", layer: "items", service: "svc", look: { layer: "L", name: "i", kind: "API", sections: [] } },
+    });
+    render(<DetailsPreview layout={layout()} layer="L" />);
+    expect(await screen.findByText("Detour")).toBeTruthy();
+    expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain("/server-look-details?");
+    expect([asked[0]?.get("server"), asked[0]?.get("layer"), asked[0]?.get("service")]).toEqual([
+      "S1",
+      "items",
+      "svc",
+    ]);
+    expect(asked[0]?.get("preview")).toBe("1");
+    expect(JSON.parse(asked[0]?.get("values") ?? "{}")).toEqual({ line: "4", note: "Detour" });
+    // the look is the editor's own, so the sheet is asked with the token
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: "Bearer t" });
+  });
+
+  // 309: with neither a map nor a look there is nothing to ask
+  it("asks nothing with neither a map nor a look open", () => {
+    useViewer.setState({ mapID: null });
+    render(<DetailsPreview layout={layout()} layer="L" />);
+    expect(asked).toHaveLength(0);
+  });
+
+  // 309: the app's All fields lists what the point carries, to pick keys from
+  it("lists every field of the point under All fields, in the phone's words", async () => {
+    const words = { allFields: "All fields", fieldsNote: "Write a key in braces" };
+    const { container } = render(<DetailsPreview layout={layout({ words })} layer="L" />);
+    await screen.findByText("Detour");
+    const toggle = screen.getByRole("button", { name: "All fields (2)" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector(".sample-fields dt")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const keys = Array.from(container.querySelectorAll(".sample-fields dt")).map((one) => one.textContent);
+    expect(keys).toEqual(["line", "note"]);
+    expect(screen.getByText("Write a key in braces")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Another" }));
+    expect(await screen.findByRole("button", { name: "All fields (1)" })).toBeTruthy();
+  });
+
+  // 309: a point with no field shows no list
+  it("lists no fields for a point that carries none", async () => {
+    const { container } = render(
+      <DetailsPreview layout={layout({ samples: [{ caption: "Empty", properties: {} }] })} layer="L" />,
+    );
+    await screen.findByText("Empty");
+    expect(container.querySelector(".sample-fields")).toBeNull();
+  });
+});
+
+describe("sampleFields", () => {
+  // 309: as the app's list: its own keys left out, the rest in natural order
+  it.each([
+    [{}, []],
+    [{ b: "2", a: "1" }, [["a", "1"], ["b", "2"]]],
+    [{ riki_name: "x", _id: "7", note: "n" }, [["note", "n"]]],
+    [{ f10: "a", f2: "b" }, [["f2", "b"], ["f10", "a"]]],
+    [{ Zeta: "1", alpha: "2" }, [["alpha", "2"], ["Zeta", "1"]]],
+    [{ naïve: "ü", "ключ": "значение" }, [["naïve", "ü"], ["ключ", "значение"]]],
+  ])("sorts and filters %j", (properties, expected) => {
+    expect(sampleFields(properties)).toEqual(expected);
   });
 });

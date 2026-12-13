@@ -729,6 +729,7 @@ export function createBackend(parts: Parts): Backend {
     serverLook: adding,
     changeServerLook: adding,
     testServerLook: adding,
+    serverLookDetails: async () => null,
     serverPreview: adding,
     serverPreviewTile: adding,
     importServers: adding,
