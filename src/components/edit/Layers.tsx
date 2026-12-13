@@ -99,7 +99,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
         >
           <Sym name="line.3.horizontal" />
         </span>
-        <MarkTile symbol={layer.symbol} tint={layer.tintHex} small />
+        <MarkTile symbol={layer.symbol} tint={layer.iconTintHex ?? layer.tintHex} ink={layer.iconInkHex} small />
         <div className="words">
           <CommitField
             type="text"
@@ -130,7 +130,8 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
         <div className="layer-settings">
           <LayerCard
             symbol={layer.symbol}
-            tint={layer.tintHex}
+            tint={layer.iconTintHex ?? layer.tintHex}
+            ink={layer.iconInkHex}
             name={layer.name}
             facts={[listed.kind, mapName].filter(Boolean).join(" \u00B7 ")}
           />
@@ -183,6 +184,16 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
               ) : null}
             </>
           ) : null}
+          {/* 301 General's icon and its colours come from the phone, before Move up and Delete */}
+          {sections ? (
+            <OptionsPanel
+              id={layer.id}
+              sections={sections}
+              kind={listed.kind}
+              serverLook={serverLook}
+              part={parted ? part : undefined}
+            />
+          ) : null}
           {shows("general") ? (
             <div className="buttons">
               <button
@@ -215,15 +226,6 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
                 {words.deleteLayer}
               </button>
             </div>
-          ) : null}
-          {sections ? (
-            <OptionsPanel
-              id={layer.id}
-              sections={sections}
-              kind={listed.kind}
-              serverLook={serverLook}
-              part={parted ? part : undefined}
-            />
           ) : null}
         </div>
       ) : null}

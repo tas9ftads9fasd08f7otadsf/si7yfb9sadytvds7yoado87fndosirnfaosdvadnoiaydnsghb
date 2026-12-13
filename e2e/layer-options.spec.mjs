@@ -29,13 +29,15 @@ test("only the layers with panels offer Options", async ({ page }) => {
   const trails = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trails']") });
   await trails.getByRole("button", { name: "Options Trails" }).click();
   await expect(trails.getByRole("button", { name: "Delete layer" })).toBeVisible();
-  await expect(trails.locator("[data-options]")).toHaveCount(0);
+  // 301 General holds the icon and its colours, so it has a panel, but none of Styling's cards
+  await expect(trails.getByRole("group", { name: "Icon", exact: true })).toBeVisible();
+  await expect(trails.getByRole("slider", { name: "Opacity" })).toHaveCount(0);
   const rail = page.locator("#editBody .layer-item", { has: page.locator("input[value='Railways']") });
   await rail.getByRole("button", { name: "Options Railways" }).click();
   // 289 the options stand on Styling, the moves and Delete on General
-  await expect(rail.locator("[data-options]")).toHaveCount(0);
+  await expect(rail.getByRole("switch", { name: "Marks on the track" })).toHaveCount(0);
   await layerPart(rail, "Styling");
-  await expect(rail.locator("[data-options]")).toBeVisible();
+  await expect(rail.getByRole("switch", { name: "Marks on the track" })).toBeVisible();
 });
 
 // 2960: a ski kind switched off is written into every style, and the switch reads it back.

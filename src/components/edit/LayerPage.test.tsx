@@ -262,3 +262,150 @@ describe("Edit layer's card and parts", () => {
     expect(screen.getByRole("textbox", { name: "Address" })).toBeTruthy();
   });
 });
+
+// 301 General's icon, its ground and its colour, sent by the phone as sections of the General part
+const icon: OptionSection = {
+  kind: "symbols",
+  title: "Icon",
+  footnote: "",
+  key: "symbol",
+  layerScoped: true,
+  part: "general",
+  value: "figure.hiking",
+  options: [
+    { id: "bus.fill", title: "bus.fill", detail: "Transport" },
+    { id: "mappin", title: "mappin", detail: "Places" },
+  ],
+  palette: ["map", "flame"],
+};
+const ground: OptionSection = {
+  kind: "colour",
+  title: "Icon background",
+  footnote: "",
+  key: "iconTint",
+  layerScoped: true,
+  part: "general",
+  value: "#112233",
+  automatic: "#5B8DEF",
+  palette: ["#FF3B30", "#34C759"],
+};
+const ink: OptionSection = {
+  kind: "colour",
+  title: "Icon colour",
+  footnote: "",
+  key: "iconInk",
+  layerScoped: true,
+  part: "general",
+  value: null,
+  automatic: "#000000",
+  palette: ["#FFFFFF"],
+};
+
+describe("Edit layer's General icon and colours", () => {
+  beforeEach(resetViewer);
+  afterEach(() => vi.unstubAllGlobals());
+
+  // 301 the icon and its colours stand on General, above Move up, and on no other tab
+  it("lists the icon, its background and its colour on General only, before Move up", () => {
+    open([icon, ground, ink, appearance]);
+    expect(screen.getByRole("group", { name: "Icon" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Icon background" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Icon colour" })).toBeTruthy();
+    const options = document.querySelector("[data-options]")!;
+    const move = screen.getByRole("button", { name: "Move up" });
+    expect(options.compareDocumentPosition(move) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
+    expect(screen.queryByRole("group", { name: "Icon background" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "bus.fill" })).toBeNull();
+  });
+
+  // 301 the icon in use is pressed, a pick sends the layer's own symbol, not the map's
+  it("sends the symbol picked for the layer", () => {
+    const sent = asked();
+    open([icon, ground, ink]);
+    expect(screen.getByRole("button", { name: "figure.hiking" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "bus.fill" }));
+    expect(sent()).toContain("layer=T");
+    expect(sent()).toContain("symbol=bus.fill");
+    expect(sent()).not.toContain("iconTint");
+  });
+
+  // 301 picking the icon already worn sends nothing
+  it("sends nothing for the icon already worn", () => {
+    const ask = vi.fn((input: RequestInfo | URL) => new Promise<Response>(() => void input));
+    vi.stubGlobal("fetch", ask);
+    open([icon]);
+    fireEvent.click(screen.getByRole("button", { name: "figure.hiking" }));
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  // 301 each colour has its own key, and blank is the app's own pick
+  it("sends the ground and the colour under their own keys, blank for automatic", () => {
+    const sent = asked();
+    open([icon, ground, ink]);
+    const background = within(screen.getByRole("group", { name: "Icon background" }));
+    expect(background.getByRole("button", { name: "#112233" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(background.getByRole("button", { name: "#34C759" }));
+    expect(sent()).toContain("iconTint=#34C759");
+    expect(sent()).toContain("layer=T");
+  });
+
+  it("sends a blank iconTint for the automatic ground and an iconInk for the colour", () => {
+    const sent = asked();
+    open([icon, ground, ink]);
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Icon background" })).getByRole("button", { name: /auto/i }),
+    );
+    expect(sent()).toMatch(/layer=T&iconTint=$/);
+  });
+
+  it("sends an iconInk for the colour, automatic worn while none is set", () => {
+    const sent = asked();
+    open([icon, ground, ink]);
+    const colour = within(screen.getByRole("group", { name: "Icon colour" }));
+    expect(colour.getByRole("button", { name: /auto/i }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(colour.getByRole("button", { name: "#FFFFFF" }));
+    expect(sent()).toContain("iconInk=#FFFFFF");
+  });
+
+  // 301 an older core lists none of them: General keeps its name, kind and buttons
+  it("keeps General as it was where the phone lists no icon", () => {
+    open([appearance]);
+    expect(screen.queryByRole("group", { name: "Icon" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete layer" })).toBeTruthy();
+  });
+
+  // 301 the tile wears the ground and colour the layer holds, else its paint colour as before
+  it("draws the layer's tile in its icon ground and colour", () => {
+    const own: Portable = {
+      ...portable,
+      stack: [
+        {
+          id: "T",
+          name: "Trails",
+          symbol: "figure.hiking",
+          tintHex: "#336699",
+          iconTintHex: "#AA0000",
+          iconInkHex: "#00FF00",
+        },
+        { id: "H", name: "Huts" },
+      ],
+    };
+    useViewer.setState({ mapID: "a", device, portable: own, editToken: "t", hidden: new Set(), layerOptions: null });
+    render(<Layers portable={own} />);
+    fireEvent.click(screen.getByRole("button", { name: "Options Trails" }));
+    const tile = document.querySelector("[data-layer-card] .mark") as HTMLElement;
+    expect(tile.style.backgroundColor).toContain("#AA0000");
+    expect(tile.style.color).toBe("rgb(0, 255, 0)");
+  });
+
+  it("draws the layer's tile in its paint colour where it holds no icon ground", () => {
+    useViewer.setState({ mapID: "a", device, portable, editToken: "t", hidden: new Set(), layerOptions: null });
+    render(<Layers portable={portable} />);
+    fireEvent.click(screen.getByRole("button", { name: "Options Trails" }));
+    const paint = document.querySelector("[data-layer-card] .mark") as HTMLElement;
+    expect(paint.style.backgroundColor).toContain("#336699");
+    expect(paint.style.color).toBe("");
+  });
+});
