@@ -201,7 +201,6 @@ export function HeaderFields({ layout, layerID, send }: { layout: DetailsLayout;
         value={header.title ?? ""}
         aria-label={`${words.header} ${words.heading}`}
         placeholder={words.layerIcon}
-        list={KEYS_LIST}
         spellCheck={false}
         onCommit={(title) => set({ title })}
       />
@@ -335,7 +334,6 @@ export function ButtonFields({
         value={button.template ?? ""}
         aria-label={field}
         placeholder={field}
-        list={KEYS_LIST}
         spellCheck={false}
         autoCapitalize="off"
         onCommit={(template) => set({ template })}
@@ -473,19 +471,6 @@ export function CopyField({ layout, send }: { layout: DetailsLayout; send: Send 
       </button>
       <small>{copied ? copy.done : copy.note}</small>
     </div>
-  );
-}
-
-/** 309 The layer's keys as `{key}`, which a field offers where the app's Use key menu does. */
-export const KEYS_LIST = "layout-keys";
-
-export function KeyList({ layout }: { layout: DetailsLayout }) {
-  return (
-    <datalist id={KEYS_LIST}>
-      {layout.keys.map((key) => (
-        <option key={key} value={`{${key}}`} />
-      ))}
-    </datalist>
   );
 }
 
@@ -653,8 +638,7 @@ function KindFields({
               <CommitField
                 value={row.value}
                 aria-label={`${words.value} ${row.index + 1}`}
-                list={KEYS_LIST}
-                spellCheck={false}
+                        spellCheck={false}
                 onCommit={(value) =>
                   value.trim() &&
                   send({ details: "editRow", ...place, row: String(row.index), title: row.title, value })
@@ -740,8 +724,7 @@ function KindFields({
             value={settings.card?.[part.id] ?? ""}
             aria-label={part.title}
             placeholder={`{${part.id}}`}
-            list={KEYS_LIST}
-            spellCheck={false}
+                spellCheck={false}
             autoCapitalize="off"
             onCommit={(line) => set({ [part.id]: line })}
           />

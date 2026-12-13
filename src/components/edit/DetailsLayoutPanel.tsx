@@ -13,8 +13,6 @@ import {
   BlockSettingsFields,
   CopyField,
   HeaderFields,
-  KEYS_LIST,
-  KeyList,
   ResetField,
   TapsFields,
   headerPicture,
@@ -63,7 +61,6 @@ export function BlockFields({
         type="url"
         value={block.value ?? ""}
         aria-label={words.link}
-        list={KEYS_LIST}
         spellCheck={false}
         autoCapitalize="off"
         onCommit={(value) => value.trim() && edit({ value })}
@@ -256,7 +253,6 @@ export function DetailsLayoutPanel({
         <LayoutList layout={layout} picked={picked} pick={setPicked} send={send} />
       </div>
       <div className="details-pane settings-pane">
-        <KeyList layout={layout} />
         <Settings layout={layout} picked={picked} layerID={scoped({}).layer ?? ""} send={send} />
       </div>
       {onSend ? null : (

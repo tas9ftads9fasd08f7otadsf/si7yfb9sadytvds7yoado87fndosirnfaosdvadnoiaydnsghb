@@ -244,35 +244,4 @@ describe("DetailsLayoutPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Source and every tag/ }));
     expect(screen.queryByRole("button", { name: "Set its keys" })).toBeNull();
   });
-
-  // 309: the app's Use key menu: a field that reads a key offers the layer's keys as {key}
-  it("offers the layer's keys to the fields that read one", () => {
-    const held = layout();
-    held.sections[0]!.blocks[0] = {
-      handle: "r1",
-      kind: "rows",
-      name: "Info rows",
-      counts: true,
-      settings: {
-        look: "nameAboveValue",
-        icons: true,
-        hidesEmpty: true,
-        rows: [{ index: 0, title: "Speed", value: "{speed}" }],
-      },
-    };
-    show({ ...held, header: { title: "{note}", layerSymbol: "tram" }, words: { ...words, header: "Header" } });
-    const offered = Array.from(document.querySelectorAll("#layout-keys option")).map((one) =>
-      one.getAttribute("value"),
-    );
-    expect(offered).toEqual(["{note}", "{speed}"]);
-    expect(screen.getByRole("combobox", { name: /Header/ }).getAttribute("list")).toBe("layout-keys");
-    fireEvent.click(screen.getByRole("button", { name: /^Info rows/ }));
-    expect(screen.getByRole("combobox", { name: "Value 1" }).getAttribute("list")).toBe("layout-keys");
-  });
-
-  // 309: a layer with no key offers none
-  it("offers no key where the layer has none", () => {
-    show({ ...layout(), keys: [] });
-    expect(document.querySelectorAll("#layout-keys option")).toHaveLength(0);
-  });
 });
