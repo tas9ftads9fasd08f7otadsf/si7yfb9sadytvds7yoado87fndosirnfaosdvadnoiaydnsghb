@@ -728,6 +728,7 @@ export function createBackend(parts: Parts): Backend {
     serverLayer: adding,
     serverLook: adding,
     changeServerLook: adding,
+    testServerLook: adding,
     serverPreview: adding,
     serverPreviewTile: adding,
     importServers: adding,
