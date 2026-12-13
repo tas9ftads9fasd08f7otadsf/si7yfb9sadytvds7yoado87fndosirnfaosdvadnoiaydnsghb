@@ -294,7 +294,7 @@ function askFolderPeople(id, query) {
 // 2802: the High Tatras on the phone, Prešov's region not yet.
 function freshRegions() {
   return {
-    drawn: [{ id: "vysoke_tatry", name: "Vysoké Tatry", box: [19.9, 49.09, 20.32, 49.32], bytes: 412_000_000 }],
+    drawn: [{ id: "vysoke-tatry-vychod", name: "Vysoké Tatry", box: [19.9, 49.09, 20.32, 49.32], bytes: 412_000_000 }],
     downloadable: [{ id: "presovsky", name: "Prešovský kraj", box: [20.4, 48.6, 22.6, 49.6] }],
     downloading: [],
   };
@@ -843,7 +843,7 @@ const COVERAGE_PLACES = {
   regions: [
     { id: "presovsky", name: "Prešovský kraj", country: "SK", isRange: false },
     { id: "kosicky", name: "Košický kraj", country: "SK", isRange: false },
-    { id: "vysoke_tatry", name: "Vysoké Tatry", country: "SK", isRange: true },
+    { id: "vysoke-tatry-vychod", name: "Vysoké Tatry", country: "SK", isRange: true, eaws: "SK-01" },
   ],
   mountains: "Mountains",
 };
@@ -3133,7 +3133,7 @@ function coverageSummary(each) {
     warnings.push("With these choices the map covers no place at all. Take something in, or leave less out.");
   }
   const requires = each.id.endsWith("1");
-  if (requires && (coverage?.exclude?.regions || []).includes("vysoke_tatry")) {
+  if (requires && (coverage?.exclude?.regions || []).includes("vysoke-tatry-vychod")) {
     warnings.push("Left out here, yet a layer requires it: Vysoké Tatry");
   }
   return { coverage, line, required: requires ? "Its layers require Vysoké Tatry" : null, warnings };
@@ -3208,7 +3208,7 @@ function placesSearch(query) {
 function startPlaces(kind, wanted) {
   if (kind === "region") {
     return [
-      { start: { kind, region: "vysoke_tatry" }, title: "Vysoké Tatry", detail: null },
+      { start: { kind, region: "vysoke-tatry-vychod" }, title: "Vysoké Tatry", detail: null },
       { start: { kind, region: "presovsky" }, title: "Prešovský kraj", detail: "Slovakia" },
     ];
   }

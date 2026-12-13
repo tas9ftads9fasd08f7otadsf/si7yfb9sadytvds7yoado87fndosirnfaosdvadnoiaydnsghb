@@ -65,13 +65,13 @@ test("leaving out what a layer requires, or everything, is warned of", async ({ 
   await page.getByRole("button", { name: "Exclude", exact: true }).click();
   await page.locator("#coverageRanges").click();
   let asked = sent(page);
-  await page.locator("#coveragePickers button.region[data-id=vysoke_tatry]").click();
-  expect(await asked).toEqual({ exclude: { regions: ["vysoke_tatry"] } });
+  await page.locator("#coveragePickers button.region[data-id=vysoke-tatry-vychod]").click();
+  expect(await asked).toEqual({ exclude: { regions: ["vysoke-tatry-vychod"] } });
   await expect(page.locator("#coverage .warning")).toContainText("yet a layer requires it: Vysoké Tatry");
 
   asked = sent(page);
   await page.getByRole("switch", { name: "Whole world" }).click();
-  expect(await asked).toEqual({ exclude: { regions: ["vysoke_tatry"], world: true } });
+  expect(await asked).toEqual({ exclude: { regions: ["vysoke-tatry-vychod"], world: true } });
   await expect(page.locator("#coverage .warning").first()).toHaveText(/covers no place at all/);
 });
 
@@ -91,7 +91,7 @@ test("a continent and every range are taken in, and the countries are searched",
   await page.locator("#coveragePickers button.row", { hasText: "Every mountain range" }).click();
   expect(await asked).toEqual({ continents: ["europe"], mountains: true });
   await page.locator("#coverageRanges").click();
-  await expect(page.locator("#coveragePickers button.region[data-id=vysoke_tatry]")).toBeDisabled();
+  await expect(page.locator("#coveragePickers button.region[data-id=vysoke-tatry-vychod]")).toBeDisabled();
   await page.getByRole("searchbox", { name: "Search countries" }).fill("czech");
   await expect(page.locator("#coverageCountries [data-country] > .row:first-child .words")).toHaveText(["Czechia"]);
 });

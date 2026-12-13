@@ -47,7 +47,7 @@ test("Edit map's Offline regions say what the phone holds of a drawn region", as
   await openViewer(page, "/e/7q4-k29");
   await page.locator("#editButton").click();
   await editTab(page, "Offline");
-  const drawn = page.locator('#mapRegions [data-region="vysoke_tatry"]');
+  const drawn = page.locator('#mapRegions [data-region="vysoke-tatry-vychod"]');
   await expect(drawn).toContainText("412 MB");
   await expect(drawn).toContainText("On the phone");
   await expect(page.locator('#mapRegions [data-region="presovsky"]')).not.toContainText("MB");
@@ -68,5 +68,5 @@ test("an older phone's tables keep On the phone and show no size", async ({ page
   await page.locator("#editButton").click();
   await expect(layerItem(page, "Trails").locator(".words small").first()).toHaveText("Vector tiles");
   await editTab(page, "Offline");
-  await expect(page.locator('#mapRegions [data-region="vysoke_tatry"]')).not.toContainText("MB");
+  await expect(page.locator('#mapRegions [data-region="vysoke-tatry-vychod"]')).not.toContainText("MB");
 });

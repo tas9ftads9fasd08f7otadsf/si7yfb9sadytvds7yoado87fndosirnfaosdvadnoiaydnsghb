@@ -21,22 +21,38 @@ const CATALOG = {
     base: { formats: { zip: { download: "https://drive.google.com/uc?export=download&id=1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", size: 100, updated_ts: 9 } } },
     water: { formats: { zip: { download: "https://drive.google.com/uc?export=download&id=1BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", size: 40, updated_ts: 3 } } },
     nothing: { formats: { aar: { download: "x", size: 1 } } } } } } },
-  mountains: { id: "mountains", name: "Mountains", ranges: { belianske_tatry: { id: "mountains-belianske_tatry", name: "Belianske Tatry",
-    bbox: [20.18, 49.19, 20.38, 49.3], maps: { terrain: { download: "https://drive.google.com/uc?export=download&id=1CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
-      size: 7, updated_ts: 4 } } } } }
+  mountains: { id: "mountains", name: "Mountains", ranges: {
+    "vysoke-tatry-vychod": { id: "mountains-vysoke-tatry-vychod", name: "Vysoké Tatry – východ", eaws: "SK-01",
+    bbox: [20.0, 49.1, 20.4, 49.3], maps: { terrain: { download: "https://drive.google.com/uc?export=download&id=1CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      size: 7, updated_ts: 4 } } },
+    "slovensky-raj": { id: "mountains-slovensky-raj", name: "Slovenský raj", bbox: [20.2, 48.8, 20.6, 48.97], maps: { terrain: {
+      download: "https://drive.google.com/uc?export=download&id=1DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD", size: 9, updated_ts: 2 } } } } }
 };
 
 describe("the catalog", () => {
   it("lists regions by their key with the zip of each piece, nested ones and mountain ranges included", () => {
     const regions = readCatalog(CATALOG);
-    expect([...regions.keys()]).toEqual(["slovensko", "banskobystricky", "belianske_tatry"]);
+    expect([...regions.keys()]).toEqual(["slovensko", "banskobystricky", "vysoke-tatry-vychod", "slovensky-raj"]);
     expect(regions.get("slovensko")).toMatchObject({ name: "Slovakia", box: [16.8, 47.7, 22.6, 49.7],
       pieces: { lines: { fileID: "1xfu1OzAYa6PUtmtvSwH4yjVXZ9x9sIHO", bytes: 263, version: 5 } } });
     expect(Object.keys(regions.get("banskobystricky")!.pieces)).toEqual(["base", "water"]);
-    expect(regions.get("belianske_tatry")!.pieces.terrain).toMatchObject({ fileID: "1CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", version: 4 });
+    expect(regions.get("vysoke-tatry-vychod")!.pieces.terrain).toMatchObject({ fileID: "1CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", version: 4 });
     // 165 a region knows its country's slug, and a range that it is one
     expect(regions.get("banskobystricky")).toMatchObject({ country: "slovensko", range: false });
-    expect(regions.get("belianske_tatry")).toMatchObject({ country: null, range: true });
+    expect(regions.get("vysoke-tatry-vychod")).toMatchObject({ country: null, range: true });
+    // 307 a range reads its EAWS id; one the EAWS draws none for, and a region, hold null
+    expect(regions.get("vysoke-tatry-vychod")!.eaws).toBe("SK-01");
+    expect(regions.get("slovensky-raj")!.eaws).toBeNull();
+    expect(regions.get("banskobystricky")!.eaws).toBeNull();
+  });
+
+  it("reads no EAWS id from an empty or non-string one, or from a region that is no range", () => {
+    // 307 the catalog's ranges are the only ones that carry it
+    const node = (eaws: unknown, extra: object = {}) => ({ name: "X", eaws, bbox: [1, 2, 3, 4], ...extra, maps: { terrain: {
+      download: "https://drive.google.com/uc?export=download&id=1EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE", size: 5, updated_ts: 1 } } });
+    const regions = readCatalog({ mountains: { ranges: { "a-b": node(""), "c-d": node(7), "e-f": node("SK-07") } },
+      slovensko: { regions: { "g-h": node("SK-01") } } });
+    expect([...regions.values()].map((each) => each.eaws)).toEqual([null, null, "SK-07", null]);
   });
 
   it("is empty for anything that is not a catalog and takes the zip, never the aar the app reads", () => {
@@ -47,7 +63,7 @@ describe("the catalog", () => {
 
   it("is read through the site's own address, and fails with its status", async () => {
     const fetcher = vi.fn(async () => Response.json(CATALOG));
-    expect((await fetchCatalog(fetcher as unknown as typeof fetch, "/editor")).size).toBe(3);
+    expect((await fetchCatalog(fetcher as unknown as typeof fetch, "/editor")).size).toBe(4);
     expect(fetcher).toHaveBeenCalledWith("/editor/regions/catalog.json");
     await expect(fetchCatalog((async () => new Response("", { status: 502 })) as typeof fetch, "")).rejects.toThrow("502");
   });
@@ -209,7 +225,7 @@ describe("what the regions come to", () => {
   it("tells the core of what it holds, with its JSON files' text and its region's facts", async () => {
     const { stored } = await stack([{ piece: "base", version: 9 }]);
     expect(await stored()).toEqual([{ region: "banskobystricky", piece: "base", version: 9, files: ["base.pmtiles", "contents.json"],
-      texts: { "contents.json": "{\"package\":\"base\"}" }, country: "slovensko", range: false, bbox: [18.4, 48, 20.4, 48.9] }]);
+      texts: { "contents.json": "{\"package\":\"base\"}" }, country: "slovensko", range: false, eaws: null, bbox: [18.4, 48, 20.4, 48.9] }]);
   });
 
   // 165 only the manifest and the styles the pipeline published go as text, never an archive or a sprite sheet

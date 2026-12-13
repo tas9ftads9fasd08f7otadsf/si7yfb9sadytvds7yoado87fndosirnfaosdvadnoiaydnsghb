@@ -79,9 +79,9 @@ test("a region is picked from the phone's list, filtered as it is typed", async 
   await rows.first().click();
   const sent = await query;
   expect(sent.get("start")).toBe("region");
-  expect(sent.get("region")).toBe("vysoke_tatry");
+  expect(sent.get("region")).toBe("vysoke-tatry-vychod");
   await expect.poll(() => page.evaluate(() => __riki.state().portable.start))
-    .toEqual({ kind: "region", region: "vysoke_tatry" });
+    .toEqual({ kind: "region", region: "vysoke-tatry-vychod" });
   await expect(page.getByRole("combobox", { name: "Opens at" })).toHaveValue("region");
   await expect(page.locator("#startPlaces .row.picked")).toHaveText("Vysoké Tatry");
 });

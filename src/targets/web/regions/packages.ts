@@ -22,6 +22,7 @@ export interface StoredForCore {
   texts: Record<string, string>;
   country: string | null;
   range: boolean;
+  eaws: string | null;
   bbox: number[] | null;
 }
 
@@ -96,7 +97,7 @@ export function createRegionPackages(parts: Parts) {
       }
       const listed = known.get(each.region);
       return { region: each.region, piece: each.piece, version: each.version, files: each.files, texts,
-        country: listed?.country ?? null, range: listed?.range ?? false, bbox: listed?.box ? [...listed.box] : null };
+        country: listed?.country ?? null, range: listed?.range ?? false, eaws: listed?.eaws ?? null, bbox: listed?.box ? [...listed.box] : null };
     }));
   };
 

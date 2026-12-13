@@ -464,6 +464,21 @@ describe("OptionsPanel's signs key", () => {
       expect(JSON.parse(query.get("layerCoverage") ?? "")).toEqual({ countries: ["SK"], mountains: true });
     });
 
+    // 307 a range row shows its EAWS id beside its name; a range without one, and a region, show none
+    it("shows a range's EAWS id on its row", () => {
+      useViewer.setState({ coveragePlaces: { ...places, regions: [
+        { id: "vysoke-tatry-vychod", name: "Vysoké Tatry – východ", country: "SK", isRange: true, eaws: "SK-01" },
+        { id: "pieniny", name: "Pieniny", country: "SK", isRange: true, eaws: null },
+        { id: "kosicky", name: "Košický kraj", country: "SK", isRange: false, eaws: "SK-99" },
+      ] }, coverageOpen: new Map([["ranges", true]]) });
+      show([coverage('{"countries":["SK"]}', "SK")]);
+      fireEvent.click(screen.getByRole("button", { name: "SK" }));
+      const eaws = (id: string) => document.querySelector(`#coveragePickers [data-id="${id}"] small.eaws`)?.textContent;
+      expect(eaws("vysoke-tatry-vychod")).toBe("SK-01");
+      expect(eaws("pieniny")).toBeUndefined();
+      expect(eaws("kosicky")).toBeUndefined();
+    });
+
     it("reads a value that is no JSON as no coverage", () => {
       useViewer.setState({ coveragePlaces: places });
       show([coverage("{countries", "Not limited")]);

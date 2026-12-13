@@ -885,6 +885,7 @@ describe("WebBackend's region packages", () => {
         texts: { "contents.json": '{"package":"base"}' },
         country: null,
         range: false,
+        eaws: null,
         bbox: null,
       },
     ]);

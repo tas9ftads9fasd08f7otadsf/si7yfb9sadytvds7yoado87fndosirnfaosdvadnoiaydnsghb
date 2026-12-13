@@ -20,6 +20,8 @@ export interface CatalogRegion {
   country: string | null;
   /** 165 A mountain range, listed under `ranges`. */
   range: boolean;
+  /** 307 A range's EAWS micro-region id (`SK-01`); null where the EAWS draws none. */
+  eaws: string | null;
 }
 
 const CHILDREN = ["regions", "subregions", "ranges"];
@@ -56,7 +58,8 @@ export function readCatalog(catalog: unknown): Map<string, CatalogRegion> {
       }));
       if (Object.keys(pieces).length > 0) {
         regions.set(key, { id: key, name: typeof node.name === "string" && node.name ? node.name : key,
-          box: boxOf(node.bbox), pieces, country: typeof node.country === "string" ? node.country : country, range });
+          box: boxOf(node.bbox), pieces, country: typeof node.country === "string" ? node.country : country, range,
+          eaws: range && typeof node.eaws === "string" && node.eaws ? node.eaws : null });
       }
     }
     for (const group of CHILDREN) {

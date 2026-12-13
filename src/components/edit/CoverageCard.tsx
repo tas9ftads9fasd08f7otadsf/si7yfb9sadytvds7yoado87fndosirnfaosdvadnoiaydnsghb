@@ -29,9 +29,10 @@ interface TickProps {
   id?: string;
   label?: string;
   narrow?: boolean;
+  note?: string | null;
 }
 
-function TickRow({ title, isTicked, isOther, onPick, region, disabled, id, label, narrow }: TickProps) {
+function TickRow({ title, isTicked, isOther, onPick, region, disabled, id, label, narrow, note }: TickProps) {
   const words = useViewer((state) => state.words);
   const side = useViewer((state) => state.coverageSide);
   const isIn = side === "include";
@@ -48,6 +49,7 @@ function TickRow({ title, isTicked, isOther, onPick, region, disabled, id, label
       onClick={onPick}
     >
       <span className="words">{title}</span>
+      {note ? <small className="eaws">{note}</small> : null}
       {isOther && !isTicked ? <span className="other">{isIn ? words.excludedRow : words.includedRow}</span> : null}
       <Sym name={mark} className={isTicked && !isIn ? "tick out" : "tick"} />
     </button>
@@ -86,6 +88,7 @@ function RegionTick({ region, isWhole, here, other }: Sides & { region: Coverage
       isTicked={isWhole || (here.regions ?? []).includes(region.id)}
       isOther={(other.regions ?? []).includes(region.id)}
       region
+      note={region.isRange ? region.eaws : null}
       disabled={isWhole}
       id={region.id}
       onPick={() =>
