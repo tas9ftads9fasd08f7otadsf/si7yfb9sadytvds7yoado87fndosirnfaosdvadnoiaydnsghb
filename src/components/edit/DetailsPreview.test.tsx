@@ -147,16 +147,17 @@ describe("DetailsPreview", () => {
     useViewer.setState({
       mapID: null,
       editToken: "t",
-      serverLook: { server: "S1", layer: "items", service: "svc", look: { layer: "L", name: "i", kind: "API", sections: [] } },
+      serverLook: {
+        server: "S1",
+        layer: "items",
+        service: "svc",
+        look: { layer: "L", name: "i", kind: "API", sections: [] },
+      },
     });
     render(<DetailsPreview layout={layout()} layer="L" />);
     expect(await screen.findByText("Detour")).toBeTruthy();
     expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain("/server-look-details?");
-    expect([asked[0]?.get("server"), asked[0]?.get("layer"), asked[0]?.get("service")]).toEqual([
-      "S1",
-      "items",
-      "svc",
-    ]);
+    expect([asked[0]?.get("server"), asked[0]?.get("layer"), asked[0]?.get("service")]).toEqual(["S1", "items", "svc"]);
     expect(asked[0]?.get("preview")).toBe("1");
     expect(JSON.parse(asked[0]?.get("values") ?? "{}")).toEqual({ line: "4", note: "Detour" });
     // the look is the editor's own, so the sheet is asked with the token
@@ -201,11 +202,35 @@ describe("sampleFields", () => {
   // 309: as the app's list: its own keys left out, the rest in natural order
   it.each([
     [{}, []],
-    [{ b: "2", a: "1" }, [["a", "1"], ["b", "2"]]],
+    [
+      { b: "2", a: "1" },
+      [
+        ["a", "1"],
+        ["b", "2"],
+      ],
+    ],
     [{ riki_name: "x", _id: "7", note: "n" }, [["note", "n"]]],
-    [{ f10: "a", f2: "b" }, [["f2", "b"], ["f10", "a"]]],
-    [{ Zeta: "1", alpha: "2" }, [["alpha", "2"], ["Zeta", "1"]]],
-    [{ naïve: "ü", "ключ": "значение" }, [["naïve", "ü"], ["ключ", "значение"]]],
+    [
+      { f10: "a", f2: "b" },
+      [
+        ["f2", "b"],
+        ["f10", "a"],
+      ],
+    ],
+    [
+      { Zeta: "1", alpha: "2" },
+      [
+        ["alpha", "2"],
+        ["Zeta", "1"],
+      ],
+    ],
+    [
+      { naïve: "ü", ключ: "значение" },
+      [
+        ["naïve", "ü"],
+        ["ключ", "значение"],
+      ],
+    ],
   ])("sorts and filters %j", (properties, expected) => {
     expect(sampleFields(properties)).toEqual(expected);
   });

@@ -1,7 +1,16 @@
 import type { Answer, Backend, PairStarted, Saved } from "@/backend/types";
 import { queryOf, shelfQueryOf } from "@/lib/edit";
 import { peoplePathOf, peopleQueryOf } from "@/lib/people";
-import type { APIAsk, APIRead, DetailsSheet, EsriChange, OfflineAsk, PhonePlace, Portable, SessionAnswer } from "@/lib/types";
+import type {
+  APIAsk,
+  APIRead,
+  DetailsSheet,
+  EsriChange,
+  OfflineAsk,
+  PhonePlace,
+  Portable,
+  SessionAnswer,
+} from "@/lib/types";
 import { EDIT_CHECK, PAIR, ROOT, SESSION, WORDS_PATH, readJSON, readJSONIfAny, savedName } from "./phone";
 
 let token: () => string | null = () => null;

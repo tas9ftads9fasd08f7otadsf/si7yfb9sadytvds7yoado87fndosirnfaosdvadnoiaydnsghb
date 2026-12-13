@@ -4,22 +4,47 @@ import type { DetailsLayout } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { DetailsLayoutPanel } from "./DetailsLayoutPanel";
 
-const words = { addContent: "Add content", addSection: "Add section", removeSection: "Remove section",
-  sectionTitle: "Title", fromTheApp: "From the app", name: "Name", value: "Value", label: "Label",
-  link: "Link", heading: "Title", plain: "Plain", box: "Box", warning: "Warning",
-  used: "2 of 10 content blocks used", full: "This layout holds 10 content blocks" };
+const words = {
+  addContent: "Add content",
+  addSection: "Add section",
+  removeSection: "Remove section",
+  sectionTitle: "Title",
+  fromTheApp: "From the app",
+  name: "Name",
+  value: "Value",
+  label: "Label",
+  link: "Link",
+  heading: "Title",
+  plain: "Plain",
+  box: "Box",
+  warning: "Warning",
+  used: "2 of 10 content blocks used",
+  full: "This layout holds 10 content blocks",
+};
 
 const layout = (used = 2): DetailsLayout => ({
   sections: [
-    { name: "Section 1", blocks: [
-      { handle: "r1", kind: "rows", name: "Info rows", counts: true },
-      { handle: "t1", kind: "text", name: "Text", value: "{note}", style: "box", counts: true }] },
-    { title: "Source", name: "Source", blocks: [
-      { handle: "a1", kind: "app", name: "Source and every tag", part: "allTags", counts: false }] }],
-  used, limit: 10,
+    {
+      name: "Section 1",
+      blocks: [
+        { handle: "r1", kind: "rows", name: "Info rows", counts: true },
+        { handle: "t1", kind: "text", name: "Text", value: "{note}", style: "box", counts: true },
+      ],
+    },
+    {
+      title: "Source",
+      name: "Source",
+      blocks: [{ handle: "a1", kind: "app", name: "Source and every tag", part: "allTags", counts: false }],
+    },
+  ],
+  used,
+  limit: 10,
   parts: [{ handle: "p1", kind: "app", name: "Get in touch", part: "contact", counts: false }],
   keys: ["note", "speed"],
-  offers: [{ id: "rows", title: "Info rows" }, { id: "text", title: "Text" }],
+  offers: [
+    { id: "rows", title: "Info rows" },
+    { id: "text", title: "Text" },
+  ],
   words,
 });
 
@@ -74,7 +99,8 @@ describe("DetailsLayoutPanel", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Add content" })[0]!);
     const [first] = screen.getAllByRole("combobox", { name: "Add content" });
     fireEvent.change(first!, { target: { value: "text" } });
-    const button = screen.getAllByRole("button", { name: "Add content" })
+    const button = screen
+      .getAllByRole("button", { name: "Add content" })
       .find((each) => !each.classList.contains("add-content-toggle")) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     // The new block's value offers the layer's keys, which makes it a combobox.
@@ -97,7 +123,10 @@ describe("DetailsLayoutPanel", () => {
 
   // 79: the preview of a sample point; 95 in W16's third pane, beside the layout and its settings.
   it("puts the preview of a sample point in its own pane", () => {
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
     show({ ...layout(), samples: [{ caption: "Hut · Feature 1 of 1", properties: { note: "Open" } }] });
     const preview = screen.getByRole("group", { name: "Preview" });
     expect(preview.textContent).toContain("Hut · Feature 1 of 1");
@@ -160,7 +189,8 @@ describe("DetailsLayoutPanel", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Add content" })[0]!);
     const [first] = screen.getAllByRole("combobox", { name: "Add content" });
     fireEvent.change(first!, { target: { value: "connectionCard" } });
-    const button = screen.getAllByRole("button", { name: "Add content" })
+    const button = screen
+      .getAllByRole("button", { name: "Add content" })
       .find((each) => !each.classList.contains("add-content-toggle")) as HTMLButtonElement;
     // an empty card is not kept by the phone, so one with no key is not sent
     expect(button.disabled).toBe(true);
@@ -182,10 +212,17 @@ describe("DetailsLayoutPanel", () => {
     const query = asked();
     const held = layout();
     held.sections[1]!.blocks.push({
-      handle: "g1", kind: "app", name: "Get in touch", part: "contact", counts: false,
-      settings: { partKeys: [
-        { index: 0, title: "Call", value: "{phone}" },
-        { index: 1, title: "Website", value: "{website}" }] },
+      handle: "g1",
+      kind: "app",
+      name: "Get in touch",
+      part: "contact",
+      counts: false,
+      settings: {
+        partKeys: [
+          { index: 0, title: "Call", value: "{phone}" },
+          { index: 1, title: "Website", value: "{website}" },
+        ],
+      },
     });
     show({ ...held, words: { ...words, setKeys: "Set its keys", partKeysNote: "The app fills this" } });
     fireEvent.click(screen.getByRole("button", { name: /^Get in touch/ }));
@@ -212,12 +249,21 @@ describe("DetailsLayoutPanel", () => {
   it("offers the layer's keys to the fields that read one", () => {
     const held = layout();
     held.sections[0]!.blocks[0] = {
-      handle: "r1", kind: "rows", name: "Info rows", counts: true,
-      settings: { look: "nameAboveValue", icons: true, hidesEmpty: true,
-        rows: [{ index: 0, title: "Speed", value: "{speed}" }] },
+      handle: "r1",
+      kind: "rows",
+      name: "Info rows",
+      counts: true,
+      settings: {
+        look: "nameAboveValue",
+        icons: true,
+        hidesEmpty: true,
+        rows: [{ index: 0, title: "Speed", value: "{speed}" }],
+      },
     };
     show({ ...held, header: { title: "{note}", layerSymbol: "tram" }, words: { ...words, header: "Header" } });
-    const offered = Array.from(document.querySelectorAll("#layout-keys option")).map((one) => one.getAttribute("value"));
+    const offered = Array.from(document.querySelectorAll("#layout-keys option")).map((one) =>
+      one.getAttribute("value"),
+    );
     expect(offered).toEqual(["{note}", "{speed}"]);
     expect(screen.getByRole("combobox", { name: /Header/ }).getAttribute("list")).toBe("layout-keys");
     fireEvent.click(screen.getByRole("button", { name: /^Info rows/ }));

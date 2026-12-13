@@ -2728,7 +2728,9 @@ function editLayout(layer, query) {
   const held = () => sections[number("section")]?.blocks[number("block")];
   const op = query.get("details");
   const byHandle =
-    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow", "placeCard", "partRows"].includes(op) ||
+    ["remove", "move", "edit", "blockSettings", "addRow", "editRow", "removeRow", "placeCard", "partRows"].includes(
+      op,
+    ) ||
     (["showWhen", "picture"].includes(op) && !query.has("button")) ||
     (op === "buttonPlace" && query.has("was"));
   if (op === "translation") return translate(layer, query, held);
@@ -2904,7 +2906,10 @@ function heldLook(server, layer, service) {
       version: 0,
       // 309: the points the phone read off the API's answer with the look's own keys
       samples: [
-        { caption: "Cafe Aroma · Feature 1 of 2", properties: { name: "Cafe Aroma", note: "Open late", rating: "4.5" } },
+        {
+          caption: "Cafe Aroma · Feature 1 of 2",
+          properties: { name: "Cafe Aroma", note: "Open late", rating: "4.5" },
+        },
         { caption: "Bar Luna · Feature 2 of 2", properties: { name: "Bar Luna", note: "Closed Mondays" } },
       ],
       // 302: the layout every API layer starts with, which Details lays out on the look's own page

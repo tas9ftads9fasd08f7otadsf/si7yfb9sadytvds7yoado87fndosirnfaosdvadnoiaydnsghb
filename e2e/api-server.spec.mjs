@@ -188,9 +188,9 @@ test("an API layer's look previews its Details layout from the API's points", as
   // a change to the layout fills the preview again from the same point
   const refilled = asked.length;
   await page.locator("#serverLookEditor [data-look-details]").getByRole("button", { name: "Add section" }).click();
-  await expect.poll(async () => (await (await request.get("/__test/server-look-details")).json()).length).toBeGreaterThan(
-    refilled,
-  );
+  await expect
+    .poll(async () => (await (await request.get("/__test/server-look-details")).json()).length)
+    .toBeGreaterThan(refilled);
   await preview.screenshot({ path: "test-results/server-look-preview.png" });
 });
 
