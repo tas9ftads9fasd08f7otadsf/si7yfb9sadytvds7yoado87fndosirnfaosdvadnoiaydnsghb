@@ -41,6 +41,12 @@ async function editing<T>(
   return answered(answer, read);
 }
 
+/** 308 One of the Saved tab's edits: a JSON body to a path under `saved`, the phone answering what changed. */
+const savedPost = <T>(path: string, body?: object) =>
+  editing<T>(`${ROOT}/saved${path}`, "POST", body ? JSON.stringify(body) : undefined, undefined, {
+    "Content-Type": "application/json",
+  });
+
 const saved = async (answer: Response): Promise<Saved> => ({
   blob: await answer.blob(),
   name: savedName(answer.headers.get("Content-Disposition") ?? ""),
@@ -354,6 +360,16 @@ export const backend: Backend = {
     editing(`${ROOT}/maps/${mapID}/publish?cancel=${encodeURIComponent(ask)}`, "POST", undefined, async () => null),
   saved: () => editing(`${ROOT}/saved`, "GET"),
   savedFeature: (id) => editing(`${ROOT}/saved/${encodeURIComponent(id)}`, "GET"),
+  savedMarks: () => editing(`${ROOT}/saved/marks`, "GET"),
+  savedEdit: (id, change) => savedPost(`/${encodeURIComponent(id)}`, change),
+  savedMove: (ids, folder) => savedPost("/move", { ids, folder }),
+  savedDelete: (ids) => savedPost("/delete", { ids }),
+  savedNewFolder: (name) => savedPost("/folders", { name }),
+  savedRenameFolder: (id, name) => savedPost(`/folders/${encodeURIComponent(id)}`, { name }),
+  savedDeleteFolder: (id, keepFeatures) =>
+    savedPost(
+      `/folders/${encodeURIComponent(id)}/delete?${new URLSearchParams({ features: keepFeatures ? "keep" : "delete" })}`,
+    ),
 
   regions: (mapID) => readJSON(`${ROOT}/maps/${mapID}/regions`),
   downloadRegion: (mapID, regionID) =>

@@ -643,7 +643,123 @@ function savedShape(row) {
   return { type: "Feature", id: row.id, geometry, properties: row };
 }
 
-const savedState = () => (phone.saved ??= { empty: false, gone: false, total: null });
+// 308: what the phone's edits left, copied from the rows above once per reset; `editable` is a phone that takes edits.
+const savedState = () =>
+  (phone.saved ??= {
+    empty: false,
+    gone: false,
+    total: null,
+    editable: false,
+    rows: structuredClone(SAVED_ROWS),
+    folders: structuredClone(SAVED_FOLDERS),
+    requests: [],
+  });
+
+// 308: as `PeerWebSaved` words a folder's powers: Rita's is someone else's and read only.
+const savedFolderTold = (folder) => {
+  const canEdit = !folder.isSharedWithMe;
+  return { ...folder, canEdit, canRename: canEdit, canDelete: canEdit && !folder.isShared };
+};
+
+const SAVED_MARKS = {
+  kind: "symbols",
+  title: "Icon",
+  key: "pointIcon",
+  options: [
+    { id: "house.fill", title: "house.fill", detail: "Places" },
+    { id: "drop.fill", title: "drop.fill", detail: "Places" },
+    { id: "figure.hiking", title: "figure.hiking", detail: "Sport" },
+    { id: "star.fill", title: "star.fill", detail: "Sport" },
+  ],
+  palette: ["star.fill", "house.fill"],
+};
+
+const savedChanged = (state, more = {}) => ({
+  features: [],
+  deletedFeatures: [],
+  folders: [],
+  deletedFolders: [],
+  ...more,
+  total: state.rows.length,
+});
+
+// 308: the Saved tab's edits as `PeerWebSavedEdit` takes them; the rules themselves are the core's own.
+async function savedEdit(request, response, state, rest) {
+  state.requests.push({ path: rest.join("/"), query: new URL(request.url, "http://x").search });
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  let body = {};
+  try {
+    body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
+  } catch {
+    return send(response, 400, "Send a JSON object");
+  }
+  state.requests.at(-1).body = body;
+  const folder = (id) => state.folders.find((each) => each.id === id);
+  const editableIn = (row) => !row.folderID || savedFolderTold(folder(row.folderID)).canEdit;
+  const told = (value) => json(response, value, { "Cache-Control": "no-store" });
+  if (state.failing) return send(response, 500, "The phone could not save that");
+  if (rest[0] === "move" || rest[0] === "delete") {
+    const found = state.rows.filter((row) => body.ids?.includes(row.id));
+    if (!found.length) return send(response, 404, "No such saved place");
+    if (!found.every(editableIn)) return send(response, 403, "This folder is read only on this phone");
+    if (rest[0] === "delete") {
+      state.rows = state.rows.filter((row) => !found.includes(row));
+      return told(savedChanged(state, { deletedFeatures: found.map((row) => row.id) }));
+    }
+    if (body.folder && !folder(body.folder)) return send(response, 404, "No such folder");
+    if (body.folder && !savedFolderTold(folder(body.folder)).canEdit) {
+      return send(response, 403, "This folder is read only on this phone");
+    }
+    for (const row of found) row.folderID = body.folder ?? undefined;
+    return told(savedChanged(state, { features: found }));
+  }
+  if (rest[0] === "folders") {
+    if (rest.length === 1) {
+      if (!String(body.name ?? "").trim()) return send(response, 400, "A name cannot be empty");
+      const made = {
+        id: `5A1E0000-0000-4000-8000-0000000000${10 + state.folders.length}`,
+        name: body.name.trim(),
+        symbol: "folder",
+        isShared: false,
+        isSharedWithMe: false,
+      };
+      state.folders.push(made);
+      return told(savedChanged(state, { folders: [savedFolderTold(made)] }));
+    }
+    const found = folder(rest[1]);
+    if (!found) return send(response, 404, "No such folder");
+    if (!savedFolderTold(found).canRename) return send(response, 403, "This folder is read only on this phone");
+    if (rest[2] === "delete") {
+      const keep = new URL(request.url, "http://x").searchParams.get("features");
+      if (keep !== "keep" && keep !== "delete") return send(response, 400, "Say features=keep or features=delete");
+      if (!savedFolderTold(found).canDelete) return send(response, 409, "Stop sharing this folder on the phone first");
+      const inside = state.rows.filter((row) => row.folderID === found.id);
+      state.folders = state.folders.filter((each) => each !== found);
+      if (keep === "delete") state.rows = state.rows.filter((row) => !inside.includes(row));
+      else for (const row of inside) row.folderID = undefined;
+      return told(
+        savedChanged(state, {
+          deletedFolders: [found.id],
+          ...(keep === "delete" ? { deletedFeatures: inside.map((row) => row.id) } : { features: inside }),
+        }),
+      );
+    }
+    found.name = String(body.name ?? "").trim() || found.name;
+    return told(savedChanged(state, { folders: [savedFolderTold(found)] }));
+  }
+  const row = state.rows.find((each) => each.id === rest[0]);
+  if (!row) return send(response, 404, "No such saved place");
+  if (!editableIn(row)) return send(response, 403, "This folder is read only on this phone");
+  if (typeof body.name === "string" && !body.name.trim()) return send(response, 400, "A name cannot be empty");
+  for (const key of ["name", "note", "category", "symbol", "ink"]) {
+    if (!(key in body)) continue;
+    const text = body[key] == null ? "" : String(body[key]).trim();
+    if (text) row[key] = key === "ink" ? text.toUpperCase() : text;
+    else delete row[key];
+  }
+  return told(savedChanged(state, { features: [row] }));
+}
 
 // MARK: - Answers
 
@@ -4316,20 +4432,23 @@ async function answer(request, response) {
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     return json(response, listedServers());
   }
-  if (parts[2] === "saved" && parts.length <= 4) {
+  if (parts[2] === "saved" && parts.length <= 6) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     const state = savedState();
     if (state.gone) return send(response, 404, "");
-    const rows = state.empty ? [] : SAVED_ROWS;
+    if (method === "POST") return savedEdit(request, response, state, parts.slice(3));
+    if (parts[3] === "marks") return json(response, SAVED_MARKS, { "Cache-Control": "no-store" });
+    const rows = state.empty ? [] : state.rows;
     if (parts.length === 3) {
       return send(
         response,
         200,
         JSON.stringify({
-          folders: state.empty ? [] : SAVED_FOLDERS,
+          folders: state.empty ? [] : state.editable ? state.folders.map(savedFolderTold) : state.folders,
           features: rows,
           total: state.total ?? rows.length,
+          ...(state.editable ? { canEdit: true } : {}),
         }),
         "application/json",
         { "Cache-Control": "no-store" },
@@ -5273,8 +5392,15 @@ function testControl(route, query, response) {
         empty: query.get("empty") === "1",
         gone: query.get("gone") === "1",
         total: query.get("total") ? Number(query.get("total")) : null,
+        editable: query.get("editable") === "1",
+        failing: query.get("failing") === "1",
       });
       break;
+    // 308: what the phone's Saved was asked to change, in order, and what it holds now.
+    case "/__test/saved-requests":
+      return json(response, savedState().requests);
+    case "/__test/saved-rows":
+      return json(response, { rows: savedState().rows, folders: savedState().folders });
     // 148: W17's six sample maps, beside High Tatras and Bratislava, each pill kind once.
     // 149: every map answers as an older phone's: none of 3490's new fields.
     case "/__test/old-maps":

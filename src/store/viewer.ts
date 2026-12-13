@@ -55,6 +55,9 @@ import type {
   ServerTune,
   ServiceRead,
   Loading,
+  OptionSection,
+  SavedChange,
+  SavedChanged,
   SavedListing,
   SavedRow,
   SavedShape,
@@ -66,7 +69,7 @@ import type {
   StackLayer,
   Start,
 } from "@/lib/types";
-import { NO_FILTER, type SavedFilter, savedBox, shownSaved } from "@/lib/saved";
+import { ALL_SAVED, NO_FILTER, type SavedFilter, mergeSaved, savedBox, shownSaved } from "@/lib/saved";
 import { ENGLISH, type Words, filledIn, readPhoneWords } from "@/lib/words";
 import { mapControl } from "@/map/control";
 import { type NameHit, findNames, indexedPlaces, pointOn, withPhoneHits, worthAsking } from "@/lib/search";
@@ -175,6 +178,8 @@ export interface ViewerState {
   savedShape: SavedShape["geometry"] | null;
   /** False once the phone answered 404: an older app, so the rail leaves Saved out. */
   savedReadable: boolean;
+  /** 308 The icons a saved place's mark may be, read once, when its editor first opens. */
+  savedMarks: OptionSection | null;
 }
 
 /** 100 A feature as the place panel shows it: its tags, its layer, and its layout once the phone fills it. */
@@ -273,6 +278,7 @@ const firstState = (): ViewerState => ({
   savedFilter: NO_FILTER,
   savedShape: null,
   savedReadable: true,
+  savedMarks: null,
 });
 
 export const useViewer = create<ViewerState>(firstState);
@@ -299,6 +305,7 @@ const busy = {
   search: undefined as ReturnType<typeof setTimeout> | undefined,
   saved: false,
   savedAsked: 0,
+  savedMarks: false,
   inSaved: false,
   savedDrawn: false,
   placeLive: undefined as ReturnType<typeof setTimeout> | undefined,
@@ -323,6 +330,7 @@ export function resetViewer() {
     noPlacesSearch: new Set<string>(),
     saved: false,
     savedAsked: 0,
+    savedMarks: false,
     inSaved: false,
     savedDrawn: false,
   });
@@ -929,6 +937,55 @@ export async function loadSaved() {
   if (route.screen !== "saved") return;
   drawSaved();
   if (route.id) void showSavedRow(route.id);
+}
+
+// MARK: - 308 Saved edits
+
+/** An edit's answer says what changed: the listing, the open place and the map take it in. */
+function takeSaved(changed: SavedChanged) {
+  const { saved, place, savedFilter } = get();
+  if (!saved) return;
+  const next = mergeSaved(saved, changed);
+  const folder = savedFilter.folder;
+  set({
+    saved: next,
+    savedFilter:
+      next.folders.some((each) => each.id === folder) || folder === ALL_SAVED || folder === "unfiled"
+        ? savedFilter
+        : { ...savedFilter, folder: ALL_SAVED },
+  });
+  const open = place?.saved;
+  if (open) {
+    const now = next.features.find((each) => each.id === open.id);
+    if (now) set({ place: { ...place, saved: now } as Place });
+    else showPlace(null);
+  }
+  drawSaved();
+}
+
+/** Sends one edit, and takes in what the phone says changed; false once its words for a refusal are shown. */
+async function savedEdited(asking: () => Promise<Answer<SavedChanged>>): Promise<boolean> {
+  const changed = told(await editing(asking));
+  if (!changed) return false;
+  takeSaved(changed);
+  return true;
+}
+
+export const changeSaved = (id: string, change: SavedChange) => savedEdited(() => backend.savedEdit(id, change));
+export const moveSaved = (ids: string[], folder: string | null) => savedEdited(() => backend.savedMove(ids, folder));
+export const deleteSaved = (ids: string[]) => savedEdited(() => backend.savedDelete(ids));
+export const addSavedFolder = (name: string) => savedEdited(() => backend.savedNewFolder(name));
+export const renameSavedFolder = (id: string, name: string) => savedEdited(() => backend.savedRenameFolder(id, name));
+export const deleteSavedFolder = (id: string, keepFeatures: boolean) =>
+  savedEdited(() => backend.savedDeleteFolder(id, keepFeatures));
+
+/** The icons a mark may be, asked once; the picker waits for them. */
+export async function loadSavedMarks() {
+  if (get().savedMarks || busy.savedMarks) return;
+  busy.savedMarks = true;
+  const answer = await editing(() => backend.savedMarks(), { quiet: true });
+  busy.savedMarks = false;
+  if (answer?.ok) set({ savedMarks: answer.value });
 }
 
 /** The marks of the points the filters leave, and the opened shape, on the map; none off the screen. */

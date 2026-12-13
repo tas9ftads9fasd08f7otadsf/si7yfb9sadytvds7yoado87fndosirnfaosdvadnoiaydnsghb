@@ -250,6 +250,52 @@ describe("the phone backend", () => {
     expect(await backend.saved()).toEqual({ ok: false, status: 401, said: "" });
   });
 
+  // 308 each Saved edit is one POST with a JSON body (or none) to its path under saved, the token on it
+  it("sends the Saved edits as JSON posts to their own paths", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await backend.savedEdit("A/B", { name: "Ľadová", note: "" });
+    await backend.savedMove(["A", "B"], null);
+    await backend.savedMove(["A"], "F1");
+    await backend.savedDelete(["A"]);
+    await backend.savedNewFolder("Ski");
+    await backend.savedRenameFolder("F 1", "Hike");
+    await backend.savedDeleteFolder("F1", true);
+    await backend.savedDeleteFolder("F1", false);
+    await backend.savedMarks();
+    const calls = fetcher.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([path, init]) => [init.method, path, init.body])).toEqual([
+      ["POST", "/riki/v1/saved/A%2FB", JSON.stringify({ name: "Ľadová", note: "" })],
+      ["POST", "/riki/v1/saved/move", JSON.stringify({ ids: ["A", "B"], folder: null })],
+      ["POST", "/riki/v1/saved/move", JSON.stringify({ ids: ["A"], folder: "F1" })],
+      ["POST", "/riki/v1/saved/delete", JSON.stringify({ ids: ["A"] })],
+      ["POST", "/riki/v1/saved/folders", JSON.stringify({ name: "Ski" })],
+      ["POST", "/riki/v1/saved/folders/F%201", JSON.stringify({ name: "Hike" })],
+      ["POST", "/riki/v1/saved/folders/F1/delete?features=keep", undefined],
+      ["POST", "/riki/v1/saved/folders/F1/delete?features=delete", undefined],
+      ["GET", "/riki/v1/saved/marks", undefined],
+    ]);
+    for (const [, init] of calls) expect((init.headers as Record<string, string>).Authorization).toBe("Bearer t");
+    expect((calls[0]![1].headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+    backend.useToken(() => null);
+    expect(await backend.savedDelete(["A"])).toEqual({ ok: false, status: 401, said: "" });
+  });
+
+  // 308 a refusal keeps the phone's own words, which the page shows
+  it("keeps the words of a Saved edit the phone refuses", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("This folder is read only on this phone", { status: 403 })),
+    );
+    backend.useToken(() => "t");
+    expect(await backend.savedMove(["A"], "F2")).toEqual({
+      ok: false,
+      status: 403,
+      said: "This folder is read only on this phone",
+    });
+  });
+
   // 36 the token is read when each call is made, and a refusal keeps the phone's words
   it("sends an edit with the style and the current token, and keeps a refusal's words", async () => {
     const fetcher = vi.fn(async () => new Response("A name cannot be blank", { status: 400 }));
