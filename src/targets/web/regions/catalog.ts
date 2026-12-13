@@ -44,7 +44,8 @@ function pieceOf(piece: string, entry: unknown): PackagePiece | null {
 
 const boxOf = (value: unknown): Box | null =>
   Array.isArray(value) && value.length === 4 && value.every((each) => typeof each === "number")
-    ? value as unknown as Box : null;
+    ? (value as unknown as Box)
+    : null;
 
 /** The regions of maptiles' `maps.json`, by the key each is listed under; metadata and nodes with no zip are left out. */
 export function readCatalog(catalog: unknown): Map<string, CatalogRegion> {
@@ -52,14 +53,22 @@ export function readCatalog(catalog: unknown): Map<string, CatalogRegion> {
   const walk = (key: string, node: unknown, country: string | null, range: boolean) => {
     if (!isObject(node)) return;
     if (isObject(node.maps)) {
-      const pieces = Object.fromEntries(Object.entries(node.maps).flatMap(([piece, entry]) => {
-        const found = pieceOf(piece, entry);
-        return found ? [[piece, found]] : [];
-      }));
+      const pieces = Object.fromEntries(
+        Object.entries(node.maps).flatMap(([piece, entry]) => {
+          const found = pieceOf(piece, entry);
+          return found ? [[piece, found]] : [];
+        }),
+      );
       if (Object.keys(pieces).length > 0) {
-        regions.set(key, { id: key, name: typeof node.name === "string" && node.name ? node.name : key,
-          box: boxOf(node.bbox), pieces, country: typeof node.country === "string" ? node.country : country, range,
-          eaws: range && typeof node.eaws === "string" && node.eaws ? node.eaws : null });
+        regions.set(key, {
+          id: key,
+          name: typeof node.name === "string" && node.name ? node.name : key,
+          box: boxOf(node.bbox),
+          pieces,
+          country: typeof node.country === "string" ? node.country : country,
+          range,
+          eaws: range && typeof node.eaws === "string" && node.eaws ? node.eaws : null,
+        });
       }
     }
     for (const group of CHILDREN) {

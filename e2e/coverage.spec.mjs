@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { editTab, openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openCoverage(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -13,8 +15,10 @@ async function openCoverage(page) {
 }
 
 // The coverage each edit sends, as JSON.
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => JSON.parse(new URL(request.url()).searchParams.get("coverage")));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => JSON.parse(new URL(request.url()).searchParams.get("coverage")));
 
 const country = (page, code) => page.locator(`#coverageCountries [data-country=${code}] button[data-id=${code}]`);
 

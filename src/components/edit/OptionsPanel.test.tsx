@@ -466,11 +466,17 @@ describe("OptionsPanel's signs key", () => {
 
     // 307 a range row shows its EAWS id beside its name; a range without one, and a region, show none
     it("shows a range's EAWS id on its row", () => {
-      useViewer.setState({ coveragePlaces: { ...places, regions: [
-        { id: "vysoke-tatry-vychod", name: "Vysoké Tatry – východ", country: "SK", isRange: true, eaws: "SK-01" },
-        { id: "pieniny", name: "Pieniny", country: "SK", isRange: true, eaws: null },
-        { id: "kosicky", name: "Košický kraj", country: "SK", isRange: false, eaws: "SK-99" },
-      ] }, coverageOpen: new Map([["ranges", true]]) });
+      useViewer.setState({
+        coveragePlaces: {
+          ...places,
+          regions: [
+            { id: "vysoke-tatry-vychod", name: "Vysoké Tatry – východ", country: "SK", isRange: true, eaws: "SK-01" },
+            { id: "pieniny", name: "Pieniny", country: "SK", isRange: true, eaws: null },
+            { id: "kosicky", name: "Košický kraj", country: "SK", isRange: false, eaws: "SK-99" },
+          ],
+        },
+        coverageOpen: new Map([["ranges", true]]),
+      });
       show([coverage('{"countries":["SK"]}', "SK")]);
       fireEvent.click(screen.getByRole("button", { name: "SK" }));
       const eaws = (id: string) => document.querySelector(`#coveragePickers [data-id="${id}"] small.eaws`)?.textContent;
