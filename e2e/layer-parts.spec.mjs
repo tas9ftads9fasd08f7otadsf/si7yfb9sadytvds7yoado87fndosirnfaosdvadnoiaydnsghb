@@ -34,7 +34,9 @@ test("General, Styling and Data show one at a time", async ({ page }) => {
   const row = await openLayer(page);
   await expect(row.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
   await expect(row.getByRole("button", { name: "Delete layer" })).toBeVisible();
-  await expect(row.locator("[data-options]")).toHaveCount(0);
+  // 301 General holds the icon and its colours, none of Styling's cards
+  await expect(row.locator("[data-options]")).toBeVisible();
+  await expect(row.locator("[data-appearance]")).toHaveCount(0);
   await expect(row.getByRole("slider", { name: "Opacity" })).toHaveCount(0);
 
   await layerPart(row, "Styling");

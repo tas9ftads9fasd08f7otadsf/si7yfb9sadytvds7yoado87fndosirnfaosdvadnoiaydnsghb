@@ -1,5 +1,5 @@
 /* 289 The layer's card, its three parts and Appearance's one row, as the app's Edit layer lays them out. */
-#editBody .layer-card {
+:is(#editBody, #serverBody) .layer-card {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -8,32 +8,32 @@
   background: var(--card);
   box-shadow: var(--lift);
 }
-#editBody .layer-card .mark {
+:is(#editBody, #serverBody) .layer-card .mark {
   width: 44px;
   height: 44px;
   border-radius: 12px;
 }
-#editBody .layer-card .mark .sym {
+:is(#editBody, #serverBody) .layer-card .mark .sym {
   font-size: 22px;
 }
-#editBody .layer-card .words {
+:is(#editBody, #serverBody) .layer-card .words {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-#editBody .layer-card .words b {
+:is(#editBody, #serverBody) .layer-card .words b {
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#editBody .layer-card .words small {
+:is(#editBody, #serverBody) .layer-card .words small {
   color: var(--sub);
   font-size: 12px;
 }
-#editBody .layer-parts {
+:is(#editBody, #serverBody) .layer-parts {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -42,7 +42,7 @@
   border-radius: 16px;
   background: var(--inset);
 }
-#editBody .layer-parts button {
+:is(#editBody, #serverBody) .layer-parts button {
   height: 30px;
   border: 0;
   border-radius: 13px;
@@ -51,7 +51,7 @@
   font-size: 13px;
   font-weight: 500;
 }
-#editBody .layer-parts button[aria-selected="true"] {
+:is(#editBody, #serverBody) .layer-parts button[aria-selected="true"] {
   background: var(--card);
   box-shadow: var(--lift);
   font-weight: 600;

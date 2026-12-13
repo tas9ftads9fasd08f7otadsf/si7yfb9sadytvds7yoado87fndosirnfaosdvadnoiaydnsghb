@@ -906,7 +906,65 @@ const RAIL_VARIANTS = [
 ];
 
 // 2962: Edit layer's look, as `PeerWebLayerOptions+Look` lists it.
-const LAYER_LOOKS = ["appearance", "tint", "routeIcons", "labelLanguage", "zooms", "countries"];
+const LAYER_LOOKS = [
+  "appearance",
+  "tint",
+  "routeIcons",
+  "labelLanguage",
+  "zooms",
+  "countries",
+  "symbol",
+  "iconTint",
+  "iconInk",
+];
+
+// 301: as `PeerWebLayerOptions.generalSections` lists a layer's icon, its ground and its colour.
+const LAYER_SYMBOLS = ["map", "globe.americas.fill", "mountain.2", "figure.hiking", "flame", "tree"];
+const LAYER_SYMBOL_GROUPS = { Transport: ["bus.fill", "tram.fill", "bicycle"], Places: ["mappin", "house.fill"] };
+const ICON_TINTS = ["#FF3B30", "#34C759", "#0A84FF"];
+const offersSymbol = (layer, name) =>
+  name === layer.symbol || LAYER_SYMBOLS.includes(name) || Object.values(LAYER_SYMBOL_GROUPS).flat().includes(name);
+
+function generalSections(layer) {
+  const options = Object.entries(LAYER_SYMBOL_GROUPS).flatMap(([detail, names]) =>
+    names.map((id) => ({ id, title: id, detail })),
+  );
+  return [
+    {
+      kind: "symbols",
+      title: "Icon",
+      footnote: "",
+      key: "symbol",
+      layerScoped: true,
+      value: layer.symbol || null,
+      options,
+      palette: LAYER_SYMBOLS,
+      part: "general",
+    },
+    {
+      kind: "colour",
+      title: "Icon background",
+      footnote: "",
+      key: "iconTint",
+      layerScoped: true,
+      value: layer.iconTintHex || null,
+      automatic: "#5B8DEF",
+      palette: ICON_TINTS,
+      part: "general",
+    },
+    {
+      kind: "colour",
+      title: "Icon colour",
+      footnote: "",
+      key: "iconInk",
+      layerScoped: true,
+      value: layer.iconInkHex || null,
+      automatic: "#000000",
+      palette: ["#FFFFFF", "#FFCC00"],
+      part: "general",
+    },
+  ];
+}
 
 // 273: Shown at zooms, as `PeerWebLayerOptions.shownZooms` lists it for a tile layer.
 // 280 LMK-004C: Shown in, as `PeerWebLayerOptions.shownIn` lists it, a few countries of its list.
@@ -2806,7 +2864,7 @@ function heldLook(server, layer, service) {
 }
 
 function lookPage(look) {
-  const { sections } = layerOptions({ layers: [look], styles: [] }).layers[0] ?? { sections: [] };
+  const { sections } = layerOptions({ layers: [look], styles: [], general: false }).layers[0] ?? { sections: [] };
   return { layer: look.id, name: look.name, kind: look.kind, symbol: look.symbol, tintHex: look.tintHex, sections };
 }
 
@@ -2922,7 +2980,10 @@ function layerOptions(each) {
     layers: each.layers
       .map((layer) => ({
         id: layer.id,
-        sections: sections(layer).map((one) => ({ ...one, part: one.part ?? partOf(one) })),
+        sections: [...(each.general === false ? [] : generalSections(layer)), ...sections(layer)].map((one) => ({
+          ...one,
+          part: one.part ?? partOf(one),
+        })),
         serverLook: serverLookAsk(layer),
       }))
       .filter((layer) => layer.sections.length),
@@ -3186,6 +3247,9 @@ function portable(each) {
       id: layer.id,
       name: layer.name,
       symbol: layer.symbol,
+      tintHex: layer.tintHex,
+      iconTintHex: layer.iconTintHex,
+      iconInkHex: layer.iconInkHex,
       isEnabled: layer.isEnabled,
       opacity: layer.opacity ?? 1,
     })),
@@ -3490,6 +3554,14 @@ function edit(each, query, response) {
     const value = query.get(looked);
     if (looked === "appearance") layer.appearance = value === "automatic" ? undefined : value;
     if (looked === "tint") layer.tintHex = value ? value.toUpperCase() : undefined;
+    if (looked === "symbol") {
+      if (!offersSymbol(layer, value.trim())) return send(response, 404, "Edit map offers no such icon");
+      layer.symbol = value.trim();
+    }
+    if (looked === "iconTint" || looked === "iconInk") {
+      if (value.trim() && !/^#[0-9a-f]{6}$/i.test(value.trim())) return send(response, 409, "Not a colour");
+      layer[looked === "iconTint" ? "iconTintHex" : "iconInkHex"] = value.trim().toUpperCase() || undefined;
+    }
     if (looked === "routeIcons") layer.hidesRouteIcons = value === "1" ? undefined : true;
     if (looked === "labelLanguage") layer.labelLanguage = value || undefined;
     if (looked === "zooms") layer.shownZooms = value === "0-22" ? undefined : value || undefined;
