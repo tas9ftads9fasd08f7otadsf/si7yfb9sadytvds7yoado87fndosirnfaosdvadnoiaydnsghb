@@ -9,6 +9,7 @@ import type {
   OfflineAsk,
   PhonePlace,
   Portable,
+  SavedImportAsk,
   SessionAnswer,
 } from "@/lib/types";
 import { EDIT_CHECK, PAIR, ROOT, SESSION, WORDS_PATH, readJSON, readJSONIfAny, savedName } from "./phone";
@@ -46,6 +47,22 @@ const savedPost = <T>(path: string, body?: object) =>
   editing<T>(`${ROOT}/saved${path}`, "POST", body ? JSON.stringify(body) : undefined, undefined, {
     "Content-Type": "application/json",
   });
+
+/** 318 The file as the body, what to do with it in the query, as the phone's import reads it. */
+const savedImporting = <T>(ask: SavedImportAsk, preview: boolean) =>
+  editing<T>(
+    `${ROOT}/saved/import?${new URLSearchParams({
+      file: ask.file.name,
+      into: ask.into,
+      ...(ask.folderName?.trim() ? { folderName: ask.folderName.trim() } : {}),
+      ...(ask.keepFolders ? { keepFolders: "1" } : {}),
+      ...(preview ? { preview: "1" } : {}),
+    })}`,
+    "POST",
+    ask.file,
+    undefined,
+    { "Content-Type": "application/octet-stream" },
+  );
 
 const saved = async (answer: Response): Promise<Saved> => ({
   blob: await answer.blob(),
@@ -366,6 +383,20 @@ export const backend: Backend = {
   savedDelete: (ids) => savedPost("/delete", { ids }),
   savedNewFolder: (name) => savedPost("/folders", { name }),
   savedRenameFolder: (id, name) => savedPost(`/folders/${encodeURIComponent(id)}`, { name }),
+  savedExport: (format, which) =>
+    editing(
+      `${ROOT}/saved/export?${new URLSearchParams({
+        format,
+        ...(which.folder ? { folder: which.folder } : {}),
+        ...(which.ids ? { ids: which.ids.join(",") } : {}),
+      })}`,
+      "GET",
+      undefined,
+      saved,
+    ),
+  savedImportPreview: (ask) => savedImporting(ask, true),
+  savedImport: (ask) => savedImporting(ask, false),
+  savedCopy: (id, folder) => savedPost(`/${encodeURIComponent(id)}/copy`, { folder }),
   savedDeleteFolder: (id, keepFeatures) =>
     savedPost(
       `/folders/${encodeURIComponent(id)}/delete?${new URLSearchParams({ features: keepFeatures ? "keep" : "delete" })}`,

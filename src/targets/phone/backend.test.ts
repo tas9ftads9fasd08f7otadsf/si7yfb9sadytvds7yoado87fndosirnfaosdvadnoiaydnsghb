@@ -250,6 +250,40 @@ describe("the phone backend", () => {
     expect(await backend.saved()).toEqual({ ok: false, status: 401, said: "" });
   });
 
+  // 318 Export is a GET of the file, Import a POST of it with what to do in the query, a copy a JSON post
+  it("sends Saved's export, import and copy to their own paths", async () => {
+    const fetcher = vi.fn(async (path: string) =>
+      path.includes("/export")
+        ? new Response("x", { status: 200, headers: { "Content-Disposition": "attachment; filename*=UTF-8''Hut.gpx" } })
+        : new Response("{}", { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    const exported = await backend.savedExport!("gpx", { folder: "F1" });
+    expect(exported.ok && exported.value.name).toBe("Hut.gpx");
+    await backend.savedExport!("kmz", { ids: ["A", "B"] });
+    await backend.savedExport!("geojson", {});
+    const file = new File(["<gpx/>"], "Tatry 2026.gpx");
+    await backend.savedImportPreview!({ file, into: "new", keepFolders: true });
+    await backend.savedImport!({ file, into: "F1", folderName: "  " });
+    await backend.savedImport!({ file, into: "new", folderName: " Peaks " });
+    await backend.savedCopy!("A/B", null);
+    const calls = fetcher.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([path, init]) => [init.method, path])).toEqual([
+      ["GET", "/riki/v1/saved/export?format=gpx&folder=F1"],
+      ["GET", "/riki/v1/saved/export?format=kmz&ids=A%2CB"],
+      ["GET", "/riki/v1/saved/export?format=geojson"],
+      ["POST", "/riki/v1/saved/import?file=Tatry+2026.gpx&into=new&keepFolders=1&preview=1"],
+      ["POST", "/riki/v1/saved/import?file=Tatry+2026.gpx&into=F1"],
+      ["POST", "/riki/v1/saved/import?file=Tatry+2026.gpx&into=new&folderName=Peaks"],
+      ["POST", "/riki/v1/saved/A%2FB/copy"],
+    ]);
+    expect(calls[3]![1].body).toBe(file);
+    expect((calls[3]![1].headers as Record<string, string>)["Content-Type"]).toBe("application/octet-stream");
+    expect(calls[6]![1].body).toBe(JSON.stringify({ folder: null }));
+    for (const [, init] of calls) expect((init.headers as Record<string, string>).Authorization).toBe("Bearer t");
+  });
+
   // 308 each Saved edit is one POST with a JSON body (or none) to its path under saved, the token on it
   it("sends the Saved edits as JSON posts to their own paths", async () => {
     const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
