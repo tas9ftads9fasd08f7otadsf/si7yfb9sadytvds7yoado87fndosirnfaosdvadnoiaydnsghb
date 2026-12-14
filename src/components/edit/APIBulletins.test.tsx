@@ -68,20 +68,14 @@ describe("Avalanche bulletins in Add layer › API", () => {
     expect(withBulletins(read({ features: [] }))?.reading).toBe(plain);
   });
 
-  // 267 Details asks what the regions show, their marks and the language, as the app
-  it("asks what the regions show and their language", async () => {
+  // 315 a bulletin layer offers none of its own options, only how often it asks again
+  it("offers no avalanche-only options", async () => {
     fake.answer = { ok: true, value: read(bulletins) };
     render(<APILayer start={EUREGIO} />);
     await act(async () => fireEvent.click(document.getElementById("readAPI")!));
-    const shown = document.getElementById("apiAvalanche");
-    expect(shown).not.toBeNull();
-    expect(shown?.querySelector('[aria-checked="true"]')?.getAttribute("data-level")).toBe("highest");
-    await act(async () => fireEvent.click(shown!.querySelector('[data-level="above"]')!));
-    expect(document.querySelector('[aria-checked="true"]')?.getAttribute("data-level")).toBe("above");
+    expect(document.getElementById("apiAvalanche")).toBeNull();
+    expect(document.getElementById("avalancheLabels")).toBeNull();
+    expect(document.getElementById("avalancheLanguage")).toBeNull();
     expect((document.getElementById("addAPI") as HTMLButtonElement).disabled).toBe(false);
-    const language = document.getElementById("avalancheLanguage") as HTMLSelectElement;
-    expect([...language.options].map((option) => option.value)).toContain("de");
-    await act(async () => fireEvent.change(language, { target: { value: "de" } }));
-    expect(fake.asked.at(-1)).toBe("https://avalanche.report/bulletins/latest/EUREGIO_de_CAAMLv6.json");
   });
 });
