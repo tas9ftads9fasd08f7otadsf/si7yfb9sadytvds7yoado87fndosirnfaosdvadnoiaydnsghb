@@ -200,3 +200,78 @@ describe("AssetsPanel", () => {
     expect(calls).toHaveLength(before);
   });
 });
+
+const sets = {
+  title: "Import a set from a link",
+  address: "Address",
+  note: "The address of a .laysets folder or of its laysets.json.",
+  fetching: "Downloading the set…",
+  commit: "Import",
+};
+
+const setPhone = (answer: (url: string) => Response | Promise<Response>) => {
+  calls = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${String(input)}`);
+      if (init?.method === "POST") return answer(String(input));
+      return new Response(JSON.stringify({ ...listing, sets }));
+    }),
+  );
+};
+
+const showSets = async (answer: (url: string) => Response | Promise<Response>) => {
+  useViewer.setState({ mapID: "a", editToken: "t" });
+  setPhone(answer);
+  render(<AssetsPanel layout={layout} layerID="L" />);
+  return screen.findByRole("form", { name: "Import a set from a link" });
+};
+
+describe("AssetsPanel's Import a set from a link", () => {
+  beforeEach(resetViewer);
+  afterEach(() => vi.unstubAllGlobals());
+
+  // 314 the phone fetches the set; the form says so while it waits, then shows the new pictures
+  it("sends the address as set= and lists the pictures the phone answers", async () => {
+    let finish: (response: Response) => void = () => {};
+    const form = await showSets(() => new Promise((resolve) => (finish = resolve)));
+    const field = within(form).getByRole("textbox", { name: "Address" });
+    expect(within(form).getByRole("button", { name: "Import" })).toHaveProperty("disabled", true);
+    fireEvent.change(field, { target: { value: " https://example.org/transit.laysets " } });
+    fireEvent.click(within(form).getByRole("button", { name: "Import" }));
+    await waitFor(() =>
+      expect(calls).toContain("POST /riki/v1/maps/a/assets?layer=L&set=https%3A%2F%2Fexample.org%2Ftransit.laysets"),
+    );
+    expect(within(form).getByRole("status").textContent).toBe("Downloading the set…");
+    expect(form.getAttribute("aria-busy")).toBe("true");
+    expect(field).toHaveProperty("disabled", true);
+    finish(
+      new Response(JSON.stringify({ ...listing, sets, assets: [...assets, { name: "bus", file: "assets/bus.png" }] })),
+    );
+    await waitFor(() => expect(card("bus")).toBeTruthy());
+    expect(within(form).getByRole("status").textContent).toBe(sets.note);
+    expect(field).toHaveProperty("value", "");
+  });
+
+  // 314 a refused set keeps the address so it can be corrected, and says the phone's words
+  it("keeps the address and shows the phone's words when the set is refused", async () => {
+    const form = await showSets(
+      () => new Response("The set could not be downloaded. Try again when online", { status: 502 }),
+    );
+    const field = within(form).getByRole("textbox", { name: "Address" });
+    fireEvent.change(field, { target: { value: "https://example.org/gone.laysets" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Import" }));
+    await waitFor(() =>
+      expect(useViewer.getState().notice).toBe("The set could not be downloaded. Try again when online"),
+    );
+    expect(field).toHaveProperty("value", "https://example.org/gone.laysets");
+    expect(within(form).getByRole("button", { name: "Import" })).toHaveProperty("disabled", false);
+  });
+
+  // 314 an older phone sends no words for it and would refuse set=
+  it("is not offered by a phone that sends no set words", async () => {
+    await show();
+    expect(screen.queryByRole("form", { name: "Import a set from a link" })).toBeNull();
+  });
+});

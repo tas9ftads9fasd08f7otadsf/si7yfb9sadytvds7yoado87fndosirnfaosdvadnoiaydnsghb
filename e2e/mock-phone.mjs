@@ -2186,6 +2186,7 @@ async function assetsRoute(request, response, url, parts, each) {
     assets: layer.assets,
     limits: { file: ASSET_FILE_LIMIT, layer: ASSET_LAYER_LIMIT },
     accepts: ASSET_TYPES,
+    sets: ASSET_SET_WORDS,
   });
   const entryOf = (called) => {
     const address = url.searchParams.get("url");
@@ -2205,6 +2206,22 @@ async function assetsRoute(request, response, url, parts, each) {
     };
   };
   const answer = (made) => (Array.isArray(made) ? send(response, made[0], made[1]) : json(response, listing()));
+  if (method === "GET" && !name) return answer(null);
+  const setAddress = url.searchParams.get("set");
+  if (method === "POST" && !name && setAddress !== null) {
+    // 314 the phone fetches the set; this one serves a known set and refuses any other address
+    if (!/^https:\/\/[^\s/]+/.test(setAddress))
+      return send(response, 400, "Give the https address of a .laysets folder or of its laysets.json");
+    if (!setAddress.startsWith(ASSET_SET_ADDRESS))
+      return send(response, 502, "The set could not be downloaded. Try again when online");
+    for (const picture of ["eaws-danger-1", "eaws-danger-2"]) {
+      const entry = { name: picture, file: `assets/${picture}.png`, sha256: "0".repeat(64), bytes: 68 };
+      const held = layer.assets.findIndex((one) => one.name === picture);
+      if (held >= 0) layer.assets[held] = entry;
+      else layer.assets.push(entry);
+    }
+    return answer(null);
+  }
   if (method === "POST" && !name) {
     const called = url.searchParams.get("name") || "";
     if (!/^[a-z0-9-]{1,40}$/.test(called)) return send(response, 400, "Use a-z, 0-9 and dashes, up to 40 letters.");
@@ -2244,6 +2261,16 @@ async function assetsRoute(request, response, url, parts, each) {
   }
   return send(response, 405, "");
 }
+
+// 314: the words of Import a set from a link, and the one set this phone can fetch.
+const ASSET_SET_WORDS = {
+  title: "Import a set from a link",
+  address: "Address",
+  note: "The address of a .laysets folder or of its laysets.json. Its pictures replace the layer's of the same names.",
+  fetching: "Downloading the set…",
+  commit: "Import",
+};
+const ASSET_SET_ADDRESS = "https://example.org/eaws.laysets";
 
 // 29: a layer's Details layout as `PeerWebLayerOptions+Details` lists it, and its edits.
 const LAYOUT_WORDS = {

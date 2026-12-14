@@ -119,6 +119,14 @@ export function AssetsPanel({ layout, layerID }: { layout: DetailsLayout; layerI
               if (answered) setOpen(add.name);
             }}
           />
+          {listing?.sets ? (
+            <ImportSet
+              words={listing.sets}
+              onImport={async (address) =>
+                done(await changeAssets(layerID, (mapID, layer) => backend.importAssetSet?.(mapID, layer, address)))
+              }
+            />
+          ) : null}
         </div>
       </div>
       <div className="details-pane asset-pane">
@@ -190,6 +198,53 @@ function AddLink({
       <button type="submit" disabled={!address.trim()}>
         {words.addPictureLink}
       </button>
+    </form>
+  );
+}
+
+/** 314 Import a set from a link, as the app's page: the phone fetches it, so the form waits. */
+function ImportSet({
+  words,
+  onImport,
+}: {
+  words: NonNullable<AssetListing["sets"]>;
+  onImport: (address: string) => Promise<AssetListing | null>;
+}) {
+  const [address, setAddress] = useState("");
+  const [fetching, setFetching] = useState(false);
+  const run = async () => {
+    if (!address.trim() || fetching) return;
+    setFetching(true);
+    const answered = await onImport(address.trim()).finally(() => setFetching(false));
+    if (answered) setAddress("");
+  };
+  return (
+    <form
+      className="import-set"
+      aria-label={words.title}
+      aria-busy={fetching}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void run();
+      }}
+    >
+      <b>{words.title}</b>
+      <div className="row">
+        <input
+          type="url"
+          aria-label={words.address}
+          placeholder="https://example.org/markers.laysets"
+          value={address}
+          spellCheck={false}
+          autoCapitalize="off"
+          disabled={fetching}
+          onChange={(event) => setAddress(event.target.value)}
+        />
+        <button type="submit" disabled={!address.trim() || fetching}>
+          {words.commit}
+        </button>
+      </div>
+      <small role="status">{fetching ? words.fetching : words.note}</small>
     </form>
   );
 }
