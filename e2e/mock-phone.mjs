@@ -683,6 +683,70 @@ const savedChanged = (state, more = {}) => ({
   total: state.rows.length,
 });
 
+// 318: Export as `PeerWebSavedExport` answers: the file of the format, named by its folder, place or "Saved".
+function savedExport(response, state, url) {
+  const format = url.searchParams.get("format") || "kmz";
+  state.requests.push({ path: "export", query: url.search });
+  const folder = state.folders.find((each) => each.id === url.searchParams.get("folder"));
+  const name = folder?.name ?? "Saved";
+  return send(response, 200, `<${format}/>`, "application/octet-stream", {
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(`${name}.${format}`)}`,
+    "Cache-Control": "no-store",
+  });
+}
+
+// 318: Import as `PeerWebSavedEdit` reads a file: a `.gpx` holds Lake and Ridge, anything else nothing.
+async function savedImport(request, response, state, url) {
+  const query = url.searchParams;
+  state.requests.push({ path: "import", query: url.search });
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  state.requests.at(-1).bytes = Buffer.concat(chunks).length;
+  const file = query.get("file") || "";
+  if (!file.endsWith(".gpx")) {
+    return send(response, 422, "Nothing in this file could be read as places, lines or areas.");
+  }
+  const stem = file.replace(/\.[^.]*$/, "");
+  const into = query.get("into") || "new";
+  const target = into === "new" ? undefined : state.folders.find((each) => each.id === into);
+  const skipped = into === "unfiled" ? 0 : 1;
+  if (query.get("preview") === "1") {
+    return json(response, {
+      title: `Import \u201C${stem}\u201D`,
+      summary: "1 points \u00B7 1 lines",
+      importable: 2 - skipped,
+      skipped,
+      ...(skipped ? { skippedNote: `${skipped} already saved, skipped` } : {}),
+      fileFolders: [],
+    });
+  }
+  const made = target
+    ? null
+    : into === "unfiled"
+      ? null
+      : {
+          id: "5A1E0000-0000-4000-8000-0000000000F9",
+          name: query.get("folderName") || stem,
+          symbol: "folder",
+          isShared: false,
+          isSharedWithMe: false,
+        };
+  if (made) state.folders.push(made);
+  const folderID = made?.id ?? target?.id;
+  const rows = ["Ridge", ...(skipped ? [] : ["Lake"])].map((name, index) => ({
+    id: `5A1E2000-0000-4000-8000-00000000000${index}`,
+    name,
+    kind: name === "Ridge" ? "line" : "point",
+    latitude: 49.1,
+    longitude: 20.1,
+    ...(folderID ? { folderID } : {}),
+    savedAt: "2026-07-01T08:30:00Z",
+    isComplete: true,
+  }));
+  state.rows.unshift(...rows);
+  return json(response, savedChanged(state, { features: rows, folders: made ? [savedFolderTold(made)] : [] }));
+}
+
 // 308: the Saved tab's edits as `PeerWebSavedEdit` takes them; the rules themselves are the core's own.
 async function savedEdit(request, response, state, rest) {
   state.requests.push({ path: rest.join("/"), query: new URL(request.url, "http://x").search });
@@ -698,6 +762,16 @@ async function savedEdit(request, response, state, rest) {
   const folder = (id) => state.folders.find((each) => each.id === id);
   const editableIn = (row) => !row.folderID || savedFolderTold(folder(row.folderID)).canEdit;
   const told = (value) => json(response, value, { "Cache-Control": "no-store" });
+  if (rest.length === 2 && rest[1] === "copy") {
+    // 318: Save a copy, as `PeerWebSavedEdit` plans it: a new place of the person's, its look kept
+    const source = state.rows.find((each) => each.id === rest[0]);
+    if (!source) return send(response, 404, "No such saved place");
+    const copy = { ...source, id: "5A1E3000-0000-4000-8000-000000000001", savedAt: "2026-07-02T08:30:00Z" };
+    if (body.folder) copy.folderID = body.folder;
+    else delete copy.folderID;
+    state.rows.unshift(copy);
+    return told(savedChanged(state, { features: [copy] }));
+  }
   if (state.failing) return send(response, 500, "The phone could not save that");
   if (rest[0] === "move" || rest[0] === "delete") {
     const found = state.rows.filter((row) => body.ids?.includes(row.id));
@@ -4467,6 +4541,8 @@ async function answer(request, response) {
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     const state = savedState();
     if (state.gone) return send(response, 404, "");
+    if (parts[3] === "export" && method === "GET") return savedExport(response, state, url);
+    if (parts[3] === "import" && method === "POST") return savedImport(request, response, state, url);
     if (method === "POST") return savedEdit(request, response, state, parts.slice(3));
     if (parts[3] === "marks") return json(response, SAVED_MARKS, { "Cache-Control": "no-store" });
     const rows = state.empty ? [] : state.rows;
@@ -4478,7 +4554,7 @@ async function answer(request, response) {
           folders: state.empty ? [] : state.editable ? state.folders.map(savedFolderTold) : state.folders,
           features: rows,
           total: state.total ?? rows.length,
-          ...(state.editable ? { canEdit: true } : {}),
+          ...(state.editable ? { canEdit: true, files: true } : {}),
         }),
         "application/json",
         { "Cache-Control": "no-store" },

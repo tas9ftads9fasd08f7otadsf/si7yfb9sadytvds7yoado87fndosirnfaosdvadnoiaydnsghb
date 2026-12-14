@@ -25,6 +25,9 @@ import type {
   OptionSection,
   SavedChange,
   SavedChanged,
+  SavedFormat,
+  SavedImportAsk,
+  SavedImportPreview,
   SavedListing,
   SavedShape,
   LayerOptions,
@@ -350,6 +353,13 @@ export interface Backend {
   savedNewFolder(name: string): Promise<Answer<SavedChanged>>;
   savedRenameFolder(id: string, name: string): Promise<Answer<SavedChanged>>;
   savedDeleteFolder(id: string, keepFeatures: boolean): Promise<Answer<SavedChanged>>;
+  /** 318 Saved's Export: a folder's, some places' or everything, as a file of the format. */
+  savedExport?(format: SavedFormat, which: { folder?: string; ids?: string[] }): Promise<Answer<Saved>>;
+  /** 318 Import into a folder: what the file holds first, then the import itself. */
+  savedImportPreview?(ask: SavedImportAsk): Promise<Answer<SavedImportPreview>>;
+  savedImport?(ask: SavedImportAsk): Promise<Answer<SavedChanged>>;
+  /** 318 Save a copy of a place read only here, into a folder of the person's (null: Unfiled). */
+  savedCopy?(id: string, folder: string | null): Promise<Answer<SavedChanged>>;
   regions(mapID: string): Promise<RegionList>;
   downloadRegion(mapID: string, regionID: string): Promise<Answer<null>>;
   /** 57 Download tiles for the whole map, as the phone counts it for this area. */

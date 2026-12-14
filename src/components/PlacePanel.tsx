@@ -4,7 +4,7 @@ import { featureTitle } from "@/lib/feature";
 import { useState } from "react";
 import { canEditSaved, savedDate, savedLine } from "@/lib/saved";
 import type { SavedRow } from "@/lib/types";
-import { copyText, showPlace, useViewer } from "@/store/viewer";
+import { copySaved, copyText, showPlace, useViewer } from "@/store/viewer";
 import { FeatureCard } from "./FeatureCard";
 import { SavedEditor } from "./SavedEditor";
 import { Sym } from "./ui/Sym";
@@ -88,6 +88,12 @@ export function PlacePanel() {
           <button type="button" id="savedEdit" onClick={() => setChanging(saved.id)}>
             <Sym name="pencil" />
             {words.editSaved}
+          </button>
+        ) : null}
+        {saved && !mayChange && listing?.files === true ? (
+          <button type="button" id="savedCopy" onClick={() => void copySaved(saved.id, null)}>
+            <Sym name="star" />
+            {words.saveCopy}
           </button>
         ) : null}
       </div>

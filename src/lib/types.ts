@@ -317,6 +317,8 @@ export interface SavedListing {
   total: number;
   /** 308 Set by a phone that takes the page's edits; the page makes no edit control without it. */
   canEdit?: boolean;
+  /** 318 Set by a phone that exports, imports files and saves copies for the page. */
+  files?: boolean;
 }
 
 /** 308 A change to one place: a field left out stays, an empty one empties it. */
@@ -326,6 +328,28 @@ export interface SavedChange {
   category?: string;
   symbol?: string;
   ink?: string;
+}
+
+/** 318 Saved's export formats, as the app's Export as offers them. */
+export type SavedFormat = "kmz" | "kml" | "gpx" | "geojson";
+
+/** 318 What an import of a file goes into: a new folder, Unfiled or one of the person's folders. */
+export interface SavedImportAsk {
+  file: File;
+  into: "new" | "unfiled" | string;
+  folderName?: string;
+  keepFolders?: boolean;
+}
+
+/** 318 What the phone's import sheet would show for a file, in the phone's words. */
+export interface SavedImportPreview {
+  title: string;
+  summary: string;
+  importable: number;
+  skipped: number;
+  skippedNote?: string;
+  fileFolders: string[];
+  keepFolders?: string;
 }
 
 /** 308 What an edit changed on the phone, which the page merges into the listing it holds. */

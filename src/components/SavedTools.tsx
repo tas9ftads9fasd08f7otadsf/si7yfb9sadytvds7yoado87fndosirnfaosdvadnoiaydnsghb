@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { type SavedFilter, UNFILED } from "@/lib/saved";
 import type { SavedListing } from "@/lib/types";
 import { filledIn } from "@/lib/words";
@@ -12,9 +12,10 @@ import {
   renameSavedFolder,
   useViewer,
 } from "@/store/viewer";
+import { SAVED_FILES, SavedExportForm, SavedImportForm } from "./SavedFiles";
 import { Sym } from "./ui/Sym";
 
-type Asking = null | "new" | "rename" | "deleteFolder" | "deleteSelected";
+type Asking = null | "new" | "rename" | "deleteFolder" | "deleteSelected" | "export" | "import";
 
 /** 308 A folder's name, asked for as the phone's sheet asks it: one field, Cancel and the button. */
 function NameForm({
@@ -81,6 +82,8 @@ export function SavedTools({
   const words = useViewer((state) => state.words);
   const [asking, setAsking] = useState<Asking>(null);
   const [target, setTarget] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const picking = useRef<HTMLInputElement>(null);
   if (saved.canEdit !== true) return null;
   const folder = saved.folders.find((each) => each.id === filter.folder);
   const choose = (kind: Asking) => setAsking(asking === kind ? null : kind);
@@ -126,7 +129,45 @@ export function SavedTools({
             {words.deleteFolder}
           </button>
         ) : null}
+        {saved.files === true ? (
+          <>
+            <button type="button" id="savedExport" onClick={() => choose("export")}>
+              <Sym name="square.and.arrow.up" /> {words.exportSaved}
+            </button>
+            <button type="button" id="savedImport" onClick={() => picking.current?.click()}>
+              <Sym name="square.and.arrow.down" /> {words.importSavedFile}
+            </button>
+            <input
+              ref={picking}
+              type="file"
+              hidden
+              id="savedImportFile"
+              aria-label={words.importSavedFile}
+              accept={SAVED_FILES}
+              onChange={(event) => {
+                const picked = event.target.files?.[0];
+                event.target.value = "";
+                if (!picked) return;
+                setFile(picked);
+                setAsking("import");
+              }}
+            />
+          </>
+        ) : null}
       </div>
+      {asking === "export" ? <SavedExportForm filter={filter} ticked={chosen} onDone={() => setAsking(null)} /> : null}
+      {asking === "import" && file ? (
+        <SavedImportForm
+          key={file.name + file.size + file.lastModified}
+          file={file}
+          saved={saved}
+          into={folder?.canEdit !== false && folder ? folder.id : "new"}
+          onDone={() => {
+            setAsking(null);
+            setFile(null);
+          }}
+        />
+      ) : null}
       {asking === "new" ? (
         <NameForm
           id="savedNewForm"

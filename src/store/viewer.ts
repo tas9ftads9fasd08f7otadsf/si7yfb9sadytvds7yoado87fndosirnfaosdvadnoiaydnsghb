@@ -58,6 +58,9 @@ import type {
   OptionSection,
   SavedChange,
   SavedChanged,
+  SavedFormat,
+  SavedImportAsk,
+  SavedImportPreview,
   SavedListing,
   SavedRow,
   SavedShape,
@@ -978,6 +981,18 @@ export const addSavedFolder = (name: string) => savedEdited(() => backend.savedN
 export const renameSavedFolder = (id: string, name: string) => savedEdited(() => backend.savedRenameFolder(id, name));
 export const deleteSavedFolder = (id: string, keepFeatures: boolean) =>
   savedEdited(() => backend.savedDeleteFolder(id, keepFeatures));
+export const copySaved = (id: string, folder: string | null) =>
+  savedEdited(async () => (await backend.savedCopy?.(id, folder)) ?? { ok: false, status: 404, said: "" });
+export const importSaved = (ask: SavedImportAsk) =>
+  savedEdited(async () => (await backend.savedImport?.(ask)) ?? { ok: false, status: 404, said: "" });
+/** 318 What the file holds, for the import form; null once the phone's words for a refusal are shown. */
+export async function previewSavedImport(ask: SavedImportAsk): Promise<SavedImportPreview | null> {
+  return told(
+    await editing(async () => (await backend.savedImportPreview?.(ask)) ?? { ok: false, status: 404, said: "" }),
+  );
+}
+export const exportSaved = (format: SavedFormat, which: { folder?: string; ids?: string[] }) =>
+  saveFrom(async () => (await backend.savedExport?.(format, which)) ?? { ok: false, status: 404, said: "" });
 
 /** The icons a mark may be, asked once; the picker waits for them. */
 export async function loadSavedMarks() {
