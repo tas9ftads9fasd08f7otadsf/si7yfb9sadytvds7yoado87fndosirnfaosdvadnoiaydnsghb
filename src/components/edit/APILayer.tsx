@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  avalancheOf,
-  bulletinRegions,
-  isBulletins,
-  readingBulletins,
-  readingNoBulletins,
-} from "@/lib/avalanche";
+import { avalancheOf, bulletinRegions, isBulletins, readingBulletins, readingNoBulletins } from "@/lib/avalanche";
 import { NO_COOKIES, newDetailRow, rowChanged, shows, shownSwitched } from "@/lib/api";
 import type { APIChoice, APIDetailRow, APIRead, APIReading, CookiePreflight, DetailsLayout } from "@/lib/types";
 import {
@@ -588,13 +582,7 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
       ) : null}
       {part === "details" ? (
         read && reading ? (
-          <Details
-            read={read}
-            reading={reading}
-            pick={pick}
-            amend={amend}
-            layOut={(query) => void layOut(query)}
-          />
+          <Details read={read} reading={reading} pick={pick} amend={amend} layOut={(query) => void layOut(query)} />
         ) : (
           <div className="foot-note">{words.apiReadFirst}</div>
         )
