@@ -31,6 +31,24 @@ describe("the EAWS's icons", () => {
     expect(bytes).toBeLessThan(250_000);
   });
 
+  // 317 TestFlight AIBB: a danger level shows the map round its diamond, not a white sheet
+  it("draw no white sheet behind a danger level", () => {
+    for (const name of NAMES.filter((name) => name.startsWith("eaws-danger-"))) {
+      const svg = readFileSync(path.join(FOLDER, `${name}.svg`), "utf8");
+      const view = (svg.match(/viewBox="([^"]+)"/)?.[1] ?? "").split(" ").map(Number);
+      const [left = 0, top = 0, width = 0, height = 0] = view;
+      expect(view).toHaveLength(4);
+      for (const [, x, y] of svg.matchAll(/<path [^>]*fill="#fff(?:fff)?"[^>]*d="m(-?[\d.]+)[ ,]?(-?[\d.]+)/gi)) {
+        const off =
+          Number(x) < left - width / 10 ||
+          Number(x) > left + width * 1.1 ||
+          Number(y) < top - height / 10 ||
+          Number(y) > top + height * 1.1;
+        expect(off, `${name} starts a white path at ${x} ${y}`).toBe(false);
+      }
+    }
+  });
+
   // 270 AVB-013C the EAWS asks to be credited wherever its icons are shown
   it("come with the EAWS's credit", () => {
     expect(readFileSync(path.join(FOLDER, "CREDIT.txt"), "utf8")).toContain("EAWS");
