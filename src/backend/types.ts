@@ -245,6 +245,8 @@ export interface Backend {
   /** 260 A layer's pictures, and what the phone takes; only a phone that keeps them answers. */
   assets?(mapID: string, layerID: string): Promise<Answer<AssetListing>>;
   addAsset?(mapID: string, layerID: string, add: AssetAdd): Promise<Answer<AssetListing>>;
+  /** 314 A `.laysets` set the phone fetches from its address; its pictures replace those named alike. */
+  importAssetSet?(mapID: string, layerID: string, address: string): Promise<Answer<AssetListing>>;
   /** 260 A file or link put in place of the picture, under the same name. */
   replaceAsset?(
     mapID: string,

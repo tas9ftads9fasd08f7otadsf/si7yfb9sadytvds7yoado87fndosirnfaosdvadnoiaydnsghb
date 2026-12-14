@@ -536,6 +536,8 @@ export interface AssetListing {
   /** Bytes a file may have and bytes a layer's files may have together. */
   limits: { file: number; layer: number };
   accepts: string[];
+  /** 314 The words of Import a set from a link; a phone that sends none takes no set. */
+  sets?: { title: string; address: string; note: string; fetching: string; commit: string };
 }
 
 /** 260 Where an image block's picture comes from, exactly one of the three. */

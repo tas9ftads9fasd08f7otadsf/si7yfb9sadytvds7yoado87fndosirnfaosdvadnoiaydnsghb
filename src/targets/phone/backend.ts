@@ -193,6 +193,7 @@ export const backend: Backend = {
       "url" in add ? { url: add.url, ...(add.offline ? { offline: "1" } : {}) } : { copyOf: add.copyOf };
     return editing(assetsPath(mapID, layerID, { name, ...more }));
   },
+  importAssetSet: (mapID, layerID, address) => editing(assetsPath(mapID, layerID, { set: address })),
   replaceAsset(mapID, layerID, name, by) {
     const more = "url" in by ? { url: by.url, ...(by.offline ? { offline: "1" } : {}) } : {};
     const path = assetsPath(mapID, layerID, more, name);

@@ -262,6 +262,23 @@
   flex: 1;
   min-width: 180px;
 }
+#assets .import-set {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#assets .import-set .row {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+}
+#assets .import-set input[type="url"] {
+  flex: 1;
+  min-width: 180px;
+}
+#assets .import-set small {
+  color: var(--sub);
+}
 #assets input:not([type="checkbox"]),
 #assets select {
   min-height: 44px;
