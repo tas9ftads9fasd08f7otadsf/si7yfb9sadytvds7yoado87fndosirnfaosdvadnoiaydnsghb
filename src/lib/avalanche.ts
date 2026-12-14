@@ -4,15 +4,6 @@ import type { APIReading } from "./types";
 export const LEVEL_PARTS = ["highest", "above", "below", "morning", "afternoon"] as const;
 export type LevelPart = (typeof LEVEL_PARTS)[number];
 
-/** The page's word for each, a key of `ENGLISH`. */
-export const LEVEL_WORDS: Record<LevelPart, string> = {
-  highest: "avalancheHighest",
-  above: "avalancheAbove",
-  below: "avalancheBelow",
-  morning: "avalancheMorning",
-  afternoon: "avalancheAfternoon",
-};
-
 export const AVALANCHE_LABELS = ["icon", "number"] as const;
 export type AvalancheLabels = (typeof AVALANCHE_LABELS)[number];
 
