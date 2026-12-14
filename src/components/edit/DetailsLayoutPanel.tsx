@@ -7,6 +7,7 @@ import { CommitField } from "../ui/CommitField";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 import { DetailsPreview } from "./DetailsPreview";
+import { KeyChips } from "./KeyChips";
 import "./rules-assets.css";
 import {
   ActionsFields,
@@ -35,12 +36,17 @@ export function BlockFields({
   place,
   words,
   takes,
+  keys = [],
+  values,
   send,
 }: {
   block: LayoutBlock;
   place: Place;
   words: Record<string, string>;
   takes?: boolean;
+  /** 313 The layer's keys and a sample's values, for the Use key chips. */
+  keys?: string[];
+  values?: Record<string, string>;
   send: Send;
 }) {
   const edit = (fields: Record<string, string>) =>
@@ -57,14 +63,24 @@ export function BlockFields({
     // 260 a picture from an asset or by value reads no link
     if (block.settings?.picture && !block.settings.picture.fromData) return null;
     return (
-      <CommitField
-        type="url"
-        value={block.value ?? ""}
-        aria-label={words.link}
-        spellCheck={false}
-        autoCapitalize="off"
-        onCommit={(value) => value.trim() && edit({ value })}
-      />
+      <>
+        <CommitField
+          type="url"
+          value={block.value ?? ""}
+          aria-label={words.link}
+          spellCheck={false}
+          autoCapitalize="off"
+          onCommit={(value) => value.trim() && edit({ value })}
+        />
+        <KeyChips
+          label={words.link ?? ""}
+          text={block.value ?? ""}
+          keys={keys}
+          words={words}
+          values={values}
+          onPick={(value) => edit({ value })}
+        />
+      </>
     );
   }
   if (block.kind !== "text") return null;
@@ -91,6 +107,14 @@ export function BlockFields({
         aria-label={words.value}
         spellCheck={false}
         onCommit={(value) => value.trim() && edit({ value })}
+      />
+      <KeyChips
+        label={words.value ?? ""}
+        text={block.value ?? ""}
+        keys={keys}
+        words={words}
+        values={values}
+        onPick={(value) => edit({ value })}
       />
       <select
         aria-label={block.name}
@@ -491,6 +515,8 @@ function Settings({
         place={{ section, block: place }}
         words={words}
         takes={layout.takesTranslations}
+        keys={layout.keys}
+        values={layout.samples?.[0]?.properties}
         send={send}
       />
       <BlockSettingsFields

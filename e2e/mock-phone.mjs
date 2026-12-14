@@ -2248,6 +2248,9 @@ async function assetsRoute(request, response, url, parts, each) {
 // 29: a layer's Details layout as `PeerWebLayerOptions+Details` lists it, and its edits.
 const LAYOUT_WORDS = {
   allFields: "All fields",
+  useKey: "Use {key}",
+  allKeys: "All keys and their values",
+  keyName: "Name",
   fieldsNote: "Write a key in braces, as {name}, to show its value.",
   setKeys: "Set its keys",
   partKeysNote: "The app fills this from these keys. Set its keys to read others, as an API layer names them.",
