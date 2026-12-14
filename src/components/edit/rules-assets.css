@@ -372,3 +372,11 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.key-chips {
+  padding: 4px 0 0;
+}
+.key-chips button small {
+  font-weight: 400;
+  opacity: 0.65;
+}
