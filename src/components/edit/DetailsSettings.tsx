@@ -6,6 +6,7 @@ import type { DetailsLayout, LayoutBlock, LayoutButton, PlaceCardSpec, WeatherCa
 import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit } from "@/lib/weather";
 import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
+import { KeyChips } from "./KeyChips";
 import { Sym } from "../ui/Sym";
 import { AssetChooser, PictureFields } from "./DetailsPicture";
 import { useSentCard as useSent } from "./useSentCard";
@@ -25,6 +26,9 @@ function useSentCard<T>(listed: T, place: Place, details: string, send: Send): [
 }
 
 const flag = (on: boolean) => (on ? "1" : "0");
+
+/** 313 The first sample point's values, which the Use key chips show beside their keys. */
+export const sampleValues = (layout: DetailsLayout) => layout.samples?.[0]?.properties;
 
 function Choice({
   label,
@@ -204,6 +208,14 @@ export function HeaderFields({ layout, layerID, send }: { layout: DetailsLayout;
         spellCheck={false}
         onCommit={(title) => set({ title })}
       />
+      <KeyChips
+        label={`${words.header} ${words.heading}`}
+        text={header.title ?? ""}
+        keys={layout.keys}
+        words={words}
+        values={sampleValues(layout)}
+        onPick={(title) => set({ title })}
+      />
       <Translations
         label={words.header ?? ""}
         base={header.title}
@@ -337,6 +349,14 @@ export function ButtonFields({
         spellCheck={false}
         autoCapitalize="off"
         onCommit={(template) => set({ template })}
+      />
+      <KeyChips
+        label={field ?? ""}
+        text={button.template ?? ""}
+        keys={layout.keys}
+        words={words}
+        values={sampleValues(layout)}
+        onPick={(template) => set({ template })}
       />
       {button.action === "email" ? (
         <CommitField value={button.subject ?? ""} aria-label={words.subject} onCommit={(subject) => set({ subject })} />
@@ -652,6 +672,16 @@ function KindFields({
                 <Sym name="minus.circle" />
               </button>
             </div>
+            <KeyChips
+              label={`${words.value} ${row.index + 1}`}
+              text={row.value}
+              keys={layout.keys}
+              words={words}
+              values={sampleValues(layout)}
+              onPick={(value) =>
+                send({ details: "editRow", ...place, row: String(row.index), title: row.title, value })
+              }
+            />
             <Translations
               label={row.title || `${words.name} ${row.index + 1}`}
               base={row.title}
@@ -1035,6 +1065,14 @@ function AvalancheCardFields({
         spellCheck={false}
         autoCapitalize="off"
         onCommit={(line) => set({ ...card, link: line.trim() || null })}
+      />
+      <KeyChips
+        label={words.avalancheLink ?? ""}
+        text={card.link ?? ""}
+        keys={layout.keys}
+        words={words}
+        values={sampleValues(layout)}
+        onPick={(link) => set({ ...card, link })}
       />
       <small>{words.avalancheLinkNote}</small>
     </div>
