@@ -14,6 +14,7 @@ import { type ShownFeature, drawStyle, failed, isDark, notice, showPlace, shownM
 import type { MapControl, SavedMark } from "./control";
 import { heightModel, threeDView } from "./three-d";
 import { requestHeaders } from "@/lib/request-headers";
+import { clipOf } from "@/lib/split";
 
 const PICK = 6;
 const MOST_ANSWERS = 20;
@@ -26,7 +27,10 @@ export function createMapView(container: HTMLElement): MapControl {
   const protocol = new Protocol();
   maplibregl.addProtocol("pmtiles", protocol.tilev4);
   // 112 A sprite sheet of a region package the browser holds is read from where it keeps it.
-  maplibregl.addProtocol("riki-store", (params) => backend.stored?.load(params) ?? Promise.reject(new Error("no stored packages")));
+  maplibregl.addProtocol(
+    "riki-store",
+    (params) => backend.stored?.load(params) ?? Promise.reject(new Error("no stored packages")),
+  );
   // 46: vector tiles are fetched in MapLibre's workers, so they are counted there.
   void maplibregl.importScriptInWorkers(workerCounter()).catch(() => {});
   const stopTraffic = watchTraffic((traffic) => useViewer.setState({ traffic }));
@@ -34,14 +38,19 @@ export function createMapView(container: HTMLElement): MapControl {
   // A camera in the address was put there by someone; framing the map would undo it.
   let framed = /^#\d/.test(location.hash);
   const map = new maplibregl.Map({
-    container, style: { version: 8, sources: {}, layers: [] },
-    center: OPENING.center, zoom: OPENING.zoom, hash: true, validateStyle: false, attributionControl: false,
+    container,
+    style: { version: 8, sources: {}, layers: [] },
+    center: OPENING.center,
+    zoom: OPENING.zoom,
+    hash: true,
+    validateStyle: false,
+    attributionControl: false,
     maxPitch: 85,
     // A layer's header keys go to its own host only.
     transformRequest: (url) => {
       const headers = requestHeaders(url);
       return headers ? { url, headers } : { url };
-    }
+    },
   });
   // Among the map's own controls, where a browser's location button is looked for.
   const phoneButton = document.createElement("button");
@@ -75,7 +84,7 @@ export function createMapView(container: HTMLElement): MapControl {
 
   // The phone draws its point icons for the browser, as it does for itself.
   const drawing = new Set<string>();
-  async function drawIcon(name: string) {
+  async function drawIcon(name: string, into = map) {
     let image: ImageBitmap | null = null;
     let options = {};
     try {
@@ -84,9 +93,11 @@ export function createMapView(container: HTMLElement): MapControl {
         image = await createImageBitmap(icon.image);
         options = { sdf: icon.sdf, pixelRatio: icon.pixelRatio };
       }
-    } catch { /* drawn blank, its label kept */ }
-    if (map.hasImage(name)) return;
-    map.addImage(name, image ?? { width: 1, height: 1, data: new Uint8Array(4) }, options);
+    } catch {
+      /* drawn blank, its label kept */
+    }
+    if (into.hasImage(name)) return;
+    into.addImage(name, image ?? { width: 1, height: 1, data: new Uint8Array(4) }, options);
   }
   map.on("styleimagemissing", (event) => {
     if (drawing.has(event.id) || map.hasImage(event.id)) return;
@@ -106,8 +117,11 @@ export function createMapView(container: HTMLElement): MapControl {
   map.getCanvas().addEventListener("mouseleave", () => useViewer.setState({ pointerText: "" }));
 
   // Where the phone is, shown while it shares its location.
-  const phone = { marker: null as maplibregl.Marker | null, timer: undefined as ReturnType<typeof setTimeout> | undefined,
-    fix: null as { lat: number; lon: number } | null };
+  const phone = {
+    marker: null as maplibregl.Marker | null,
+    timer: undefined as ReturnType<typeof setTimeout> | undefined,
+    fix: null as { lat: number; lon: number } | null,
+  };
 
   async function askPhone() {
     try {
@@ -121,7 +135,9 @@ export function createMapView(container: HTMLElement): MapControl {
       phone.marker.setLngLat([phone.fix.lon, phone.fix.lat]).addTo(map);
       // MapLibre labels every marker "Map marker" as it lays it on.
       phone.marker.getElement().setAttribute("aria-label", get().device?.name ?? "");
-    } catch { /* no place yet, asked again */ }
+    } catch {
+      /* no place yet, asked again */
+    }
     phone.timer = setTimeout(askPhone, PHONE_EVERY);
   }
 
@@ -174,8 +190,11 @@ export function createMapView(container: HTMLElement): MapControl {
   }
 
   // Regions the phone lacks.
-  const regions = { known: null as RegionList | null, mapID: null as string | null,
-    timer: undefined as ReturnType<typeof setTimeout> | undefined };
+  const regions = {
+    known: null as RegionList | null,
+    mapID: null as string | null,
+    timer: undefined as ReturnType<typeof setTimeout> | undefined,
+  };
 
   function showRegionOffer() {
     const known = regions.mapID === get().mapID ? regions.known : null;
@@ -191,10 +210,13 @@ export function createMapView(container: HTMLElement): MapControl {
     let known: RegionList | null = null;
     try {
       if (mapID) known = await backend.regions(mapID);
-    } catch { /* an older phone, or none to offer */ }
+    } catch {
+      /* an older phone, or none to offer */
+    }
     if (mapID !== get().mapID) return;
-    const landed = regions.mapID === mapID
-      && (regions.known?.downloading ?? []).some((each) => (known?.drawn ?? []).some((one) => one.id === each.id));
+    const landed =
+      regions.mapID === mapID &&
+      (regions.known?.downloading ?? []).some((each) => (known?.drawn ?? []).some((one) => one.id === each.id));
     regions.known = known;
     regions.mapID = mapID;
     showRegionOffer();
@@ -215,12 +237,24 @@ export function createMapView(container: HTMLElement): MapControl {
       try {
         const header = await archive.getHeader();
         if (header.maxLon > header.minLon) boxes.push([header.minLon, header.minLat, header.maxLon, header.maxLat]);
-      } catch { /* an archive that does not answer frames nothing */ }
+      } catch {
+        /* an archive that does not answer frames nothing */
+      }
     }
     if (boxes.length === 0 || leftOpening(map.getCenter(), map.getZoom())) return;
-    const box = boxes.reduce((all, one) => [Math.min(all[0]!, one[0]!), Math.min(all[1]!, one[1]!),
-      Math.max(all[2]!, one[2]!), Math.max(all[3]!, one[3]!)]) as Box;
-    map.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: 40, animate: false });
+    const box = boxes.reduce((all, one) => [
+      Math.min(all[0]!, one[0]!),
+      Math.min(all[1]!, one[1]!),
+      Math.max(all[2]!, one[2]!),
+      Math.max(all[3]!, one[3]!),
+    ]) as Box;
+    map.fitBounds(
+      [
+        [box[0], box[1]],
+        [box[2], box[3]],
+      ],
+      { padding: 40, animate: false },
+    );
   }
 
   // An API's points are asked of the phone, which holds the keys, as a phone nearby asks.
@@ -232,14 +266,17 @@ export function createMapView(container: HTMLElement): MapControl {
     if (!shared || state.standing !== "admitted") return;
     const bounds = map.getBounds();
     const bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]
-      .map((value) => value.toFixed(5)).join(",");
+      .map((value) => value.toFixed(5))
+      .join(",");
     for (const layer of shared.layers) {
       if (!layer.isLive || state.hidden.has(layer.id)) continue;
       const source = map.getSource(CUSTOM + layer.id.toLowerCase());
       if (!(source instanceof maplibregl.GeoJSONSource)) continue;
       try {
-        source.setData(await backend.live(shared.id, layer.id, bbox) as GeoJSON.GeoJSON);
-      } catch { /* the layer keeps what it last drew */ }
+        source.setData((await backend.live(shared.id, layer.id, bbox)) as GeoJSON.GeoJSON);
+      } catch {
+        /* the layer keeps what it last drew */
+      }
     }
     liveTimer = setTimeout(askLive, LIVE_EVERY);
   }
@@ -255,10 +292,14 @@ export function createMapView(container: HTMLElement): MapControl {
   let drawnMapID: string | null = null;
 
   // 42: busy from the style being asked for until the map has drawn every tile it wanted.
-  const busy = (mapBusy: boolean) => { if (get().mapBusy !== mapBusy) useViewer.setState({ mapBusy }); };
+  const busy = (mapBusy: boolean) => {
+    if (get().mapBusy !== mapBusy) useViewer.setState({ mapBusy });
+  };
   map.on("dataloading", () => busy(true));
   map.on("idle", () => busy(false));
-  map.on("error", () => { if (map.loaded()) busy(false); });
+  map.on("error", () => {
+    if (map.loaded()) busy(false);
+  });
 
   let lastSet = 0;
 
@@ -279,9 +320,15 @@ export function createMapView(container: HTMLElement): MapControl {
     const box = container.getBoundingClientRect();
     let style: StyleSpecification;
     try {
-      const answer = await backend.style({ mapID: shared.id, styleID: state.styleID, hidden: [...state.hidden],
-        theme: isDark() ? "dark" : "light", tiles: Math.max(0.25, (box.width * box.height) / (512 * 512)).toFixed(2),
-        revision: shared.revision, direct: state.directAllowed && state.tilesDirect });
+      const answer = await backend.style({
+        mapID: shared.id,
+        styleID: state.styleID,
+        hidden: [...state.hidden],
+        theme: isDark() ? "dark" : "light",
+        tiles: Math.max(0.25, (box.width * box.height) / (512 * 512)).toFixed(2),
+        revision: shared.revision,
+        direct: state.directAllowed && state.tilesDirect,
+      });
       if (!answer.ok) {
         if (asked === lastAsked) notice(answer.said);
         return;
@@ -320,29 +367,61 @@ export function createMapView(container: HTMLElement): MapControl {
   function drawSaved() {
     try {
       if (!map.getStyle()) return;
-      const points = { type: "FeatureCollection", features: (saved.marks ?? []).map((mark) => ({ type: "Feature",
-        geometry: { type: "Point", coordinates: [mark.lng, mark.lat] }, properties: { id: mark.id, ink: mark.ink || "#d6452b" } })) };
-      const shape = { type: "FeatureCollection", features: saved.shape
-        ? [{ type: "Feature", geometry: saved.shape, properties: {} }] : [] };
+      const points = {
+        type: "FeatureCollection",
+        features: (saved.marks ?? []).map((mark) => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [mark.lng, mark.lat] },
+          properties: { id: mark.id, ink: mark.ink || "#d6452b" },
+        })),
+      };
+      const shape = {
+        type: "FeatureCollection",
+        features: saved.shape ? [{ type: "Feature", geometry: saved.shape, properties: {} }] : [],
+      };
       if (!saved.marks) {
-        for (const id of [`${SAVED}-marks`, `${SAVED}-line`, `${SAVED}-area`]) if (map.getLayer(id)) map.removeLayer(id);
+        for (const id of [`${SAVED}-marks`, `${SAVED}-line`, `${SAVED}-area`])
+          if (map.getLayer(id)) map.removeLayer(id);
         for (const id of [`${SAVED}-points`, `${SAVED}-shape`]) if (map.getSource(id)) map.removeSource(id);
         return;
       }
-      for (const [id, data] of [[`${SAVED}-points`, points], [`${SAVED}-shape`, shape]] as const) {
+      for (const [id, data] of [
+        [`${SAVED}-points`, points],
+        [`${SAVED}-shape`, shape],
+      ] as const) {
         const source = map.getSource(id) as maplibregl.GeoJSONSource | undefined;
         if (source) source.setData(data as GeoJSON.FeatureCollection);
         else map.addSource(id, { type: "geojson", data: data as GeoJSON.FeatureCollection });
       }
       if (!map.getLayer(`${SAVED}-area`)) {
-        map.addLayer({ id: `${SAVED}-area`, type: "fill", source: `${SAVED}-shape`, filter: ["==", ["geometry-type"], "Polygon"],
-          paint: { "fill-color": "#d6452b", "fill-opacity": 0.25 } });
-        map.addLayer({ id: `${SAVED}-line`, type: "line", source: `${SAVED}-shape`,
-          paint: { "line-color": "#d6452b", "line-width": 4 } });
-        map.addLayer({ id: `${SAVED}-marks`, type: "circle", source: `${SAVED}-points`,
-          paint: { "circle-radius": 7, "circle-color": ["get", "ink"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
+        map.addLayer({
+          id: `${SAVED}-area`,
+          type: "fill",
+          source: `${SAVED}-shape`,
+          filter: ["==", ["geometry-type"], "Polygon"],
+          paint: { "fill-color": "#d6452b", "fill-opacity": 0.25 },
+        });
+        map.addLayer({
+          id: `${SAVED}-line`,
+          type: "line",
+          source: `${SAVED}-shape`,
+          paint: { "line-color": "#d6452b", "line-width": 4 },
+        });
+        map.addLayer({
+          id: `${SAVED}-marks`,
+          type: "circle",
+          source: `${SAVED}-points`,
+          paint: {
+            "circle-radius": 7,
+            "circle-color": ["get", "ink"],
+            "circle-stroke-color": "#ffffff",
+            "circle-stroke-width": 2,
+          },
+        });
       }
-    } catch { /* the style is not ready; its next load draws them */ }
+    } catch {
+      /* the style is not ready; its next load draws them */
+    }
   }
   map.on("styledata", () => {
     if (saved.marks && !map.getSource(`${SAVED}-points`)) drawSaved();
@@ -350,9 +429,13 @@ export function createMapView(container: HTMLElement): MapControl {
 
   // A click shows what the feature under it carries, a layer's own first.
   function featureAt(point: { x: number; y: number }): MapGeoJSONFeature | null {
-    const box: [PointLike, PointLike] = [[point.x - PICK, point.y - PICK], [point.x + PICK, point.y + PICK]];
-    const found = map.queryRenderedFeatures(box).filter((feature) => !feature.source.startsWith(SAVED)
-      && Object.keys(feature.properties ?? {}).length);
+    const box: [PointLike, PointLike] = [
+      [point.x - PICK, point.y - PICK],
+      [point.x + PICK, point.y + PICK],
+    ];
+    const found = map
+      .queryRenderedFeatures(box)
+      .filter((feature) => !feature.source.startsWith(SAVED) && Object.keys(feature.properties ?? {}).length);
     return found.find((feature) => feature.source.startsWith(CUSTOM)) ?? found[0] ?? null;
   }
 
@@ -376,9 +459,13 @@ export function createMapView(container: HTMLElement): MapControl {
     const canvas = map.getCanvas();
     let listing: IdentifyListing;
     try {
-      listing = await backend.identify(mapID, { lon: at.lng, lat: at.lat,
+      listing = await backend.identify(mapID, {
+        lon: at.lng,
+        lat: at.lat,
         box: [seen.getWest(), seen.getSouth(), seen.getEast(), seen.getNorth()],
-        size: [canvas.clientWidth, canvas.clientHeight], styleID });
+        size: [canvas.clientWidth, canvas.clientHeight],
+        styleID,
+      });
     } catch {
       return;
     }
@@ -408,7 +495,11 @@ export function createMapView(container: HTMLElement): MapControl {
     asking += 1;
     if (feature) {
       const own = layerOf(feature);
-      const shown = { properties: feature.properties ?? {}, layer: own?.name ?? "", ...own ? { layerID: own.id } : {} };
+      const shown = {
+        properties: feature.properties ?? {},
+        layer: own?.name ?? "",
+        ...(own ? { layerID: own.id } : {}),
+      };
       showFeatures([shown], event.lngLat);
       void askLayout(feature, shown, event.lngLat);
     } else void askServers(event.lngLat);
@@ -441,7 +532,8 @@ export function createMapView(container: HTMLElement): MapControl {
       const kind = map.getSource(source)?.type;
       if (kind !== "vector" && kind !== "geojson") continue;
       const own = source.startsWith(CUSTOM)
-        ? listed.find((layer) => layer.id.toLowerCase() === source.slice(CUSTOM.length))?.name : undefined;
+        ? listed.find((layer) => layer.id.toLowerCase() === source.slice(CUSTOM.length))?.name
+        : undefined;
       const label = own ?? (sourceLayer ? sourceLayer.replace(/[_-]/g, " ") : source);
       for (const feature of map.querySourceFeatures(source, sourceLayer ? { sourceLayer } : undefined)) {
         named.push({ properties: feature.properties ?? {}, layer: label, at: pointOn(feature.geometry) });
@@ -450,10 +542,111 @@ export function createMapView(container: HTMLElement): MapControl {
     return named;
   }
 
+  // AEzw The second map lies over this one, cut at the border; a drag on either moves both.
+  const split = {
+    box: document.createElement("div"),
+    other: null as maplibregl.Map | null,
+    asked: 0,
+    following: false,
+  };
+  split.box.id = "splitMap";
+  split.box.hidden = true;
+  container.append(split.box);
+
+  function follow(leader: maplibregl.Map, follower: maplibregl.Map) {
+    leader.on("move", () => {
+      if (split.following) return;
+      split.following = true;
+      follower.jumpTo({
+        center: leader.getCenter(),
+        zoom: leader.getZoom(),
+        bearing: leader.getBearing(),
+        pitch: leader.getPitch(),
+      });
+      split.following = false;
+    });
+  }
+
+  function otherMap(): maplibregl.Map {
+    if (split.other) return split.other;
+    const other = new maplibregl.Map({
+      container: split.box,
+      style: { version: 8, sources: {}, layers: [] },
+      center: map.getCenter(),
+      zoom: map.getZoom(),
+      bearing: map.getBearing(),
+      pitch: map.getPitch(),
+      maxPitch: 85,
+      attributionControl: false,
+      validateStyle: false,
+      transformRequest: (url) => {
+        const headers = requestHeaders(url);
+        return headers ? { url, headers } : { url };
+      },
+    });
+    const drawing = new Set<string>();
+    other.on("styleimagemissing", (event) => {
+      if (drawing.has(event.id) || other.hasImage(event.id)) return;
+      drawing.add(event.id);
+      void drawIcon(event.id, other).finally(() => drawing.delete(event.id));
+    });
+    follow(map, other);
+    follow(other, map);
+    split.other = other;
+    return other;
+  }
+
+  function placeSplit() {
+    split.box.style.clipPath = clipOf(get().split.at);
+  }
+
+  async function drawSplit() {
+    const state = get();
+    const { shown, mapID } = state.split;
+    split.box.hidden = !shown;
+    placeSplit();
+    if (!shown || !mapID || state.standing !== "admitted") return;
+    const other = otherMap();
+    other.resize();
+    const asked = ++split.asked;
+    const box = container.getBoundingClientRect();
+    try {
+      const answer = await backend.style({
+        mapID,
+        styleID: state.split.portable?.selectedStyleID ?? null,
+        hidden: [...state.split.hidden],
+        theme: isDark() ? "dark" : "light",
+        tiles: Math.max(0.25, (box.width * box.height) / (512 * 512)).toFixed(2),
+        revision: state.device?.maps.find((each) => each.id === mapID)?.revision,
+        direct: state.directAllowed && state.tilesDirect,
+      });
+      if (asked !== split.asked) return;
+      if (!answer.ok) {
+        notice(answer.said);
+        return;
+      }
+      const style = answer.value as StyleSpecification;
+      await backend.stored?.prepare(style, protocol);
+      if (asked !== split.asked) return;
+      other.setStyle(drawable(style), { validate: false });
+    } catch (error) {
+      if (asked === split.asked) failed(error);
+    }
+  }
+
   return {
+    drawSplit: () => void drawSplit(),
+    placeSplit,
     namedFeatures,
     flyTo(lng, lat, box) {
-      if (box) map.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: 60, maxZoom: 16 });
+      if (box)
+        map.fitBounds(
+          [
+            [box[0], box[1]],
+            [box[2], box[3]],
+          ],
+          { padding: 60, maxZoom: 16 },
+        );
       else map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), 15) });
     },
     showSaved(marks, shape) {
@@ -462,16 +655,20 @@ export function createMapView(container: HTMLElement): MapControl {
       drawSaved();
     },
     draw: drawBusy,
-    resize: () => map.resize(),
+    resize() {
+      map.resize();
+      split.other?.resize();
+    },
     stopLive: () => clearTimeout(liveTimer),
     watchPhone,
     showPhone,
     readRegions: () => void readRegions(),
     // Read inside the frame drawn: the canvas keeps no copy after it.
-    snapshot: () => new Promise<Blob | null>((resolve) => {
-      map.once("render", () => map.getCanvas().toBlob(resolve, "image/jpeg", 0.85));
-      map.triggerRepaint();
-    }),
+    snapshot: () =>
+      new Promise<Blob | null>((resolve) => {
+        map.once("render", () => map.getCanvas().toBlob(resolve, "image/jpeg", 0.85));
+        map.triggerRepaint();
+      }),
     box() {
       const bounds = map.getBounds();
       return [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
@@ -485,10 +682,11 @@ export function createMapView(container: HTMLElement): MapControl {
       clearTimeout(phone.timer);
       clearTimeout(regions.timer);
       clearTimeout(moved);
+      split.other?.remove();
       stopTraffic();
       maplibregl.removeProtocol("pmtiles");
       maplibregl.removeProtocol("riki-store");
       map.remove();
-    }
+    },
   };
 }

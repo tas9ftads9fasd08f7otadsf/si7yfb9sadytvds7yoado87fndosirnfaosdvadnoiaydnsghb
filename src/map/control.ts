@@ -28,6 +28,10 @@ export interface MapControl {
   flyTo(lng: number, lat: number, box?: [number, number, number, number]): void;
   /** 135 The saved points, and the open line's or area's shape, in layers of their own; null takes them off. */
   showSaved(marks: SavedMark[] | null, shape: { type: string; coordinates: unknown } | null): void;
+  /** AEzw The second map, drawn as the store says, or put away. */
+  drawSplit(): void;
+  /** AEzw The border moved: only the cut changes. */
+  placeSplit(): void;
 }
 
 let control: MapControl | null = null;

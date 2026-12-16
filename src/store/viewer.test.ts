@@ -1,8 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Portable } from "@/lib/types";
 import { type MapControl, setMapControl } from "@/map/control";
-import { FILE_LIMIT, addFile, editCoverage, addPackages, addServer, applySession, importServers, change, checkKey, go, loadWords,
-  notice, pickMap, readAddress, resetViewer, restoreKept, setLayerShown, showEdit, startSession, tickPackage, useViewer } from "./viewer";
+import {
+  FILE_LIMIT,
+  addFile,
+  editCoverage,
+  addPackages,
+  addServer,
+  applySession,
+  importServers,
+  change,
+  checkKey,
+  go,
+  loadWords,
+  notice,
+  pickMap,
+  readAddress,
+  resetViewer,
+  restoreKept,
+  setLayerShown,
+  showEdit,
+  startSession,
+  tickPackage,
+  useViewer,
+} from "./viewer";
 
 const get = useViewer.getState;
 const portable: Portable = { id: "a", name: "Tatras", styles: [{ id: "s", name: "Summer" }], selectedStyleID: "s" };
@@ -16,8 +37,24 @@ function answering(route: (url: string, init?: RequestInit) => Response) {
 }
 
 // 57 the map control also says what it shows, for Download tiles' area
-const control = () => ({ draw: vi.fn(), stopLive: vi.fn(), resize: vi.fn(), watchPhone: vi.fn(), showPhone: vi.fn(),
-  readRegions: vi.fn(), camera: vi.fn(), box: vi.fn(), snapshot: vi.fn(), remove: vi.fn(), namedFeatures: vi.fn(() => []), flyTo: vi.fn(), showSaved: vi.fn() }) satisfies MapControl;
+const control = () =>
+  ({
+    draw: vi.fn(),
+    stopLive: vi.fn(),
+    resize: vi.fn(),
+    watchPhone: vi.fn(),
+    showPhone: vi.fn(),
+    readRegions: vi.fn(),
+    camera: vi.fn(),
+    box: vi.fn(),
+    snapshot: vi.fn(),
+    remove: vi.fn(),
+    namedFeatures: vi.fn(() => []),
+    flyTo: vi.fn(),
+    showSaved: vi.fn(),
+    drawSplit: vi.fn(),
+    placeSplit: vi.fn(),
+  }) satisfies MapControl;
 
 beforeEach(() => {
   resetViewer();
@@ -37,7 +74,7 @@ describe("change", () => {
   });
 
   it("sends the style and the bearer token, and keeps the map the phone answers", async () => {
-    const fetcher = answering((url) => url.includes("/edit") ? json({ ...portable, name: "New" }) : json(device));
+    const fetcher = answering((url) => (url.includes("/edit") ? json({ ...portable, name: "New" }) : json(device)));
     expect(await change({ kind: "name", name: "New" })).toBe(true);
     const [url, init] = fetcher.mock.calls[0]!;
     expect(url).toBe("/riki/v1/maps/a/edit?name=New&styleID=s");
@@ -47,7 +84,7 @@ describe("change", () => {
 
   it("falls back to the phone's selected style when the shown one is gone", async () => {
     useViewer.setState({ styleID: "gone" });
-    answering((url) => url.includes("/edit") ? json(portable) : json(device));
+    answering((url) => (url.includes("/edit") ? json(portable) : json(device)));
     await change({ kind: "removeStyle", style: "gone" });
     expect(get().styleID).toBe("s");
   });
@@ -78,7 +115,12 @@ describe("change", () => {
 
   // 45 the banner says it, so no passing notice repeats it
   it("marks the phone not connected when it cannot be reached", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("offline");
+      }),
+    );
     expect(await change({ kind: "name", name: "x" })).toBe(false);
     expect(get().connected).toBe(false);
     expect(get().notice).toBeNull();
@@ -150,7 +192,12 @@ describe("the session", () => {
 
   // 40 not connected when the phone cannot be reached, and it says so
   it("is not connected when the phone cannot be reached", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("offline");
+      }),
+    );
     startSession();
     await vi.waitFor(() => expect(get().connected).toBe(false));
   });
@@ -161,7 +208,7 @@ describe("the session", () => {
     setMapControl(map);
     useViewer.setState({ connected: false, standing: "admitted", device, mapID: "a" });
     const renamed = { name: "iPad", maps: [{ id: "a", name: "Renamed", layers: [] }] };
-    answering((url) => url.includes("/web/session") ? json({ standing: "admitted" }) : json(renamed));
+    answering((url) => (url.includes("/web/session") ? json({ standing: "admitted" }) : json(renamed)));
     startSession();
     await vi.waitFor(() => expect(get().device?.maps[0]?.name).toBe("Renamed"));
     expect(get().connected).toBe(true);
@@ -180,7 +227,9 @@ describe("the session", () => {
   // 45 out of reach, the page asks sooner than its usual beat
   it("asks again sooner while the phone is out of reach", async () => {
     vi.useFakeTimers();
-    const fetcher = vi.fn(async () => { throw new TypeError("offline"); });
+    const fetcher = vi.fn(async () => {
+      throw new TypeError("offline");
+    });
     vi.stubGlobal("fetch", fetcher);
     startSession();
     await vi.advanceTimersByTimeAsync(0);
@@ -200,7 +249,12 @@ describe("the session", () => {
   // 40 a failed edit marks the phone gone before the next beat
   it("is not connected after a call that could not reach the phone", async () => {
     useViewer.setState({ connected: true, editToken: "t", mapID: "a", styleID: "s", portable, device });
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("offline");
+      }),
+    );
     await change({ kind: "name", name: "x" });
     expect(get().connected).toBe(false);
   });
@@ -210,7 +264,15 @@ describe("picking a map", () => {
   // 42 the map counts as being read from the ask until the phone's answer
   it("is picking until the phone answers with the map", async () => {
     let answer: (response: Response) => void = () => {};
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    );
     useViewer.setState({ device });
     const picked = pickMap("a", null);
     expect(get().picking).toBe(true);
@@ -223,7 +285,15 @@ describe("picking a map", () => {
   // 42 an answer for a map since left is dropped, so it cannot end the newer map's wait
   it("drops the answer for a map no longer picked", async () => {
     const answers: ((response: Response) => void)[] = [];
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { answers.push(resolve); })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            answers.push(resolve);
+          }),
+      ),
+    );
     const first = pickMap("a", null);
     const second = pickMap("b", null);
     answers[0]!(json(portable));
@@ -326,8 +396,8 @@ describe("addFile", () => {
   // 2995 the file is the body, named in the address, and the map the phone answers is kept
   it("posts the file and keeps the map with its new layer", async () => {
     const added = { ...portable, layers: [{ id: "l", name: "Huts" }] };
-    const fetcher = answering((url) => url.includes("/add-file") ? json(added) : json(device));
-    await addFile(new File(["{\"type\":\"FeatureCollection\"}"], "huts.geojson"));
+    const fetcher = answering((url) => (url.includes("/add-file") ? json(added) : json(device)));
+    await addFile(new File(['{"type":"FeatureCollection"}'], "huts.geojson"));
     const [url, init] = fetcher.mock.calls[0]!;
     expect(url).toContain("/maps/a/add-file?file=huts.geojson");
     expect(init?.method).toBe("POST");
@@ -360,7 +430,7 @@ describe("importServers", () => {
   it("posts the file and keeps the servers the phone answers with", async () => {
     const servers = { servers: [{ id: "n", name: "Basemap.at", line: "Tiles", rows: [] }] };
     const fetcher = answering(() => json(servers));
-    await importServers(new File(["{\"servers\":[]}"], "Mine.servson"));
+    await importServers(new File(['{"servers":[]}'], "Mine.servson"));
     const [url, init] = fetcher.mock.calls[0]!;
     expect(url).toContain("/import-servers");
     expect(init?.method).toBe("POST");
@@ -377,9 +447,22 @@ describe("importServers", () => {
 
 // 30 the address names the screen; the store follows it and keeps it in step.
 describe("the address", () => {
-  const twoStyles: Portable = { id: "a", name: "Tatras", selectedStyleID: "s",
-    styles: [{ id: "s", name: "Summer" }, { id: "w", name: "Winter" }] };
-  const two = { name: "iPad", maps: [{ id: "a", name: "Tatras", layers: [] }, { id: "b", name: "Bratislava", layers: [] }] };
+  const twoStyles: Portable = {
+    id: "a",
+    name: "Tatras",
+    selectedStyleID: "s",
+    styles: [
+      { id: "s", name: "Summer" },
+      { id: "w", name: "Winter" },
+    ],
+  };
+  const two = {
+    name: "iPad",
+    maps: [
+      { id: "a", name: "Tatras", layers: [] },
+      { id: "b", name: "Bratislava", layers: [] },
+    ],
+  };
 
   beforeEach(() => {
     history.replaceState(null, "", "/");
@@ -409,8 +492,14 @@ describe("the address", () => {
   });
 
   it("names the style only when it is not the one the map opens on", () => {
-    useViewer.setState({ standing: "admitted", device: two, mapID: "a", portable: twoStyles, styleID: "s",
-      route: { screen: "map", map: "a" } });
+    useViewer.setState({
+      standing: "admitted",
+      device: two,
+      mapID: "a",
+      portable: twoStyles,
+      styleID: "s",
+      route: { screen: "map", map: "a" },
+    });
     go({ screen: "map", map: "a", style: "w" });
     expect(get().styleID).toBe("w");
     expect(location.pathname).toBe("/maps/a/style/w");
@@ -465,8 +554,15 @@ describe("the address", () => {
 // 33 a second pick made before the first one's coverage came back dropped the first
 describe("editCoverage", () => {
   it("builds a quick second pick on the first one's answer", async () => {
-    useViewer.setState({ editToken: "t", mapID: "a", styleID: "s", portable, device, coveragePlaces: { continents: [] } as never,
-      coverage: { line: "", warnings: [], coverage: {} } });
+    useViewer.setState({
+      editToken: "t",
+      mapID: "a",
+      styleID: "s",
+      portable,
+      device,
+      coveragePlaces: { continents: [] } as never,
+      coverage: { line: "", warnings: [], coverage: {} },
+    });
     let held: Record<string, unknown> = {};
     const sent: Record<string, unknown>[] = [];
     answering((url) => {
@@ -478,8 +574,12 @@ describe("editCoverage", () => {
       if (url.includes("/coverage")) return json({ line: "", warnings: [], coverage: held });
       return json(device);
     });
-    const first = editCoverage((places) => { places.continents = ["europe"]; });
-    const second = editCoverage((places) => { places.mountains = true; });
+    const first = editCoverage((places) => {
+      places.continents = ["europe"];
+    });
+    const second = editCoverage((places) => {
+      places.mountains = true;
+    });
     await Promise.all([first, second]);
     expect(sent).toEqual([{ continents: ["europe"] }, { continents: ["europe"], mountains: true }]);
     expect(get().coverage?.coverage).toEqual({ continents: ["europe"], mountains: true });
