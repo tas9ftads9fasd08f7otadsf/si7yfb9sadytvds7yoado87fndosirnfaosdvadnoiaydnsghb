@@ -4,13 +4,28 @@ import { type MapControl, setMapControl } from "@/map/control";
 import { moveSplit, pickSplitMap, resetViewer, setSplitLayerShown, showSplit, useViewer } from "./viewer";
 
 const get = useViewer.getState;
-const device = { name: "iPad", maps: [{ id: "a", name: "Tatras", layers: [] }, { id: "b", name: "Fatra", layers: [] }] };
+const device = {
+  name: "iPad",
+  maps: [
+    { id: "a", name: "Tatras", layers: [] },
+    { id: "b", name: "Fatra", layers: [] },
+  ],
+};
 const fatra: Portable = {
-  id: "b", name: "Fatra", styles: [{ id: "w", name: "Winter" }], selectedStyleID: "w",
-  stack: [{ id: "roads", name: "Roads", isEnabled: true }, { id: "huts", name: "Huts", isEnabled: false }],
+  id: "b",
+  name: "Fatra",
+  styles: [{ id: "w", name: "Winter" }],
+  selectedStyleID: "w",
+  stack: [
+    { id: "roads", name: "Roads", isEnabled: true },
+    { id: "huts", name: "Huts", isEnabled: false },
+  ],
 } as Portable;
-const control = () => ({ drawSplit: vi.fn(), placeSplit: vi.fn() }) as unknown as MapControl & {
-  drawSplit: ReturnType<typeof vi.fn>; placeSplit: ReturnType<typeof vi.fn> };
+const control = () =>
+  ({ drawSplit: vi.fn(), placeSplit: vi.fn() }) as unknown as MapControl & {
+    drawSplit: ReturnType<typeof vi.fn>;
+    placeSplit: ReturnType<typeof vi.fn>;
+  };
 
 function answering(body: unknown, status = 200) {
   const fetcher = vi.fn(async () => new Response(JSON.stringify(body), { status }));
@@ -72,7 +87,10 @@ describe("split view", () => {
   // 320 an answer for a map picked before the last one is dropped
   it("drops an answer for a map no longer picked", async () => {
     let answer: (value: Response) => void = () => {};
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((done) => (answer = done))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((done) => (answer = done))),
+    );
     const first = pickSplitMap("b");
     useViewer.setState({ split: { ...get().split, mapID: "a" } });
     answer(new Response(JSON.stringify(fatra)));

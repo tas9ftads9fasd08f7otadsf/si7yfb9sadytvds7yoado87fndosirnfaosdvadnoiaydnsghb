@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 // 320 AEzw: two maps side by side, the border dragged, the right map's layers its own
 test("the split view shows a second map beside the first and moves its border", async ({ page }) => {

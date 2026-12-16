@@ -802,7 +802,9 @@ export function moveSplit(at: number) {
 function hiddenIn(portable: Portable | null, styleID: string | null): string[] {
   const styles = portable?.styles ?? [];
   const style = styles.find((each) => each.id === styleID) ?? styles[0];
-  return style?.arrangement?.hidden ?? (portable?.stack ?? []).filter((layer) => !layer.isEnabled).map((layer) => layer.id);
+  return (
+    style?.arrangement?.hidden ?? (portable?.stack ?? []).filter((layer) => !layer.isEnabled).map((layer) => layer.id)
+  );
 }
 
 // MARK: - The side bar

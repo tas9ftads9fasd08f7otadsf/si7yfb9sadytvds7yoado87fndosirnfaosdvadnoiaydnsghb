@@ -97,8 +97,13 @@ export function SplitOverlay() {
         }}
       />
       <div id="splitLayers" ref={box} style={{ left: `calc(${left} + 12px)` }}>
-        <button type="button" className="glass" aria-haspopup="dialog" aria-expanded={isOpen}
-          onClick={() => setOpen(!isOpen)}>
+        <button
+          type="button"
+          className="glass"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          onClick={() => setOpen(!isOpen)}
+        >
           <Sym name="square.3.layers.3d" />
           {words.layers}
         </button>

@@ -4,14 +4,28 @@ import type { Portable } from "@/lib/types";
 import { NO_SPLIT, resetViewer, useViewer } from "@/store/viewer";
 import { SplitOverlay, SplitToggle } from "./SplitView";
 
-const device = { name: "iPad", maps: [{ id: "a", name: "Tatras", layers: [] }, { id: "b", name: "Fatra", layers: [] }] };
-const fatra = { id: "b", name: "Fatra", styles: [], stack: [{ id: "roads", name: "Roads", isEnabled: true }] } as unknown as Portable;
+const device = {
+  name: "iPad",
+  maps: [
+    { id: "a", name: "Tatras", layers: [] },
+    { id: "b", name: "Fatra", layers: [] },
+  ],
+};
+const fatra = {
+  id: "b",
+  name: "Fatra",
+  styles: [],
+  stack: [{ id: "roads", name: "Roads", isEnabled: true }],
+} as unknown as Portable;
 const shown = { ...NO_SPLIT, shown: true, mapID: "b", portable: fatra, hidden: new Set<string>() };
 
 describe("SplitView", () => {
   beforeEach(() => {
     resetViewer();
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(fatra))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(fatra))),
+    );
   });
 
   // 320 shown only on the map with a map shared; no phone renders once, not without end
