@@ -14,6 +14,7 @@ import { type ShownFeature, drawStyle, failed, isDark, notice, showPlace, shownM
 import type { MapControl, SavedMark } from "./control";
 import { heightModel, threeDView } from "./three-d";
 import { requestHeaders } from "@/lib/request-headers";
+import { clipOf } from "@/lib/split";
 
 const PICK = 6;
 const MOST_ANSWERS = 20;
@@ -75,7 +76,7 @@ export function createMapView(container: HTMLElement): MapControl {
 
   // The phone draws its point icons for the browser, as it does for itself.
   const drawing = new Set<string>();
-  async function drawIcon(name: string) {
+  async function drawIcon(name: string, into = map) {
     let image: ImageBitmap | null = null;
     let options = {};
     try {
@@ -85,8 +86,8 @@ export function createMapView(container: HTMLElement): MapControl {
         options = { sdf: icon.sdf, pixelRatio: icon.pixelRatio };
       }
     } catch { /* drawn blank, its label kept */ }
-    if (map.hasImage(name)) return;
-    map.addImage(name, image ?? { width: 1, height: 1, data: new Uint8Array(4) }, options);
+    if (into.hasImage(name)) return;
+    into.addImage(name, image ?? { width: 1, height: 1, data: new Uint8Array(4) }, options);
   }
   map.on("styleimagemissing", (event) => {
     if (drawing.has(event.id) || map.hasImage(event.id)) return;
@@ -450,7 +451,82 @@ export function createMapView(container: HTMLElement): MapControl {
     return named;
   }
 
+  // AEzw The second map lies over this one, cut at the border; a drag on either moves both.
+  const split = { box: document.createElement("div"), other: null as maplibregl.Map | null, asked: 0, following: false };
+  split.box.id = "splitMap";
+  split.box.hidden = true;
+  container.append(split.box);
+
+  function follow(leader: maplibregl.Map, follower: maplibregl.Map) {
+    leader.on("move", () => {
+      if (split.following) return;
+      split.following = true;
+      follower.jumpTo({ center: leader.getCenter(), zoom: leader.getZoom(), bearing: leader.getBearing(),
+        pitch: leader.getPitch() });
+      split.following = false;
+    });
+  }
+
+  function otherMap(): maplibregl.Map {
+    if (split.other) return split.other;
+    const other = new maplibregl.Map({
+      container: split.box, style: { version: 8, sources: {}, layers: [] }, center: map.getCenter(),
+      zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), maxPitch: 85,
+      attributionControl: false, validateStyle: false,
+      transformRequest: (url) => {
+        const headers = requestHeaders(url);
+        return headers ? { url, headers } : { url };
+      }
+    });
+    const drawing = new Set<string>();
+    other.on("styleimagemissing", (event) => {
+      if (drawing.has(event.id) || other.hasImage(event.id)) return;
+      drawing.add(event.id);
+      void drawIcon(event.id, other).finally(() => drawing.delete(event.id));
+    });
+    follow(map, other);
+    follow(other, map);
+    split.other = other;
+    return other;
+  }
+
+  function placeSplit() {
+    split.box.style.clipPath = clipOf(get().split.at);
+  }
+
+  async function drawSplit() {
+    const state = get();
+    const { shown, mapID } = state.split;
+    split.box.hidden = !shown;
+    placeSplit();
+    if (!shown || !mapID || state.standing !== "admitted") return;
+    const other = otherMap();
+    other.resize();
+    const asked = ++split.asked;
+    const box = container.getBoundingClientRect();
+    try {
+      const answer = await backend.style({ mapID, styleID: state.split.portable?.selectedStyleID ?? null,
+        hidden: [...state.split.hidden], theme: isDark() ? "dark" : "light",
+        tiles: Math.max(0.25, (box.width * box.height) / (512 * 512)).toFixed(2),
+        revision: state.device?.maps.find((each) => each.id === mapID)?.revision,
+        direct: state.directAllowed && state.tilesDirect });
+      if (asked !== split.asked) return;
+      if (!answer.ok) {
+        notice(answer.said);
+        return;
+      }
+      const style = answer.value as StyleSpecification;
+      await backend.stored?.prepare(style, protocol);
+      if (asked !== split.asked) return;
+      other.setStyle(drawable(style), { validate: false });
+    } catch (error) {
+      if (asked === split.asked) failed(error);
+    }
+  }
+
   return {
+    drawSplit: () => void drawSplit(),
+    placeSplit,
     namedFeatures,
     flyTo(lng, lat, box) {
       if (box) map.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: 60, maxZoom: 16 });
@@ -462,7 +538,10 @@ export function createMapView(container: HTMLElement): MapControl {
       drawSaved();
     },
     draw: drawBusy,
-    resize: () => map.resize(),
+    resize() {
+      map.resize();
+      split.other?.resize();
+    },
     stopLive: () => clearTimeout(liveTimer),
     watchPhone,
     showPhone,
@@ -485,6 +564,7 @@ export function createMapView(container: HTMLElement): MapControl {
       clearTimeout(phone.timer);
       clearTimeout(regions.timer);
       clearTimeout(moved);
+      split.other?.remove();
       stopTraffic();
       maplibregl.removeProtocol("pmtiles");
       maplibregl.removeProtocol("riki-store");

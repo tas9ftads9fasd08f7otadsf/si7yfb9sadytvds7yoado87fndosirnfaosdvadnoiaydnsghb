@@ -8,6 +8,7 @@ import { CommitField } from "./ui/CommitField";
 import { MarkTile } from "./ui/MarkTile";
 import { Sym } from "./ui/Sym";
 import { SearchField } from "./Search";
+import { SplitToggle } from "./SplitView";
 import { Traffic } from "./Traffic";
 
 /** 90 The map on screen, named; it opens the maps to pick another. */
@@ -126,6 +127,7 @@ export function TopBar() {
         </div>
         <SideToggle />
         <ShownMap />
+        <SplitToggle />
       </div>
       <SearchField />
       <div className="end">

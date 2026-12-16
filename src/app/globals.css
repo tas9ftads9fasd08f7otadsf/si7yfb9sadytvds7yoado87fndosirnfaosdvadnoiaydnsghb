@@ -5559,3 +5559,86 @@ body.place-open .maplibregl-ctrl-bottom-right {
   align-items: center;
   gap: 8px;
 }
+
+/* AEzw The second map lies over the first, cut at the border; the map's own controls stay above it. */
+#splitMap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+#splitMap[hidden] {
+  display: none;
+}
+#splitOverlay {
+  position: absolute;
+  top: var(--top);
+  bottom: var(--status);
+  left: calc(var(--rail) + var(--side));
+  right: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: left 0.2s;
+}
+body.side-hidden #splitOverlay {
+  left: var(--rail);
+}
+#splitBorder {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  margin-left: -7px;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+#splitBorder::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 2px;
+  background: var(--accent, #2f6fde);
+  box-shadow: 0 0 4px rgb(0 0 0 / 35%);
+}
+#splitBorder:focus-visible::after {
+  width: 4px;
+  left: 5px;
+}
+#splitLayers {
+  position: absolute;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: auto;
+}
+#splitLayers > button {
+  height: 40px;
+  padding: 0 12px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#splitLayers ul {
+  list-style: none;
+  margin: 0;
+  padding: 8px 12px;
+  max-height: 50vh;
+  overflow: auto;
+  border-radius: 12px;
+}
+#splitLayers label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+#splitMapPicker {
+  height: 36px;
+  max-width: 200px;
+  border-radius: 18px;
+  padding: 0 10px;
+}

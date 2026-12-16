@@ -83,8 +83,21 @@ export type Theme = "auto" | "light" | "dark";
 export { SERVER_PARTS, type ServerPart } from "@/lib/route";
 export const THEMES: Record<Theme, string> = { auto: "circle.lefthalf.filled", light: "sun.max", dark: "moon" };
 
+/** AEzw A second map over the first, cut at a border; both move as one. */
+export interface SplitView {
+  shown: boolean;
+  mapID: string | null;
+  portable: Portable | null;
+  hidden: Set<string>;
+  /** Where the border is, as a share of the map's width. */
+  at: number;
+}
+
+export const NO_SPLIT: SplitView = { shown: false, mapID: null, portable: null, hidden: new Set(), at: 0.5 };
+
 export interface ViewerState {
   route: Route;
+  split: SplitView;
   words: Words;
   standing: Standing | null;
   /** 137 How far the site's first read has come, and why it last stopped. */
@@ -226,6 +239,7 @@ const firstState = (): ViewerState => ({
   styleID: null,
   portable: null,
   hidden: new Set(),
+  split: NO_SPLIT,
   pictures: new Map(),
   sideShown: true,
   editing: false,
@@ -742,6 +756,53 @@ export function setLayerShown(id: string, isShown: boolean) {
   else hidden.add(id);
   set({ hidden });
   drawStyle();
+}
+
+// MARK: - Split view
+
+/** AEzw Turned on, it opens with a map other than the one shown, if the phone shares one. */
+export function showSplit(shown: boolean) {
+  const { split, device, mapID } = get();
+  set({ split: { ...split, shown } });
+  const other = device?.maps.find((each) => each.id !== mapID) ?? device?.maps[0];
+  if (shown && !split.mapID && other) {
+    void pickSplitMap(other.id);
+    return;
+  }
+  mapControl()?.drawSplit();
+}
+
+export async function pickSplitMap(id: string) {
+  set({ split: { ...get().split, mapID: id, portable: null, hidden: new Set() } });
+  let portable: Portable | null = null;
+  try {
+    portable = await backend.map(id);
+  } catch {
+    /* drawn as the phone keeps it */
+  }
+  if (get().split.mapID !== id) return;
+  set({ split: { ...get().split, portable, hidden: new Set(hiddenIn(portable, portable?.selectedStyleID ?? null)) } });
+  mapControl()?.drawSplit();
+}
+
+export function setSplitLayerShown(id: string, isShown: boolean) {
+  const hidden = new Set(get().split.hidden);
+  if (isShown) hidden.delete(id);
+  else hidden.add(id);
+  set({ split: { ...get().split, hidden } });
+  mapControl()?.drawSplit();
+}
+
+export function moveSplit(at: number) {
+  set({ split: { ...get().split, at } });
+  mapControl()?.placeSplit();
+}
+
+/** What a style leaves out; with none, the layers switched off. */
+function hiddenIn(portable: Portable | null, styleID: string | null): string[] {
+  const styles = portable?.styles ?? [];
+  const style = styles.find((each) => each.id === styleID) ?? styles[0];
+  return style?.arrangement?.hidden ?? (portable?.stack ?? []).filter((layer) => !layer.isEnabled).map((layer) => layer.id);
 }
 
 // MARK: - The side bar

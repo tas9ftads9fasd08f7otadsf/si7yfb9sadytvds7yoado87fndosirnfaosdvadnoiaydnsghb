@@ -26,6 +26,7 @@ import { SettingsPage } from "./SettingsPage";
 import { AppOffer, Gate, Notice, Offline, RegionOffer, StatusBar, UndrawnNote } from "./Overlays";
 import { RegionNeedsNote } from "./RegionPackages";
 import { SideBar } from "./SideBar";
+import { SplitOverlay } from "./SplitView";
 import { TopBar } from "./TopBar";
 import { Boot, LoadingBar } from "./Overlays";
 
@@ -110,6 +111,7 @@ export function AppShell() {
       <SideBar />
       <div id="map" ref={mapBox} />
       <LayerSwitcher />
+      <SplitOverlay />
       <LivePreview />
       <PlacePanel />
       <DetailsScreen />
