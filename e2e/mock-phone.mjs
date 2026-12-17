@@ -55,8 +55,29 @@ function freshMaps() {
         {
           ...layer("6F1E2A10-0000-4000-8000-0000000000A1", "Trails", "Vector tiles", "figure.hiking"),
           bytes: 263_000_000,
+          credits: [
+            {
+              heading: "© OpenStreetMap contributors",
+              work: "OpenStreetMap",
+              license: "ODbL 1.0",
+              licenseURL: "https://opendatacommons.org/licenses/odbl/1-0/",
+              sourceURL: "https://www.openstreetmap.org",
+              changes: "Trails drawn from the extract",
+            },
+          ],
         },
-        layer("6F1E2A10-0000-4000-8000-0000000000A2", "Huts", "Points", "house"),
+        {
+          ...layer("6F1E2A10-0000-4000-8000-0000000000A2", "Huts", "Points", "house"),
+          credits: [
+            { heading: "ÚGKK SR", copyright: false },
+            {
+              heading: "© OpenStreetMap contributors",
+              work: "OpenStreetMap",
+              license: "ODbL 1.0",
+              changes: "Trails drawn from the extract",
+            },
+          ],
+        },
       ],
       styles: [
         { id: "6F1E2A10-0000-4000-8000-0000000000B1", name: "Summer", arrangement: { hidden: [] } },
@@ -3902,6 +3923,27 @@ function deletionOf(each) {
   return phone.ownsSettings ? "onlyYou" : "yourList";
 }
 
+// 325: as `PeerWebCredits.listing` reads `MapDefinition.contributors`: each holder once, top layer first.
+// The mock's layers are already the card's, top first.
+function creditsOf(each) {
+  const plain = ({ heading, work, license, licenseURL, sourceURL, changes }) => ({
+    heading,
+    work,
+    license,
+    licenseURL,
+    sourceURL,
+    changes,
+  });
+  const layers = each.layers
+    .filter((layer) => (layer.credits ?? []).length > 0)
+    .map((layer) => ({ layer: layer.id, name: layer.name, credits: layer.credits.map(plain) }));
+  const seen = new Set();
+  const contributors = layers
+    .flatMap((layer) => layer.credits)
+    .filter((credit) => !seen.has(credit.heading) && seen.add(credit.heading));
+  return { contributors, layers };
+}
+
 // 119: as `PeerWebFromMaps.listing`: unlocked maps only; what this map draws is blocked.
 const ALREADY = "Already in this map";
 
@@ -4975,6 +5017,12 @@ async function answer(request, response) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     return json(response, otherLayers(each));
+  }
+  if (parts[4] === "credits" && parts.length === 5) {
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    return json(response, creditsOf(each));
   }
   if (parts[4] === "switches" && parts.length === 5) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");

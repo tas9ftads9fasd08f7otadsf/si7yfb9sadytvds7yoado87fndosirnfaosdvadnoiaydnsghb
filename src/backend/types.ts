@@ -34,6 +34,7 @@ import type {
   LayerTest,
   Loading,
   MapSwitches,
+  MapCredits,
   OtherLayers,
   RoadSigns,
   RoadSignsAsk,
@@ -106,6 +107,7 @@ export type Feature =
   | "regionPackages"
   | "category"
   | "saved"
+  | "credits"
   | "publish"
   | "offline";
 
@@ -276,6 +278,8 @@ export interface Backend {
   packages(mapID: string): Promise<Answer<Packages>>;
   /** 119 The other maps' layers, as Add layer's picker on the phone lists them. */
   otherLayers(mapID: string): Promise<Answer<OtherLayers>>;
+  /** 325 The map's credits, licences and changes, as Edit map's Credits lists them; read only. */
+  credits(mapID: string): Promise<Answer<MapCredits>>;
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;
