@@ -23,6 +23,7 @@ import { CommitField } from "../ui/CommitField";
 import { MarkTile } from "../ui/MarkTile";
 import { Switch } from "../ui/Switch";
 import { Sym } from "../ui/Sym";
+import { LayerTaps } from "./LayerTaps";
 import { LayerCard, LayerTabs } from "./LayerPage";
 import { OptionsPanel } from "./OptionsPanel";
 
@@ -59,6 +60,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
   const part = parts.includes(picked) ? picked : "general";
   // 3713: one part at a time as the app shows it; an older phone's single column keeps every control
   const shows = (each: LayerPart) => !parted || part === each;
+  const detailsLayout = sections?.find((one) => one.kind === "details")?.layout;
   const isUndrawn = useViewer((state) => state.undrawn.has(layer.id.toLowerCase()));
   const place = peers.indexOf(listed.id);
   const move = (order: string[]) => void change({ kind: "order", layers: order });
@@ -184,6 +186,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
               ) : null}
             </>
           ) : null}
+          {parted && part === "details" && detailsLayout ? <LayerTaps layer={layer.id} layout={detailsLayout} /> : null}
           {/* 301 General's icon and its colours come from the phone, before Move up and Delete */}
           {sections ? (
             <OptionsPanel

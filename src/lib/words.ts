@@ -543,6 +543,8 @@ export const ENGLISH = {
   duplicateMap: "Duplicate map",
   deleteMap: "Delete map",
   deleteAction: "Delete",
+  answersTaps: "Answers taps",
+  whenTapped: "When it is tapped",
   anotherMap: "From another map",
   anotherMapNote: "Reuse layers you already have",
   searchMapsLayers: "Search maps and layers",
