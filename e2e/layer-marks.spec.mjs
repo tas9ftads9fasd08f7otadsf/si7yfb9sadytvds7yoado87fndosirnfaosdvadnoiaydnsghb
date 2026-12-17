@@ -27,7 +27,8 @@ const sent = (page) =>
 // 64: a dot becomes a badge wearing the phone's first icon, then another icon and its colour.
 test("a drawn file's points wear a badge, its icon and its icon colour", async ({ page }) => {
   const panel = await openMarks(page);
-  const mark = panel.getByRole("combobox", { name: "Mark" });
+  // 329 exact: "Show a marker on the map?" (#322) holds "Mark" too
+  const mark = panel.getByRole("combobox", { name: "Mark", exact: true });
   await expect(mark).toHaveValue("dot");
   await expect(panel.getByRole("group", { name: "Icon" })).toHaveCount(0);
 
@@ -55,7 +56,8 @@ test("a drawn file's points wear a badge, its icon and its icon colour", async (
 test("an icon alone drops the circle's rows", async ({ page }) => {
   const panel = await openMarks(page);
   let asked = sent(page);
-  await panel.getByRole("combobox", { name: "Mark" }).selectOption("alone");
+  // 329 exact, as above
+  await panel.getByRole("combobox", { name: "Mark", exact: true }).selectOption("alone");
   expect(await asked).toMatchObject({ layer, pointMark: "alone" });
   await expect(panel.getByRole("slider", { name: "Circle padding" })).toHaveCount(0);
   await expect(panel.getByRole("group", { name: "Icon colour" })).toHaveCount(0);
