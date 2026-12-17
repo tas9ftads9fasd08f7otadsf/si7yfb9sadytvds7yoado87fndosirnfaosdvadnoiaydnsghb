@@ -14,8 +14,10 @@ describe("Send to Servers", () => {
   // 4684 the phone reads the layer's address and names the kept server; the list is asked after
   it("asks the phone for the layer, then lists the servers with the kept one", async () => {
     const listed = { servers: [{ id: "S", name: "tiles.test", line: "Tile server", rows: [] }] };
-    const fetcher = vi.fn(async (asked: unknown) =>
-      new Response(JSON.stringify(String(asked).includes("send-layer") ? { server: "S" } : listed)));
+    const fetcher = vi.fn(
+      async (asked: unknown) =>
+        new Response(JSON.stringify(String(asked).includes("send-layer") ? { server: "S" } : listed)),
+    );
     vi.stubGlobal("fetch", fetcher);
     useViewer.setState({ editToken: "t", mapID: "M" });
     render(<SendToServers layer="L1" />);
@@ -28,7 +30,10 @@ describe("Send to Servers", () => {
 
   // 4684 a refusal is shown in the phone's words and the button stays to ask again
   it("keeps the button when the phone refuses", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("Server replied 404", { status: 409 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Server replied 404", { status: 409 })),
+    );
     useViewer.setState({ editToken: "t", mapID: "M" });
     render(<SendToServers layer="L1" />);
     fireEvent.click(screen.getByRole("button", { name: /Send to Servers/ }));

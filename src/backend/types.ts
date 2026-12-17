@@ -61,9 +61,7 @@ import type {
 
 /** 260 A picture added to a layer: a file, a link or a copy of one it holds, under a name. */
 export type AssetAdd =
-  | { name: string; file: Blob }
-  | { name: string; url: string; offline?: boolean }
-  | { name: string; copyOf: string };
+  { name: string; file: Blob } | { name: string; url: string; offline?: boolean } | { name: string; copyOf: string };
 
 /** What was asked for, or why not: the status and the words that came with it. */
 /** 92 An ask to edit, shown as a QR code and the four letters the phone shows too. */
