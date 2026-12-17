@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "mapsCore": { "ref": "5067771b07f100538f128e4657daad25cd7da6cd", "sha256": "0ab43106197a420ddc6b962247137f0253a5f2ac5af7cf4b5d84000f4461e0a3" },
-  "rikimaps": { "ref": "b2ba44b449bf739690400934ef29004f9ba0154d" },
+  "rikimaps": { "ref": "6cbd34951170c74f51e133bda2df4d76697a3ce5" },
   "description": "The map editor a sharing phone serves to browsers, built by Next.js and shipped inside the app",
   "type": "module",
   "engines": {
