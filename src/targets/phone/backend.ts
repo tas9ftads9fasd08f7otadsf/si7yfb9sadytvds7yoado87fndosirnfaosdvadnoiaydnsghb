@@ -238,6 +238,7 @@ export const backend: Backend = {
     editing(`${ROOT}/maps/${mapID}/keys`, "POST", JSON.stringify({ keys: values }), undefined, {
       "Content-Type": "application/json",
     }),
+  credits: (mapID) => editing(`${ROOT}/maps/${mapID}/credits`, "GET"),
   otherLayers: (mapID) => editing(`${ROOT}/maps/${mapID}/other-layers`, "GET"),
   addCopies: (mapID, layers) =>
     editing(`${ROOT}/maps/${mapID}/add-copies?${new URLSearchParams({ layers: layers.join(",") })}`),

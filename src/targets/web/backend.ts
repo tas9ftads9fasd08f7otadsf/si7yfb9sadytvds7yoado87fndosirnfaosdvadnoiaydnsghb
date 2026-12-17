@@ -759,6 +759,7 @@ export function createBackend(parts: Parts): Backend {
     coveragePlaces: adding,
     mapKeys: adding,
     enterMapKeys: adding,
+    credits: adding,
     publishOffer: adding,
     publishSend: adding,
     publishAnswer: adding,

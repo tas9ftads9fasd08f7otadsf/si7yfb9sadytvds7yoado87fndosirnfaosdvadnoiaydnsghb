@@ -18,6 +18,7 @@ import { Sym } from "../ui/Sym";
 import { Availability } from "./Availability";
 import { Category } from "./Category";
 import { CoverageCard } from "./CoverageCard";
+import { Credits } from "./Credits";
 import { DeleteMap } from "./DeleteMap";
 import { EsriServices } from "./EsriServices";
 import { Languages } from "./Languages";
@@ -170,6 +171,7 @@ function EditFields() {
           <MinimumVersion />
           {switches ? <Availability switches={switches} /> : null}
           {switches?.lock ? <Lock lock={switches.lock} /> : null}
+          <Credits />
         </>
       );
   }

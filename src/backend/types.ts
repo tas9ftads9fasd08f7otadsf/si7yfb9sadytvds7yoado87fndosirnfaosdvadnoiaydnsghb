@@ -35,6 +35,7 @@ import type {
   Loading,
   MapSwitches,
   MapKeys,
+  MapCredits,
   OtherLayers,
   RoadSigns,
   RoadSignsAsk,
@@ -108,6 +109,7 @@ export type Feature =
   | "category"
   | "saved"
   | "mapKeys"
+  | "credits"
   | "publish"
   | "offline";
 
@@ -282,6 +284,8 @@ export interface Backend {
   mapKeys(mapID: string): Promise<Answer<MapKeys>>;
   /** 326 Keys entered by their ids; the phone writes them and answers with what is still missing. */
   enterMapKeys(mapID: string, values: Record<string, string>): Promise<Answer<MapKeys>>;
+  /** 325 The map's credits, licences and changes, as Edit map's Credits lists them; read only. */
+  credits(mapID: string): Promise<Answer<MapCredits>>;
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;

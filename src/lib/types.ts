@@ -902,6 +902,28 @@ export interface MapKeys {
   manual?: string | null;
 }
 
+/** 325 One holder as the phone's credits sheet lists them; links are web addresses only. */
+export interface MapCredit {
+  heading: string;
+  work?: string | null;
+  license?: string | null;
+  licenseURL?: string | null;
+  sourceURL?: string | null;
+  changes?: string | null;
+}
+
+export interface LayerCredits {
+  layer: string;
+  name: string;
+  credits: MapCredit[];
+}
+
+/** 325 `GET /maps/<id>/credits`: everyone the map draws from, then layer by layer. */
+export interface MapCredits {
+  contributors: MapCredit[];
+  layers: LayerCredits[];
+}
+
 export interface ServerPick {
   layer: string;
   [key: string]: unknown;

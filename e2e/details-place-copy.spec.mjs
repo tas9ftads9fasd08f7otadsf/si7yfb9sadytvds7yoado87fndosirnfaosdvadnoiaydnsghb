@@ -20,7 +20,7 @@ async function openLayout(page) {
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
   // 304 the Details row stands on Styling
-  await layerPart(row, "Styling");
+  await layerPart(row, "Details");
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await page.locator("#details .layout-pane").waitFor();
   return page.locator("#details");

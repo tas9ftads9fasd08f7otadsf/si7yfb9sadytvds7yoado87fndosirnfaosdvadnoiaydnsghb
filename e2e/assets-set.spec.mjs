@@ -14,7 +14,7 @@ test("a set is imported from a link, and an address the phone cannot fetch is re
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Stops']") });
   await row.getByRole("button", { name: "Options" }).click();
-  await layerPart(row, "Data");
+  await layerPart(row, "Details");
   await page.locator(`[data-options='${layer}'] [data-layer-assets]`).click();
   const panel = page.locator("#assets");
   await panel.locator(".asset-grid").waitFor();

@@ -19,7 +19,7 @@ test("an Esri layer's Questions are set from its Options", async ({ page }) => {
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Bedrock']") });
   await row.getByRole("button", { name: "Options" }).click();
-  await layerPart(row, "Data");
+  await layerPart(row, "Details");
   const panel = page.locator(`[data-options='${layer}']`);
 
   let asked = sent(page);
