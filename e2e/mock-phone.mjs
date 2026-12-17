@@ -101,6 +101,26 @@ function freshMaps() {
       revision: 3,
       note: "",
       layers: [layer("6F1E2A10-0000-4000-8000-0000000000C1", "Streets", "Vector tiles", "road.lanes")],
+      access: {
+        note: "Ask the author for a key",
+        manual: "https://manual.example/bratislava",
+        missing: [
+          {
+            id: "header tiles.example X-Api-Key",
+            host: "tiles.example",
+            name: "X-Api-Key",
+            place: "header",
+            label: "Header X-Api-Key for tiles.example",
+          },
+          {
+            id: "query maps.example key",
+            host: "maps.example",
+            name: "key",
+            place: "query",
+            label: "Address key key for maps.example",
+          },
+        ],
+      },
       styles: [{ id: "6F1E2A10-0000-4000-8000-0000000000D1", name: "Day", arrangement: { hidden: [] } }],
       editedStyles: ["6F1E2A10-0000-4000-8000-0000000000D1"],
     },
@@ -146,6 +166,7 @@ let phone = {
   offlineAsks: [],
   discarded: [],
   esriAsks: [],
+  keyEntries: [],
   serverLookAnswers: [],
   serverLooks: new Map(),
   serverLookSaves: [],
@@ -362,6 +383,7 @@ function reset() {
     offlineAsks: [],
     discarded: [],
     esriAsks: [],
+    keyEntries: [],
     serverLookAnswers: [],
     serverLooks: new Map(),
     serverLookSaves: [],
@@ -5018,6 +5040,33 @@ async function answer(request, response) {
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     return json(response, otherLayers(each));
   }
+  if (parts[4] === "keys" && parts.length === 5) {
+    // 326: as `PeerWebMapKeys` answers: the names of what is missing, never a value; a POST writes some.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    const listing = () => ({
+      keys: (each.access?.missing ?? []).map(({ id, host, name, place, label }) => ({ id, host, name, place, label })),
+      note: each.access?.note,
+      manual: each.access?.manual,
+    });
+    if (request.method === "POST") {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      let entered;
+      try {
+        entered = JSON.parse(Buffer.concat(chunks).toString()).keys ?? {};
+      } catch {
+        return send(response, 400, "Send the keys as JSON");
+      }
+      const known = new Set((each.access?.missing ?? []).map((one) => one.id));
+      const given = Object.entries(entered).filter(([id, value]) => known.has(id) && String(value).trim() !== "");
+      if (given.length === 0) return send(response, 409, "Enter at least one key");
+      phone.keyEntries.push(Object.fromEntries(given));
+      each.access.missing = each.access.missing.filter((one) => !given.some(([id]) => id === one.id));
+    }
+    return json(response, listing());
+  }
   if (parts[4] === "credits" && parts.length === 5) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
@@ -5581,6 +5630,8 @@ function testControl(route, query, response) {
         },
       ];
       break;
+    case "/__test/key-entries":
+      return json(response, phone.keyEntries);
     case "/__test/esri-asks":
       return json(response, phone.esriAsks);
     case "/__test/lock":
