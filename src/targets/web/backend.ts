@@ -753,6 +753,7 @@ export function createBackend(parts: Parts): Backend {
     changeEsriService,
     coverage: adding,
     coveragePlaces: adding,
+    credits: adding,
     publishOffer: adding,
     publishSend: adding,
     publishAnswer: adding,

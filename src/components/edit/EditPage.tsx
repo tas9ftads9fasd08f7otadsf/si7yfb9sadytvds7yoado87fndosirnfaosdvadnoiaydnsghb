@@ -2,13 +2,23 @@
 
 import { useEffect } from "react";
 import { EDIT_TABS, type EditTab, type Route } from "@/lib/route";
-import { change, duplicateMap, exportMap, loadCoverage, loadLayerOptions, loadSwitches, offers, showEditTab, useViewer }
-  from "@/store/viewer";
+import {
+  change,
+  duplicateMap,
+  exportMap,
+  loadCoverage,
+  loadLayerOptions,
+  loadSwitches,
+  offers,
+  showEditTab,
+  useViewer,
+} from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
 import { Availability } from "./Availability";
 import { Category } from "./Category";
 import { CoverageCard } from "./CoverageCard";
+import { Credits } from "./Credits";
 import { DeleteMap } from "./DeleteMap";
 import { EsriServices } from "./EsriServices";
 import { Languages } from "./Languages";
@@ -55,8 +65,17 @@ export function EditTabs() {
   return (
     <div role="tablist" id="editTabs" aria-label={words.edit}>
       {shownTabs().map((each) => (
-        <button type="button" role="tab" key={each} id={`editTab-${each}`} aria-selected={each === tab}
-          aria-controls="editBody" onClick={() => showEditTab(each)}>{words[each]}</button>
+        <button
+          type="button"
+          role="tab"
+          key={each}
+          id={`editTab-${each}`}
+          aria-selected={each === tab}
+          aria-controls="editBody"
+          onClick={() => showEditTab(each)}
+        >
+          {words[each]}
+        </button>
       ))}
     </div>
   );
@@ -98,28 +117,48 @@ function EditFields() {
       return (
         <>
           <div className="card" style={{ marginTop: 8 }}>
-            <div className="field"><label>{words.name}</label>
-              <CommitField type="text" value={portable.name} aria-label={words.name} maxLength={200}
-                onCommit={(name) => change({ kind: "name", name })} /></div>
+            <div className="field">
+              <label>{words.name}</label>
+              <CommitField
+                type="text"
+                value={portable.name}
+                aria-label={words.name}
+                maxLength={200}
+                onCommit={(name) => change({ kind: "name", name })}
+              />
+            </div>
           </div>
           <Styling portable={portable} />
           <h2 className="title">{words.note}</h2>
           <div className="card note-card">
             <div className="field">
-              <CommitField multiline rows={3} value={portable.note ?? ""} aria-label={words.note} maxLength={2000}
-                onCommit={(note) => change({ kind: "note", note })} /></div>
+              <CommitField
+                multiline
+                rows={3}
+                value={portable.note ?? ""}
+                aria-label={words.note}
+                maxLength={2000}
+                onCommit={(note) => change({ kind: "note", note })}
+              />
+            </div>
             <Languages portable={portable} />
           </div>
           <Category portable={portable} />
           <div className="list map-actions">
             {offers("duplicateMap") ? (
               <button type="button" className="row add" id="duplicateMap" onClick={() => void duplicateMap()}>
-                <span className="tile"><Sym name="plus.square.on.square" /></span>{words.duplicateMap}
+                <span className="tile">
+                  <Sym name="plus.square.on.square" />
+                </span>
+                {words.duplicateMap}
               </button>
             ) : null}
             {offers("exportMap") ? (
               <button type="button" className="row add" id="exportMap" onClick={() => void exportMap()}>
-                <span className="tile"><Sym name="square.and.arrow.up" /></span>{words.export}
+                <span className="tile">
+                  <Sym name="square.and.arrow.up" />
+                </span>
+                {words.export}
               </button>
             ) : null}
           </div>
@@ -128,6 +167,7 @@ function EditFields() {
           <MinimumVersion />
           {switches ? <Availability switches={switches} /> : null}
           {switches?.lock ? <Lock lock={switches.lock} /> : null}
+          <Credits />
         </>
       );
   }
