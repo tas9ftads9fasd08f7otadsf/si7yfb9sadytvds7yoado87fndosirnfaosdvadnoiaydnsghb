@@ -194,6 +194,9 @@ export const backend: Backend = {
       "POST",
       picture,
     ),
+  history: (mapID) => editing(`${ROOT}/maps/${mapID}/history`, "GET"),
+  restoreChange: (mapID, change) =>
+    editing(`${ROOT}/maps/${mapID}/history?${new URLSearchParams({ restore: change })}`),
   people: (of) => editing(`${ROOT}/${peoplePathOf(of)}`, "GET"),
   askPeople: (of, ask) => editing(`${ROOT}/${peoplePathOf(of)}?${new URLSearchParams(peopleQueryOf(ask))}`),
 
