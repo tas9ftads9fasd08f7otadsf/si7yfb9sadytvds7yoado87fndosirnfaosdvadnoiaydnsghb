@@ -1281,6 +1281,8 @@ function lookSections(layer) {
 
 // 2998: Edit layer's feature styling, as `PeerWebLayerOptions+Features` lists it for a drawn file.
 const FEATURE_SWITCHES = ["distinctColours", "grouping"];
+// 391: Map content's marker question, what to draw, and an area's fill and border.
+const CONTENT_KEYS = ["hidesMarks", "mapContent", "fillOpacity", "borderColour", "borderNone", "borderDash"];
 const FEATURE_KEYS = [
   ...FEATURE_SWITCHES,
   "lineWidth",
@@ -1292,6 +1294,7 @@ const FEATURE_KEYS = [
   "colourMode",
   "colourKey",
   "stacking",
+  ...CONTENT_KEYS,
 ];
 const API_KEYS = ["line", "status", "colour"];
 // 293: what the Buses answer carried for each key, commonest first, as the phone reads its kept answer.
@@ -1471,6 +1474,106 @@ function apiPointSections(layer) {
 const bare = (written) => (written || "").trim().replace(/^\{/, "").replace(/\}$/, "").trim() || undefined;
 const DRAWN_VALUES = ["Hiking", "Skiing"];
 
+// 391: as `PeerWebLayerOptions.shapeBorder`: the fill, then the border unless there is none.
+function borderSections(layer) {
+  const none = layer.borderHex === "";
+  const found = [
+    {
+      kind: "slider",
+      title: "Fill",
+      footnote: "",
+      key: "fillOpacity",
+      layerScoped: true,
+      value: String(layer.fillOpacity ?? 0.18),
+      range: [0, 1, 0.05],
+      ends: ["Clear", "Solid"],
+    },
+    {
+      kind: "switch",
+      title: "Border",
+      footnote: "Automatic borders in the fill's colour; None leaves the areas unbordered.",
+      key: "borderNone",
+      label: "None",
+      isOn: none,
+      layerScoped: true,
+    },
+  ];
+  if (!none) {
+    found.push(
+      {
+        kind: "colour",
+        title: "",
+        footnote: "",
+        key: "borderColour",
+        layerScoped: true,
+        value: layer.borderHex || null,
+        automatic: "#0A84FF",
+        palette: ["#E5533D", "#2E9E5B"],
+      },
+      {
+        kind: "choice",
+        title: "Border line",
+        footnote: "",
+        key: "borderDash",
+        layerScoped: true,
+        value: layer.borderDash || "solid",
+        options: ["solid", "dashed", "dotted"].map((id) => ({
+          id,
+          title: id[0].toUpperCase() + id.slice(1),
+          detail: "",
+        })),
+      },
+    );
+  }
+  return found.map((one) => ({ ...one, aspect: "linesAndAreas" }));
+}
+
+// 391: the app's Map content questions, on no tab, and the tabs a choice leaves (`FeatureStyleAspect.offered`).
+function withContent(layer, base) {
+  if (!layer.drawn || layer.layout) return base;
+  const hidden = layer.hidesMarks === true;
+  const choices = layer.apiPoints ? ["designed", "layersOwn"] : ["shape", "layersOwn"];
+  const chosen = hidden ? "none" : layer.ownMarker ? "layersOwn" : choices[0];
+  const asked = [
+    {
+      kind: "choice",
+      title: "Show a marker on the map?",
+      footnote: hidden ? "Nothing is drawn for the features; their text can still show." : "",
+      key: "hidesMarks",
+      layerScoped: true,
+      value: hidden ? "1" : "0",
+      options: [
+        { id: "0", title: "Yes, show", detail: "" },
+        { id: "1", title: "No marker", detail: "" },
+      ],
+    },
+    ...(hidden
+      ? []
+      : [
+          {
+            kind: "choice",
+            title: "What to draw",
+            footnote: "",
+            key: "mapContent",
+            layerScoped: true,
+            value: chosen,
+            options: choices.map((id) => ({
+              id,
+              title: id === "layersOwn" ? "The layer’s own marker" : id,
+              detail: "",
+            })),
+          },
+        ]),
+  ];
+  const kept =
+    chosen === "none"
+      ? ["text", "shown"]
+      : chosen === "layersOwn"
+        ? ["mark", "text", "shown", "stacking"]
+        : ["colour", "mark", "text", "shown", "stacking", "linesAndAreas"];
+  return [...asked, ...base.filter((one) => !one.aspect || kept.includes(one.aspect))];
+}
+
 function featureSections(layer) {
   const shown = layer.shownValues || DRAWN_VALUES;
   const every = shown.length === DRAWN_VALUES.length;
@@ -1486,6 +1589,7 @@ function featureSections(layer) {
       range: [0.5, 5, 0.25],
       ends: ["Hairline", "Bold"],
     },
+    ...borderSections(layer),
     {
       kind: "colour",
       title: "",
@@ -1682,6 +1786,15 @@ function editFeatures(layer, query, key) {
   if (FEATURE_SWITCHES.includes(key)) layer[key] = value === "1";
   if (key === "stacking") layer.stacking = layer.picksStacking ? value : value === "1";
   if (key === "crowding") layer.crowding = value;
+  if (key === "hidesMarks") layer.hidesMarks = value === "1";
+  if (key === "mapContent") {
+    layer.hidesMarks = value === "none";
+    layer.ownMarker = value === "layersOwn";
+  }
+  if (key === "fillOpacity") layer.fillOpacity = value.trim() ? Math.min(1, Math.max(0, Number(value))) : undefined;
+  if (key === "borderColour") layer.borderHex = value.trim().toUpperCase() || undefined;
+  if (key === "borderNone") layer.borderHex = value === "1" ? "" : undefined;
+  if (key === "borderDash") layer.borderDash = value === "solid" ? undefined : value;
   if (key === "lineWidth") layer.lineWidthScale = Number(value);
   if (key === "valueTint") layer.valueTints = { ...layer.valueTints, [value]: query.get("ink") || undefined };
   const shown = new Set(layer.shownValues || DRAWN_VALUES);
@@ -1698,7 +1811,15 @@ function editFeatures(layer, query, key) {
 }
 
 // 64: Edit layer's Mark rows, as `PeerWebLayerMarks` lists them for a layer whose points the app draws.
-const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour", "pointHeading"];
+const MARK_KEYS = [
+  "pointMark",
+  "pointIcon",
+  "pointSize",
+  "circlePadding",
+  "pointIconColour",
+  "pointHeading",
+  "pointAsset",
+];
 const MARK_ICONS = [
   ["mappin", "Places"],
   ["house.fill", "Places"],
@@ -1732,6 +1853,30 @@ function fileStacking(layer) {
 }
 
 function markSections(layer) {
+  if (layer.hidesMarks) return [];
+  if (layer.ownMarker) {
+    return [
+      {
+        kind: "text",
+        title: "Asset name",
+        footnote: "The layer's assets: ",
+        key: "pointAsset",
+        layerScoped: true,
+        value: "{icon}",
+        keys: ["icon"],
+      },
+      {
+        kind: "slider",
+        title: "Point size",
+        footnote: "",
+        key: "pointSize",
+        layerScoped: true,
+        value: String(layer.pointSizeScale || 1),
+        range: [0.5, 4, 0.25],
+        ends: ["Dot", "Large"],
+      },
+    ].map((one) => ({ ...one, aspect: "mark" }));
+  }
   const kind = markOf(layer);
   const found = [
     {
@@ -1821,6 +1966,9 @@ function editMarks(layer, query, key) {
   } else if (key === "pointHeading") {
     if (value.length > 512) return false;
     layer.pointHeadingKey = bare(value) || undefined;
+  } else if (key === "pointAsset") {
+    if (!layer.ownMarker || value.length > 512) return false;
+    layer.pointAsset = value;
   } else if (key === "pointSize") {
     layer.pointSizeScale = Number(value);
   } else if (key === "circlePadding") {
@@ -3212,7 +3360,8 @@ function editLook(look, query) {
 function layerOptions(each) {
   const hidden = (style) => style.adjustments?.hiddenSkiKinds || [];
   const anyDraws = (key) => each.styles.some((style) => style.adjustments?.[key] !== true);
-  const sections = (layer) => {
+  const sections = (layer) => withContent(layer, baseSections(layer));
+  const baseSections = (layer) => {
     if (layer.overlay === "ski") {
       return [
         ...lookSections(layer),
@@ -3689,6 +3838,51 @@ function switches(each) {
 
 // 118: Face ID as the test sets it: yes or no, after a wait, or no passcode.
 const face = () => (phone.face ??= { answers: true, asks: 0, wait: 0, hasPasscode: true });
+
+// 323: a shared map's Changes, newest first, as `PeerWebHistory.Listing` writes them.
+function historyOf(each) {
+  const now = Math.floor(Date.now() / 1000);
+  phone.histories ??= {};
+  return (phone.histories[each.id] ??= [
+    { id: "C3000000-0000-4000-8000-000000000003", at: now - 600, author: "Rita", lines: ["Added the layer Huts"] },
+    {
+      id: "C2000000-0000-4000-8000-000000000002",
+      at: now - 7200,
+      author: null,
+      lines: ["Renamed the map", "High Tatras"],
+    },
+    { id: "C1000000-0000-4000-8000-000000000001", at: now - 172_800, author: "Rita", lines: ["Made the map"] },
+  ]);
+}
+
+function historyListing(each) {
+  const shared = phone.shares[each.id] != null;
+  const role = phone.shares[each.id]?.role ?? "owner";
+  if (!shared || role === "reader") return { isShown: false, rows: [] };
+  const rows = historyOf(each);
+  return { isShown: true, rows: rows.map((row, index) => ({ ...row, canRestore: index + 1 < rows.length })) };
+}
+
+// 323: as `PeerWebHistory` and `PeerWebSharing`: Face ID first, 403 when nobody confirms.
+async function historyRestore(each, query, response) {
+  const listing = historyListing(each);
+  if (!listing.isShown) return send(response, 403, "This map is shared with this phone to look at, not to change");
+  const found = listing.rows.find((row) => row.id === query.get("restore"));
+  if (!found) return send(response, 404, "That change is no longer in the history");
+  if (!found.canRestore) return send(response, 409, "The oldest change has no earlier map to go back to");
+  if (!face().hasPasscode) return send(response, 409, "Set a passcode in the phone's Settings first");
+  face().asks += 1;
+  if (face().wait) await new Promise((done) => setTimeout(done, face().wait));
+  if (!face().answers) return send(response, 403, "Not confirmed on the phone: answer Face ID or the passcode there");
+  historyOf(each).unshift({
+    id: randomUUID().toUpperCase(),
+    at: Math.floor(Date.now() / 1000),
+    author: null,
+    lines: [`Undid: ${found.lines[0]}`],
+  });
+  each.revision += 1;
+  return json(response, historyListing(each));
+}
 
 // 118: as `PeerWebLock.offered`: only the owner of a shared map may move it.
 function lockOf(each) {
@@ -4699,6 +4893,28 @@ async function answer(request, response) {
     phone.signsAsked = [...(phone.signsAsked || []), Object.fromEntries(url.searchParams)];
     return json(response, roadSigns(url.searchParams));
   }
+  if (method === "POST" && parts[4] === "send-layer-to-servers" && parts.length === 5) {
+    // 4684: as `PeerWebSendLayerRules.answer` answers: the address read, kept, and its id said.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const layer = each.layers.find((one) => one.id === url.searchParams.get("layer"));
+    if (!layer?.net) return send(response, 409, "This layer reaches no server.");
+    const address = layer.address || "https://tiles.example/{z}/{x}/{y}.png";
+    if (address.includes("silent")) return send(response, 409, "Server replied 404");
+    if (heldServers().some((one) => one.address === address)) {
+      return send(response, 409, "A saved server already reaches this address.");
+    }
+    phone.sentLayers = [...(phone.sentLayers ?? []), layer.id];
+    const server = randomUUID().toUpperCase();
+    phone.addedServers.push({
+      id: server,
+      name: new URL(address.replace(/\{[^}]*\}/g, "0")).host,
+      line: SERVER_KIND_LINES.tiles,
+      address,
+      rows: [],
+    });
+    return json(response, { server });
+  }
   if (parts[4] === "layer-test" && parts.length === 5) {
     // 60: as `PeerWebLayerKeys.test`: the address asked with the values the phone keeps.
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
@@ -4728,6 +4944,13 @@ async function answer(request, response) {
       return send(response, 403, "Your role on this map does not allow that");
     }
     return json(response, roster(each.id));
+  }
+  if (parts[4] === "history" && parts.length === 5) {
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    if (method === "POST") return historyRestore(each, url.searchParams, response);
+    return json(response, historyListing(each));
   }
   if (parts[4] === "publish" && parts.length === 5 && (method === "GET" || method === "POST")) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5492,6 +5715,8 @@ function testControl(route, query, response) {
         overlay: "roads",
       });
       break;
+    case "/__test/sent-layers":
+      return json(response, phone.sentLayers || []);
     case "/__test/signs-asked":
       return json(response, phone.signsAsked || []);
     case "/__test/esri-layer":

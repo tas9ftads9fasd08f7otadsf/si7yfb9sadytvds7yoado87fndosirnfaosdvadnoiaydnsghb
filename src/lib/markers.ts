@@ -14,11 +14,29 @@ export const ASPECT_WORDS = {
 
 const isAPI = (kind: string) => kind.trim().toLowerCase() === "api";
 
-/** A layer draws points where the phone offers a mark for them. */
-export const drawsPoints = (sections: OptionSection[]) => sections.some((one) => one.aspect === "mark");
+/** 391: no marker leaves a layer's points to their text; the phone sends the question for a point layer. */
+export const hidesMarks = (sections: OptionSection[]) =>
+  sections.find((one) => one.key === "hidesMarks")?.value === "1";
+
+/** A layer draws points where the phone offers a mark for them, or asks whether to show one. */
+export const drawsPoints = (sections: OptionSection[]) =>
+  sections.some((one) => one.aspect === "mark" || one.key === "hidesMarks");
+
+/** 391: as the app's `FeatureStyleAspect.offered(for:drawing:)`: the tabs a Map content choice still sets. */
+function bySelectedContent(offered: Aspect[], sections: OptionSection[]): Aspect[] {
+  if (hidesMarks(sections)) return offered.filter((one) => one === "text" || one === "shown");
+  const choice = sections.find((one) => one.key === "mapContent")?.value;
+  if (choice === "layersOwn") return offered.filter((one) => one !== "colour" && one !== "linesAndAreas");
+  if (choice === "designed") return offered.filter((one) => one !== "linesAndAreas");
+  return offered;
+}
 
 /** As the app's `FeatureStyleAspect.offered`: an API stacks, a file where the phone sends it. */
 export function aspectsOffered(kind: string, sections: OptionSection[]): Aspect[] {
+  return bySelectedContent(kindAspects(kind, sections), sections);
+}
+
+function kindAspects(kind: string, sections: OptionSection[]): Aspect[] {
   if (!drawsPoints(sections)) return ["colour"];
   // 291: what shows where features crowd, from a phone that sends the choice
   const shown = sections.some((one) => one.aspect === "shown") ? ["shown" as const] : [];

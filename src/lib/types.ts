@@ -1183,6 +1183,21 @@ export interface SharePeople {
   readOnly?: boolean;
 }
 
+/** 323 One change of a shared map, as `PeerWebHistory.Row` writes it; `at` is seconds since 1970. */
+export interface ChangeRow {
+  id: string;
+  at: number;
+  author?: string | null;
+  lines: string[];
+  canRestore: boolean;
+}
+
+/** 323 A shared map's Changes history; the card hides itself unless `isShown`. */
+export interface ChangesHistory {
+  isShown: boolean;
+  rows: ChangeRow[];
+}
+
 /** 57 What the page asks Download tiles for: its view, or the view chosen on the map. */
 export interface OfflineAsk {
   box: number[];

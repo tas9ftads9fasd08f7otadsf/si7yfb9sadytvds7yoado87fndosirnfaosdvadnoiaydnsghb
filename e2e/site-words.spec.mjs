@@ -62,7 +62,7 @@ test.describe("a browser asking for a language with no words", () => {
   });
 });
 
-// 286 the card says Riki Maps
+// 286 328 the card says Riki Maps, read from the rikimaps commit pinned
 test("the site serves its words under its path, English among them, and speaks English to a browser asking for it", async ({
   page,
 }) => {
