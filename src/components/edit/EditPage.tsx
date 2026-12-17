@@ -27,6 +27,7 @@ import { Lock } from "./Lock";
 import { MinimumVersion } from "./MinimumVersion";
 import { Offline } from "./Offline";
 import { OpensAt } from "./OpensAt";
+import { History } from "./History";
 import { People } from "./People";
 import { Publish } from "./Publish";
 import { RegionPackagesCard } from "../RegionPackages";
@@ -103,6 +104,7 @@ function EditFields() {
       return (
         <>
           <People />
+          <History />
           <Publish />
         </>
       );

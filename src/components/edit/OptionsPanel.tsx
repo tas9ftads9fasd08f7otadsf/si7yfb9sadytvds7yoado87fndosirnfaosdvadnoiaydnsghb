@@ -664,7 +664,7 @@ function MapMarkers({ id, kind, sections }: { id: string; kind: string; sections
   const words = useViewer((state) => state.words);
   const offered = aspectsOffered(kind, sections);
   const [picked, pick] = useState<Aspect>("colour");
-  const aspect = offered.includes(picked) ? picked : "colour";
+  const aspect = offered.includes(picked) ? picked : (offered[0] ?? "colour");
   const mark = markOf(sections);
   const shown = offeredSections(kind, sections).filter((one) => one.aspect === aspect);
   const retitled = (one: OptionSection) =>

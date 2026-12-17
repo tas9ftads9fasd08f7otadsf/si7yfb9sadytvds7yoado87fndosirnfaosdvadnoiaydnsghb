@@ -676,6 +676,9 @@ export function createBackend(parts: Parts): Backend {
     deleteMap: (id, name) => remove((core, read) => core.deleteMap(read, id, name)),
     shelve,
     askPeople: editing,
+    /** 323 The changes history is the phone's: iCloud rows keep it in the app. */
+    history: editing,
+    restoreChange: editing,
     setPicture,
     /** 207 Edit layer's panels as the phone lists them, a header told set where the browser opened its value. */
     async layerOptions(mapID) {
@@ -719,6 +722,7 @@ export function createBackend(parts: Parts): Backend {
     addServiceLayers,
     addServer: adding,
     findServers: adding,
+    sendLayerToServers: adding,
     editServer: adding,
     duplicateServer: adding,
     deleteServer: adding,
