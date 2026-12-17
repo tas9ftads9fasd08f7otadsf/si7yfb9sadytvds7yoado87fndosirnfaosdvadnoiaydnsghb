@@ -558,6 +558,11 @@ export const ENGLISH = {
   headerValue: "Value",
   testing: "Testing…",
   people: "People",
+  historyTitle: "Changes",
+  historyUndo: "Undo",
+  historyUndoAsk: "Undo this change?",
+  historyUndoNote:
+    "Everyone sharing the map sees it as it was before this change. The undo is kept in the history too.",
   inviteSomeone: "Invite someone",
   askToInvite: "Ask to invite",
   aloneHeadline: "This map is yours alone.",

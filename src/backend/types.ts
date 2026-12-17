@@ -54,6 +54,7 @@ import type {
   ServerPick,
   SessionAnswer,
   SharePeople,
+  ChangesHistory,
   RegionNeed,
   RegionRow,
 } from "@/lib/types";
@@ -102,6 +103,8 @@ export type Feature =
   | "coverage"
   | "pairing"
   | "people"
+  /** 323 A shared map's Changes with Restore: the phone, whose person confirms it. */
+  | "history"
   | "regionPackages"
   | "category"
   | "saved"
@@ -240,6 +243,10 @@ export interface Backend {
     style?: string,
   ): Promise<Answer<Portable>>;
   /** 59 Who a map, or since 68 a folder, is shared with, read off the phone's share. */
+  /** 323 The shared map's changes, newest first. */
+  history(mapID: string): Promise<Answer<ChangesHistory>>;
+  /** 323 Puts back the map as it was before a change; the phone's person confirms first (403 if nobody does). */
+  restoreChange(mapID: string, change: string): Promise<Answer<ChangesHistory>>;
   people(of: Sharer): Promise<Answer<SharePeople>>;
   /** 59 One change to the share, carried out by the phone; it answers with the people again. */
   askPeople(of: Sharer, ask: PeopleAsk): Promise<Answer<SharePeople>>;
