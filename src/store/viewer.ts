@@ -1665,6 +1665,16 @@ export async function addServer(
   return true;
 }
 
+/** 4684 The layer's address saved as a server; false once the phone's words for a refusal are shown. */
+export async function sendLayerToServers(layerID: string): Promise<boolean> {
+  const mapID = get().mapID;
+  if (!mapID) return false;
+  const servers = told(await editing(() => backend.sendLayerToServers(mapID, layerID)));
+  if (!servers) return false;
+  set({ servers });
+  return true;
+}
+
 /** 189 From a website: the phone reads the page and the files it loads, nothing on it run. */
 export async function findServers(page: string): Promise<FoundServers | null> {
   return told(await editing(() => backend.findServers(page)));

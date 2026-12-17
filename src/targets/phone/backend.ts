@@ -243,6 +243,8 @@ export const backend: Backend = {
         ...(found ? { found: found.id, page: found.page } : {}),
       })}`,
     ),
+  sendLayerToServers: (mapID, layerID) =>
+    editing(`${ROOT}/maps/${mapID}/send-layer-to-servers?${new URLSearchParams({ layer: layerID })}`),
   findServers: (page) => editing(`${ROOT}/find-servers?${new URLSearchParams({ page })}`, "GET"),
   editServer: (id, { name, symbol, tintHex }) => {
     const asked = Object.entries({ name, symbol, tint: tintHex }).filter(([, value]) => value !== undefined);

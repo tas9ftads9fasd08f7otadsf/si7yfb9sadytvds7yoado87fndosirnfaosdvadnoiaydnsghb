@@ -4677,6 +4677,27 @@ async function answer(request, response) {
     phone.signsAsked = [...(phone.signsAsked || []), Object.fromEntries(url.searchParams)];
     return json(response, roadSigns(url.searchParams));
   }
+  if (method === "POST" && parts[4] === "send-layer-to-servers" && parts.length === 5) {
+    // 4684: as `PeerWebSendLayer` answers: the address read, then kept and listed among the servers.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const layer = each.layers.find((one) => one.id === url.searchParams.get("layer"));
+    if (!layer?.net) return send(response, 409, "This layer reaches no server.");
+    const address = layer.address || "https://tiles.example/{z}/{x}/{y}.png";
+    if (address.includes("silent")) return send(response, 409, "Server replied 404");
+    if (heldServers().some((one) => one.address === address)) {
+      return send(response, 409, "A saved server already reaches this address.");
+    }
+    phone.sentLayers = [...(phone.sentLayers ?? []), layer.id];
+    phone.addedServers.push({
+      id: randomUUID().toUpperCase(),
+      name: new URL(address.replace(/\{[^}]*\}/g, "0")).host,
+      line: SERVER_KIND_LINES.tiles,
+      address,
+      rows: [],
+    });
+    return json(response, listedServers());
+  }
   if (parts[4] === "layer-test" && parts.length === 5) {
     // 60: as `PeerWebLayerKeys.test`: the address asked with the values the phone keeps.
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
@@ -5441,6 +5462,8 @@ function testControl(route, query, response) {
         overlay: "roads",
       });
       break;
+    case "/__test/sent-layers":
+      return json(response, phone.sentLayers || []);
     case "/__test/signs-asked":
       return json(response, phone.signsAsked || []);
     case "/__test/esri-layer":
