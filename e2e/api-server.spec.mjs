@@ -99,8 +99,8 @@ test("an API layer's look is set on its server's page and read back", async ({ p
 
   const editor = page.locator("#serverLookEditor");
   await expect(editor.locator("[data-layer-card]")).toContainText("items");
-  // 302: Styling and Data both have options now that Details and Test are listed
-  await expect(editor.locator(".layer-parts").getByRole("tab")).toHaveText(["Styling", "Data"]);
+  // 302 327: Styling, Details and Data each have options, with Details and Test listed
+  await expect(editor.locator(".layer-parts").getByRole("tab")).toHaveText(["Styling", "Details", "Data"]);
   await expect(page.locator("#serverLayerVersion")).toContainText("Saving makes version 1.");
   const asked = page.waitForRequest((one) => one.url().includes("/look?"));
   await editor.locator("[data-hex='#E5533D']").click();
@@ -137,6 +137,8 @@ test("an API layer's look lays out its Details and tests its address", async ({ 
 
   const editor = page.locator("#serverLookEditor");
   const layout = editor.locator("[data-look-details] .details-layout");
+  // 327: the layout stands on the Details tab, as on the app's Edit layer
+  await editor.getByRole("tab", { name: "Details" }).click();
   await expect(layout).toBeVisible();
   await expect(editor.locator(".open-details")).toHaveCount(0);
   const asked = page.waitForRequest((one) => one.url().includes("/look?") && one.url().includes("details=addSection"));
@@ -156,6 +158,7 @@ test("an API layer's look lays out its Details and tests its address", async ({ 
   expect(tests[0]).toHaveProperty("server");
 
   await page.reload();
+  await page.locator("#serverLookEditor").getByRole("tab", { name: "Details" }).click();
   await expect(
     page.locator("#serverLookEditor [data-look-details]").getByRole("button", { name: "Remove section" }),
   ).toHaveCount(2);
@@ -177,6 +180,8 @@ test("an API layer's look previews its Details layout from the API's points", as
   await page.locator("[data-server-card]", { hasText: "Caffès" }).getByRole("button", { name: "View Caffès" }).click();
   await page.locator("#serverLayers").getByRole("button", { name: "items" }).click();
 
+  // 327: the preview sits beside the layout on the Details tab
+  await page.locator("#serverLookEditor").getByRole("tab", { name: "Details" }).click();
   const preview = page.locator("#serverLookEditor").getByRole("group", { name: "Preview" });
   await expect(preview).toContainText("Cafe Aroma · Feature 1 of 2");
   await expect(preview).toContainText("4.5");
