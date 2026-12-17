@@ -886,6 +886,28 @@ export interface OtherLayers {
   groups: OtherMap[];
 }
 
+/** 325 One holder as the phone's credits sheet lists them; links are web addresses only. */
+export interface MapCredit {
+  heading: string;
+  work?: string | null;
+  license?: string | null;
+  licenseURL?: string | null;
+  sourceURL?: string | null;
+  changes?: string | null;
+}
+
+export interface LayerCredits {
+  layer: string;
+  name: string;
+  credits: MapCredit[];
+}
+
+/** 325 `GET /maps/<id>/credits`: everyone the map draws from, then layer by layer. */
+export interface MapCredits {
+  contributors: MapCredit[];
+  layers: LayerCredits[];
+}
+
 export interface ServerPick {
   layer: string;
   [key: string]: unknown;
@@ -1165,6 +1187,21 @@ export interface SharePeople {
   addsMore?: boolean | null;
   /** 108 The site only reads a share; the card offers no change and says they are made in the app. */
   readOnly?: boolean;
+}
+
+/** 323 One change of a shared map, as `PeerWebHistory.Row` writes it; `at` is seconds since 1970. */
+export interface ChangeRow {
+  id: string;
+  at: number;
+  author?: string | null;
+  lines: string[];
+  canRestore: boolean;
+}
+
+/** 323 A shared map's Changes history; the card hides itself unless `isShown`. */
+export interface ChangesHistory {
+  isShown: boolean;
+  rows: ChangeRow[];
 }
 
 /** 57 What the page asks Download tiles for: its view, or the view chosen on the map. */

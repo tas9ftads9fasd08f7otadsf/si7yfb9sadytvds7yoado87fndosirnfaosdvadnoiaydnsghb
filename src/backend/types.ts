@@ -34,6 +34,7 @@ import type {
   LayerTest,
   Loading,
   MapSwitches,
+  MapCredits,
   OtherLayers,
   RoadSigns,
   RoadSignsAsk,
@@ -54,15 +55,14 @@ import type {
   ServerPick,
   SessionAnswer,
   SharePeople,
+  ChangesHistory,
   RegionNeed,
   RegionRow,
 } from "@/lib/types";
 
 /** 260 A picture added to a layer: a file, a link or a copy of one it holds, under a name. */
 export type AssetAdd =
-  | { name: string; file: Blob }
-  | { name: string; url: string; offline?: boolean }
-  | { name: string; copyOf: string };
+  { name: string; file: Blob } | { name: string; url: string; offline?: boolean } | { name: string; copyOf: string };
 
 /** What was asked for, or why not: the status and the words that came with it. */
 /** 92 An ask to edit, shown as a QR code and the four letters the phone shows too. */
@@ -102,9 +102,12 @@ export type Feature =
   | "coverage"
   | "pairing"
   | "people"
+  /** 323 A shared map's Changes with Restore: the phone, whose person confirms it. */
+  | "history"
   | "regionPackages"
   | "category"
   | "saved"
+  | "credits"
   | "publish"
   | "offline";
 
@@ -240,6 +243,10 @@ export interface Backend {
     style?: string,
   ): Promise<Answer<Portable>>;
   /** 59 Who a map, or since 68 a folder, is shared with, read off the phone's share. */
+  /** 323 The shared map's changes, newest first. */
+  history(mapID: string): Promise<Answer<ChangesHistory>>;
+  /** 323 Puts back the map as it was before a change; the phone's person confirms first (403 if nobody does). */
+  restoreChange(mapID: string, change: string): Promise<Answer<ChangesHistory>>;
   people(of: Sharer): Promise<Answer<SharePeople>>;
   /** 59 One change to the share, carried out by the phone; it answers with the people again. */
   askPeople(of: Sharer, ask: PeopleAsk): Promise<Answer<SharePeople>>;
@@ -271,6 +278,8 @@ export interface Backend {
   packages(mapID: string): Promise<Answer<Packages>>;
   /** 119 The other maps' layers, as Add layer's picker on the phone lists them. */
   otherLayers(mapID: string): Promise<Answer<OtherLayers>>;
+  /** 325 The map's credits, licences and changes, as Edit map's Credits lists them; read only. */
+  credits(mapID: string): Promise<Answer<MapCredits>>;
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;
@@ -281,6 +290,8 @@ export interface Backend {
     found?: { id: string; page: string },
   ): Promise<Answer<ServerList>>;
   findServers(page: string): Promise<Answer<FoundServers>>;
+  /** 4684 A layer's address kept as a server, read as Edit layer's Send to Servers reads it; the kept server's id. */
+  sendLayerToServers(mapID: string, layerID: string): Promise<Answer<{ server: string }>>;
   editServer(id: string, change: ServerChange): Promise<Answer<ServerList>>;
   duplicateServer(id: string): Promise<Answer<ServerList>>;
   deleteServer(id: string): Promise<Answer<ServerList>>;

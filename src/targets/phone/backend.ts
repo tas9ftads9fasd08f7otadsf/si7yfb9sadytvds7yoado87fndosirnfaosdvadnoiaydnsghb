@@ -194,6 +194,9 @@ export const backend: Backend = {
       "POST",
       picture,
     ),
+  history: (mapID) => editing(`${ROOT}/maps/${mapID}/history`, "GET"),
+  restoreChange: (mapID, change) =>
+    editing(`${ROOT}/maps/${mapID}/history?${new URLSearchParams({ restore: change })}`),
   people: (of) => editing(`${ROOT}/${peoplePathOf(of)}`, "GET"),
   askPeople: (of, ask) => editing(`${ROOT}/${peoplePathOf(of)}?${new URLSearchParams(peopleQueryOf(ask))}`),
 
@@ -230,6 +233,7 @@ export const backend: Backend = {
   testLayer: (mapID, layerID) =>
     editing(`${ROOT}/maps/${mapID}/layer-test?${new URLSearchParams({ layer: layerID })}`, "GET"),
   packages: (mapID) => editing(`${ROOT}/maps/${mapID}/packages`, "GET"),
+  credits: (mapID) => editing(`${ROOT}/maps/${mapID}/credits`, "GET"),
   otherLayers: (mapID) => editing(`${ROOT}/maps/${mapID}/other-layers`, "GET"),
   addCopies: (mapID, layers) =>
     editing(`${ROOT}/maps/${mapID}/add-copies?${new URLSearchParams({ layers: layers.join(",") })}`),
@@ -243,6 +247,8 @@ export const backend: Backend = {
         ...(found ? { found: found.id, page: found.page } : {}),
       })}`,
     ),
+  sendLayerToServers: (mapID, layerID) =>
+    editing(`${ROOT}/maps/${mapID}/send-layer-to-servers?${new URLSearchParams({ layer: layerID })}`),
   findServers: (page) => editing(`${ROOT}/find-servers?${new URLSearchParams({ page })}`, "GET"),
   editServer: (id, { name, symbol, tintHex }) => {
     const asked = Object.entries({ name, symbol, tint: tintHex }).filter(([, value]) => value !== undefined);

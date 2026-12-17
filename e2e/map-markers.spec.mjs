@@ -69,11 +69,11 @@ test("the colour section follows the mark", async ({ page, request }) => {
   const panel = await open(page, request, "drawn-file");
   await expect(panel.getByRole("group", { name: "Dot colour" })).toBeVisible();
   await panel.getByRole("tab", { name: "Mark" }).click();
-  await panel.getByRole("combobox", { name: "Mark" }).selectOption("circled");
+  await panel.getByRole("combobox", { name: "Mark", exact: true }).selectOption("circled");
   await panel.getByRole("tab", { name: "Colour" }).click();
   await expect(panel.getByRole("group", { name: "Circle colour" })).toBeVisible();
   await panel.getByRole("tab", { name: "Mark" }).click();
-  await panel.getByRole("combobox", { name: "Mark" }).selectOption("alone");
+  await panel.getByRole("combobox", { name: "Mark", exact: true }).selectOption("alone");
   await panel.getByRole("tab", { name: "Colour" }).click();
   await expect(panel.getByRole("group", { name: "Icon colour" })).toBeVisible();
 });

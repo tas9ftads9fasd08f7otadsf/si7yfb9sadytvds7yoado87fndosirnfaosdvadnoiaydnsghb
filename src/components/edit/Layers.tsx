@@ -26,6 +26,7 @@ import { Sym } from "../ui/Sym";
 import { LayerTaps } from "./LayerTaps";
 import { LayerCard, LayerTabs } from "./LayerPage";
 import { OptionsPanel } from "./OptionsPanel";
+import { SendToServers } from "./SendToServers";
 
 /** 141 The kind, and beside it what the phone holds of the layer where it sent a size. */
 const kindLine = (listed: SharedLayer) => [listed.kind, heldSize(listed.bytes)].filter(Boolean).join(" \u00B7 ");
@@ -196,6 +197,10 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
               serverLook={serverLook}
               part={parted ? part : undefined}
             />
+          ) : null}
+          {/* 4684 a layer with an address of its own can keep it for other layers */}
+          {shows("data") && sections?.some((each) => each.key === "address" && each.value?.trim()) ? (
+            <SendToServers layer={layer.id} />
           ) : null}
           {shows("general") ? (
             <div className="buttons">
