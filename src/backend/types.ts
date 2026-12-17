@@ -34,6 +34,7 @@ import type {
   LayerTest,
   Loading,
   MapSwitches,
+  MapKeys,
   OtherLayers,
   RoadSigns,
   RoadSignsAsk,
@@ -105,6 +106,7 @@ export type Feature =
   | "regionPackages"
   | "category"
   | "saved"
+  | "mapKeys"
   | "publish"
   | "offline";
 
@@ -271,6 +273,10 @@ export interface Backend {
   packages(mapID: string): Promise<Answer<Packages>>;
   /** 119 The other maps' layers, as Add layer's picker on the phone lists them. */
   otherLayers(mapID: string): Promise<Answer<OtherLayers>>;
+  /** 326 The keys a copied map came without; a value is only ever written, never read back. */
+  mapKeys(mapID: string): Promise<Answer<MapKeys>>;
+  /** 326 Keys entered by their ids; the phone writes them and answers with what is still missing. */
+  enterMapKeys(mapID: string, values: Record<string, string>): Promise<Answer<MapKeys>>;
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;

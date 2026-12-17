@@ -886,6 +886,22 @@ export interface OtherLayers {
   groups: OtherMap[];
 }
 
+/** 326 A key a copied map came without; the phone names it, never says what it holds. */
+export interface MissingKey {
+  id: string;
+  host: string;
+  name: string;
+  place: "header" | "query";
+  label: string;
+}
+
+/** 326 `GET`/`POST /maps/<id>/keys`: what is still missing, and the author's note and manual. */
+export interface MapKeys {
+  keys: MissingKey[];
+  note?: string | null;
+  manual?: string | null;
+}
+
 export interface ServerPick {
   layer: string;
   [key: string]: unknown;

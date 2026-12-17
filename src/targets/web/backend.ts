@@ -753,6 +753,8 @@ export function createBackend(parts: Parts): Backend {
     changeEsriService,
     coverage: adding,
     coveragePlaces: adding,
+    mapKeys: adding,
+    enterMapKeys: adding,
     publishOffer: adding,
     publishSend: adding,
     publishAnswer: adding,
