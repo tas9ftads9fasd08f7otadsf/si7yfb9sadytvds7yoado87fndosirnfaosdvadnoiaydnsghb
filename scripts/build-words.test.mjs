@@ -146,16 +146,17 @@ describe("a rikimaps checkout", () => {
 });
 
 // When RIKIMAPS_DIR is a checkout of the real tables, the list and every table are whole.
+// 328 rikimaps #4054 left the app English, German and Slovak, so the site speaks those
 describe.skipIf(!process.env.RIKIMAPS_DIR)("the real tables", () => {
   it("make a file for every language, with English wherever one has no translation", async () => {
     const files = await fromCheckout(process.env.RIKIMAPS_DIR);
     const languages = JSON.parse(files["words/languages.json"]);
-    expect(languages).toContain("en");
-    expect(languages.length).toBeGreaterThan(50);
-    const czech = JSON.parse(files["words/cs.json"]).words;
+    expect([...languages].sort()).toEqual(["de", "en", "sk"]);
+    const german = JSON.parse(files["words/de.json"]).words;
     const english = JSON.parse(files["words/en.json"]).words;
-    expect(Object.keys(czech)).toEqual(Object.keys(english));
-    expect(czech.maps).not.toBe(english.maps);
+    expect(Object.keys(german)).toEqual(Object.keys(english));
+    expect(german.signInTitle).not.toBe(english.signInTitle);
+    expect(english.signInTitle).toBe("Sign in to Riki Maps");
     expect(english.app).toBe("Riki Maps");
     expect(Object.values(english).join("").replace("50%", "")).not.toContain("%");
   });
