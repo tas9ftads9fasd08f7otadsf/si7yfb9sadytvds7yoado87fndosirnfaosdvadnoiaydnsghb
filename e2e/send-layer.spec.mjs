@@ -24,7 +24,7 @@ test("a layer's address is sent to Servers", async ({ page, request }) => {
   await expect(row.locator(`[data-send-to-servers='${layer}']`)).toContainText("Added");
   expect(await (await request.get("/__test/sent-layers")).json()).toEqual([layer]);
   await page.locator("#railServers").click();
-  await expect(page.locator("[data-server-card]")).toContainText("tiles.example");
+  await expect(page.locator("[data-server-card]", { hasText: "tiles.example" })).toHaveCount(1);
 });
 
 // 4684: General and Styling hold no address, so no button is drawn there.
