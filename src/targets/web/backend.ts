@@ -722,6 +722,7 @@ export function createBackend(parts: Parts): Backend {
     addServiceLayers,
     addServer: adding,
     findServers: adding,
+    sendLayerToServers: adding,
     editServer: adding,
     duplicateServer: adding,
     deleteServer: adding,

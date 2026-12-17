@@ -61,9 +61,7 @@ import type {
 
 /** 260 A picture added to a layer: a file, a link or a copy of one it holds, under a name. */
 export type AssetAdd =
-  | { name: string; file: Blob }
-  | { name: string; url: string; offline?: boolean }
-  | { name: string; copyOf: string };
+  { name: string; file: Blob } | { name: string; url: string; offline?: boolean } | { name: string; copyOf: string };
 
 /** What was asked for, or why not: the status and the words that came with it. */
 /** 92 An ask to edit, shown as a QR code and the four letters the phone shows too. */
@@ -288,6 +286,8 @@ export interface Backend {
     found?: { id: string; page: string },
   ): Promise<Answer<ServerList>>;
   findServers(page: string): Promise<Answer<FoundServers>>;
+  /** 4684 A layer's address kept as a server, read as Edit layer's Send to Servers reads it; the kept server's id. */
+  sendLayerToServers(mapID: string, layerID: string): Promise<Answer<{ server: string }>>;
   editServer(id: string, change: ServerChange): Promise<Answer<ServerList>>;
   duplicateServer(id: string): Promise<Answer<ServerList>>;
   deleteServer(id: string): Promise<Answer<ServerList>>;
