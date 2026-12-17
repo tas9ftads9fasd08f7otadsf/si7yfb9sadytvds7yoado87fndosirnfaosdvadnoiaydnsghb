@@ -1259,6 +1259,8 @@ function lookSections(layer) {
 
 // 2998: Edit layer's feature styling, as `PeerWebLayerOptions+Features` lists it for a drawn file.
 const FEATURE_SWITCHES = ["distinctColours", "grouping"];
+// 391: Map content's marker question, what to draw, and an area's fill and border.
+const CONTENT_KEYS = ["hidesMarks", "mapContent", "fillOpacity", "borderColour", "borderNone", "borderDash"];
 const FEATURE_KEYS = [
   ...FEATURE_SWITCHES,
   "lineWidth",
@@ -1270,6 +1272,7 @@ const FEATURE_KEYS = [
   "colourMode",
   "colourKey",
   "stacking",
+  ...CONTENT_KEYS,
 ];
 const API_KEYS = ["line", "status", "colour"];
 // 293: what the Buses answer carried for each key, commonest first, as the phone reads its kept answer.
@@ -1449,6 +1452,98 @@ function apiPointSections(layer) {
 const bare = (written) => (written || "").trim().replace(/^\{/, "").replace(/\}$/, "").trim() || undefined;
 const DRAWN_VALUES = ["Hiking", "Skiing"];
 
+// 391: as `PeerWebLayerOptions.shapeBorder`: the fill, then the border unless there is none.
+function borderSections(layer) {
+  const none = layer.borderHex === "";
+  const found = [
+    {
+      kind: "slider",
+      title: "Fill",
+      footnote: "",
+      key: "fillOpacity",
+      layerScoped: true,
+      value: String(layer.fillOpacity ?? 0.18),
+      range: [0, 1, 0.05],
+      ends: ["Clear", "Solid"],
+    },
+    {
+      kind: "switch",
+      title: "Border",
+      footnote: "Automatic borders in the fill's colour; None leaves the areas unbordered.",
+      key: "borderNone",
+      label: "None",
+      isOn: none,
+      layerScoped: true,
+    },
+  ];
+  if (!none) {
+    found.push(
+      {
+        kind: "colour",
+        title: "",
+        footnote: "",
+        key: "borderColour",
+        layerScoped: true,
+        value: layer.borderHex || null,
+        automatic: "#0A84FF",
+        palette: ["#E5533D", "#2E9E5B"],
+      },
+      {
+        kind: "choice",
+        title: "Border line",
+        footnote: "",
+        key: "borderDash",
+        layerScoped: true,
+        value: layer.borderDash || "solid",
+        options: ["solid", "dashed", "dotted"].map((id) => ({ id, title: id[0].toUpperCase() + id.slice(1), detail: "" })),
+      },
+    );
+  }
+  return found.map((one) => ({ ...one, aspect: "linesAndAreas" }));
+}
+
+// 391: the app's Map content questions, on no tab, and the tabs a choice leaves (`FeatureStyleAspect.offered`).
+function withContent(layer, base) {
+  if (!layer.drawn || layer.layout) return base;
+  const hidden = layer.hidesMarks === true;
+  const choices = layer.apiPoints ? ["designed", "layersOwn"] : ["shape", "layersOwn"];
+  const chosen = hidden ? "none" : layer.ownMarker ? "layersOwn" : choices[0];
+  const asked = [
+    {
+      kind: "choice",
+      title: "Show a marker on the map?",
+      footnote: hidden ? "Nothing is drawn for the features; their text can still show." : "",
+      key: "hidesMarks",
+      layerScoped: true,
+      value: hidden ? "1" : "0",
+      options: [
+        { id: "0", title: "Yes, show", detail: "" },
+        { id: "1", title: "No marker", detail: "" },
+      ],
+    },
+    ...(hidden
+      ? []
+      : [
+          {
+            kind: "choice",
+            title: "What to draw",
+            footnote: "",
+            key: "mapContent",
+            layerScoped: true,
+            value: chosen,
+            options: choices.map((id) => ({ id, title: id === "layersOwn" ? "The layer’s own marker" : id, detail: "" })),
+          },
+        ]),
+  ];
+  const kept =
+    chosen === "none"
+      ? ["text", "shown"]
+      : chosen === "layersOwn"
+        ? ["mark", "text", "shown", "stacking"]
+        : ["colour", "mark", "text", "shown", "stacking", "linesAndAreas"];
+  return [...asked, ...base.filter((one) => !one.aspect || kept.includes(one.aspect))];
+}
+
 function featureSections(layer) {
   const shown = layer.shownValues || DRAWN_VALUES;
   const every = shown.length === DRAWN_VALUES.length;
@@ -1464,6 +1559,7 @@ function featureSections(layer) {
       range: [0.5, 5, 0.25],
       ends: ["Hairline", "Bold"],
     },
+    ...borderSections(layer),
     {
       kind: "colour",
       title: "",
@@ -1660,6 +1756,15 @@ function editFeatures(layer, query, key) {
   if (FEATURE_SWITCHES.includes(key)) layer[key] = value === "1";
   if (key === "stacking") layer.stacking = layer.picksStacking ? value : value === "1";
   if (key === "crowding") layer.crowding = value;
+  if (key === "hidesMarks") layer.hidesMarks = value === "1";
+  if (key === "mapContent") {
+    layer.hidesMarks = value === "none";
+    layer.ownMarker = value === "layersOwn";
+  }
+  if (key === "fillOpacity") layer.fillOpacity = value.trim() ? Math.min(1, Math.max(0, Number(value))) : undefined;
+  if (key === "borderColour") layer.borderHex = value.trim().toUpperCase() || undefined;
+  if (key === "borderNone") layer.borderHex = value === "1" ? "" : undefined;
+  if (key === "borderDash") layer.borderDash = value === "solid" ? undefined : value;
   if (key === "lineWidth") layer.lineWidthScale = Number(value);
   if (key === "valueTint") layer.valueTints = { ...layer.valueTints, [value]: query.get("ink") || undefined };
   const shown = new Set(layer.shownValues || DRAWN_VALUES);
@@ -1676,7 +1781,7 @@ function editFeatures(layer, query, key) {
 }
 
 // 64: Edit layer's Mark rows, as `PeerWebLayerMarks` lists them for a layer whose points the app draws.
-const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour", "pointHeading"];
+const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour", "pointHeading", "pointAsset"];
 const MARK_ICONS = [
   ["mappin", "Places"],
   ["house.fill", "Places"],
@@ -1710,6 +1815,30 @@ function fileStacking(layer) {
 }
 
 function markSections(layer) {
+  if (layer.hidesMarks) return [];
+  if (layer.ownMarker) {
+    return [
+      {
+        kind: "text",
+        title: "Asset name",
+        footnote: "The layer's assets: ",
+        key: "pointAsset",
+        layerScoped: true,
+        value: "{icon}",
+        keys: ["icon"],
+      },
+      {
+        kind: "slider",
+        title: "Point size",
+        footnote: "",
+        key: "pointSize",
+        layerScoped: true,
+        value: String(layer.pointSizeScale || 1),
+        range: [0.5, 4, 0.25],
+        ends: ["Dot", "Large"],
+      },
+    ].map((one) => ({ ...one, aspect: "mark" }));
+  }
   const kind = markOf(layer);
   const found = [
     {
@@ -1799,6 +1928,9 @@ function editMarks(layer, query, key) {
   } else if (key === "pointHeading") {
     if (value.length > 512) return false;
     layer.pointHeadingKey = bare(value) || undefined;
+  } else if (key === "pointAsset") {
+    if (!layer.ownMarker || value.length > 512) return false;
+    layer.pointAsset = value;
   } else if (key === "pointSize") {
     layer.pointSizeScale = Number(value);
   } else if (key === "circlePadding") {
@@ -3190,7 +3322,8 @@ function editLook(look, query) {
 function layerOptions(each) {
   const hidden = (style) => style.adjustments?.hiddenSkiKinds || [];
   const anyDraws = (key) => each.styles.some((style) => style.adjustments?.[key] !== true);
-  const sections = (layer) => {
+  const sections = (layer) => withContent(layer, baseSections(layer));
+  const baseSections = (layer) => {
     if (layer.overlay === "ski") {
       return [
         ...lookSections(layer),
