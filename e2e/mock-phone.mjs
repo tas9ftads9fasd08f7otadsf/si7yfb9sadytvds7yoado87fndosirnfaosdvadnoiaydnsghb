@@ -3924,6 +3924,7 @@ function deletionOf(each) {
 }
 
 // 325: as `PeerWebCredits.listing` reads `MapDefinition.contributors`: each holder once, top layer first.
+// The mock's layers are already the card's, top first.
 function creditsOf(each) {
   const plain = ({ heading, work, license, licenseURL, sourceURL, changes }) => ({
     heading,
@@ -3933,8 +3934,7 @@ function creditsOf(each) {
     sourceURL,
     changes,
   });
-  const layers = [...each.layers]
-    .reverse()
+  const layers = each.layers
     .filter((layer) => (layer.credits ?? []).length > 0)
     .map((layer) => ({ layer: layer.id, name: layer.name, credits: layer.credits.map(plain) }));
   const seen = new Set();
