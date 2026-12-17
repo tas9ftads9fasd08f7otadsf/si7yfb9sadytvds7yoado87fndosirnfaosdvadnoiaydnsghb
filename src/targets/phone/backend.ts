@@ -233,6 +233,11 @@ export const backend: Backend = {
   testLayer: (mapID, layerID) =>
     editing(`${ROOT}/maps/${mapID}/layer-test?${new URLSearchParams({ layer: layerID })}`, "GET"),
   packages: (mapID) => editing(`${ROOT}/maps/${mapID}/packages`, "GET"),
+  mapKeys: (mapID) => editing(`${ROOT}/maps/${mapID}/keys`, "GET"),
+  enterMapKeys: (mapID, values) =>
+    editing(`${ROOT}/maps/${mapID}/keys`, "POST", JSON.stringify({ keys: values }), undefined, {
+      "Content-Type": "application/json",
+    }),
   credits: (mapID) => editing(`${ROOT}/maps/${mapID}/credits`, "GET"),
   otherLayers: (mapID) => editing(`${ROOT}/maps/${mapID}/other-layers`, "GET"),
   addCopies: (mapID, layers) =>

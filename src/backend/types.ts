@@ -34,6 +34,7 @@ import type {
   LayerTest,
   Loading,
   MapSwitches,
+  MapKeys,
   MapCredits,
   OtherLayers,
   RoadSigns,
@@ -62,7 +63,9 @@ import type {
 
 /** 260 A picture added to a layer: a file, a link or a copy of one it holds, under a name. */
 export type AssetAdd =
-  { name: string; file: Blob } | { name: string; url: string; offline?: boolean } | { name: string; copyOf: string };
+  | { name: string; file: Blob }
+  | { name: string; url: string; offline?: boolean }
+  | { name: string; copyOf: string };
 
 /** What was asked for, or why not: the status and the words that came with it. */
 /** 92 An ask to edit, shown as a QR code and the four letters the phone shows too. */
@@ -107,6 +110,7 @@ export type Feature =
   | "regionPackages"
   | "category"
   | "saved"
+  | "mapKeys"
   | "credits"
   | "publish"
   | "offline";
@@ -278,6 +282,10 @@ export interface Backend {
   packages(mapID: string): Promise<Answer<Packages>>;
   /** 119 The other maps' layers, as Add layer's picker on the phone lists them. */
   otherLayers(mapID: string): Promise<Answer<OtherLayers>>;
+  /** 326 The keys a copied map came without; a value is only ever written, never read back. */
+  mapKeys(mapID: string): Promise<Answer<MapKeys>>;
+  /** 326 Keys entered by their ids; the phone writes them and answers with what is still missing. */
+  enterMapKeys(mapID: string, values: Record<string, string>): Promise<Answer<MapKeys>>;
   /** 325 The map's credits, licences and changes, as Edit map's Credits lists them; read only. */
   credits(mapID: string): Promise<Answer<MapCredits>>;
   /** 119 The ticked layers taken as copies; the map comes back. */

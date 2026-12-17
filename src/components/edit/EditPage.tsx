@@ -24,6 +24,7 @@ import { EsriServices } from "./EsriServices";
 import { Languages } from "./Languages";
 import { Layers } from "./Layers";
 import { Lock } from "./Lock";
+import { MapKeys } from "./MapKeys";
 import { MinimumVersion } from "./MinimumVersion";
 import { Offline } from "./Offline";
 import { OpensAt } from "./OpensAt";
@@ -146,6 +147,7 @@ function EditFields() {
             <Languages portable={portable} />
           </div>
           <Category portable={portable} />
+          <MapKeys />
           <div className="list map-actions">
             {offers("duplicateMap") ? (
               <button type="button" className="row add" id="duplicateMap" onClick={() => void duplicateMap()}>
