@@ -3817,6 +3817,51 @@ function switches(each) {
 // 118: Face ID as the test sets it: yes or no, after a wait, or no passcode.
 const face = () => (phone.face ??= { answers: true, asks: 0, wait: 0, hasPasscode: true });
 
+// 323: a shared map's Changes, newest first, as `PeerWebHistory.Listing` writes them.
+function historyOf(each) {
+  const now = Math.floor(Date.now() / 1000);
+  phone.histories ??= {};
+  return (phone.histories[each.id] ??= [
+    { id: "C3000000-0000-4000-8000-000000000003", at: now - 600, author: "Rita", lines: ["Added the layer Huts"] },
+    {
+      id: "C2000000-0000-4000-8000-000000000002",
+      at: now - 7200,
+      author: null,
+      lines: ["Renamed the map", "High Tatras"],
+    },
+    { id: "C1000000-0000-4000-8000-000000000001", at: now - 172_800, author: "Rita", lines: ["Made the map"] },
+  ]);
+}
+
+function historyListing(each) {
+  const shared = phone.shares[each.id] != null;
+  const role = phone.shares[each.id]?.role ?? "owner";
+  if (!shared || role === "reader") return { isShown: false, rows: [] };
+  const rows = historyOf(each);
+  return { isShown: true, rows: rows.map((row, index) => ({ ...row, canRestore: index + 1 < rows.length })) };
+}
+
+// 323: as `PeerWebHistory` and `PeerWebSharing`: Face ID first, 403 when nobody confirms.
+async function historyRestore(each, query, response) {
+  const listing = historyListing(each);
+  if (!listing.isShown) return send(response, 403, "This map is shared with this phone to look at, not to change");
+  const found = listing.rows.find((row) => row.id === query.get("restore"));
+  if (!found) return send(response, 404, "That change is no longer in the history");
+  if (!found.canRestore) return send(response, 409, "The oldest change has no earlier map to go back to");
+  if (!face().hasPasscode) return send(response, 409, "Set a passcode in the phone's Settings first");
+  face().asks += 1;
+  if (face().wait) await new Promise((done) => setTimeout(done, face().wait));
+  if (!face().answers) return send(response, 403, "Not confirmed on the phone: answer Face ID or the passcode there");
+  historyOf(each).unshift({
+    id: randomUUID().toUpperCase(),
+    at: Math.floor(Date.now() / 1000),
+    author: null,
+    lines: [`Undid: ${found.lines[0]}`],
+  });
+  each.revision += 1;
+  return json(response, historyListing(each));
+}
+
 // 118: as `PeerWebLock.offered`: only the owner of a shared map may move it.
 function lockOf(each) {
   const mayChange = phone.ownsSettings && face().hasPasscode;
@@ -4855,6 +4900,13 @@ async function answer(request, response) {
       return send(response, 403, "Your role on this map does not allow that");
     }
     return json(response, roster(each.id));
+  }
+  if (parts[4] === "history" && parts.length === 5) {
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    if (method === "POST") return historyRestore(each, url.searchParams, response);
+    return json(response, historyListing(each));
   }
   if (parts[4] === "publish" && parts.length === 5 && (method === "GET" || method === "POST")) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
