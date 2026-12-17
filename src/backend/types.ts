@@ -288,8 +288,8 @@ export interface Backend {
     found?: { id: string; page: string },
   ): Promise<Answer<ServerList>>;
   findServers(page: string): Promise<Answer<FoundServers>>;
-  /** 4684 A layer's address kept as a server, read by the phone as Edit layer's Send to Servers reads it. */
-  sendLayerToServers(mapID: string, layerID: string): Promise<Answer<ServerList>>;
+  /** 4684 A layer's address kept as a server, read as Edit layer's Send to Servers reads it; the kept server's id. */
+  sendLayerToServers(mapID: string, layerID: string): Promise<Answer<{ server: string }>>;
   editServer(id: string, change: ServerChange): Promise<Answer<ServerList>>;
   duplicateServer(id: string): Promise<Answer<ServerList>>;
   deleteServer(id: string): Promise<Answer<ServerList>>;

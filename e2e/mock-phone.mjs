@@ -4872,7 +4872,7 @@ async function answer(request, response) {
     return json(response, roadSigns(url.searchParams));
   }
   if (method === "POST" && parts[4] === "send-layer-to-servers" && parts.length === 5) {
-    // 4684: as `PeerWebSendLayer` answers: the address read, then kept and listed among the servers.
+    // 4684: as `PeerWebSendLayerRules.answer` answers: the address read, kept, and its id said.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     const layer = each.layers.find((one) => one.id === url.searchParams.get("layer"));
@@ -4883,14 +4883,15 @@ async function answer(request, response) {
       return send(response, 409, "A saved server already reaches this address.");
     }
     phone.sentLayers = [...(phone.sentLayers ?? []), layer.id];
+    const server = randomUUID().toUpperCase();
     phone.addedServers.push({
-      id: randomUUID().toUpperCase(),
+      id: server,
       name: new URL(address.replace(/\{[^}]*\}/g, "0")).host,
       line: SERVER_KIND_LINES.tiles,
       address,
       rows: [],
     });
-    return json(response, listedServers());
+    return json(response, { server });
   }
   if (parts[4] === "layer-test" && parts.length === 5) {
     // 60: as `PeerWebLayerKeys.test`: the address asked with the values the phone keeps.

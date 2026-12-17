@@ -11,10 +11,11 @@ describe("Send to Servers", () => {
     vi.restoreAllMocks();
   });
 
-  // 4684 the phone reads the layer's address; the servers it answers with replace the page's
-  it("asks the phone for the layer and takes the servers it answers with", async () => {
-    const answer = { servers: [{ id: "S", name: "tiles.test", line: "Tile server", rows: [] }] };
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(answer)));
+  // 4684 the phone reads the layer's address and names the kept server; the list is asked after
+  it("asks the phone for the layer, then lists the servers with the kept one", async () => {
+    const listed = { servers: [{ id: "S", name: "tiles.test", line: "Tile server", rows: [] }] };
+    const fetcher = vi.fn(async (asked: unknown) =>
+      new Response(JSON.stringify(String(asked).includes("send-layer") ? { server: "S" } : listed)));
     vi.stubGlobal("fetch", fetcher);
     useViewer.setState({ editToken: "t", mapID: "M" });
     render(<SendToServers layer="L1" />);

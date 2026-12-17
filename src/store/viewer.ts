@@ -1669,9 +1669,10 @@ export async function addServer(
 export async function sendLayerToServers(layerID: string): Promise<boolean> {
   const mapID = get().mapID;
   if (!mapID) return false;
-  const servers = told(await editing(() => backend.sendLayerToServers(mapID, layerID)));
-  if (!servers) return false;
-  set({ servers });
+  const sent = told(await editing(() => backend.sendLayerToServers(mapID, layerID)));
+  if (!sent) return false;
+  // The phone answers with the kept server alone; its list is asked as the Servers page asks it.
+  await loadServers();
   return true;
 }
 
