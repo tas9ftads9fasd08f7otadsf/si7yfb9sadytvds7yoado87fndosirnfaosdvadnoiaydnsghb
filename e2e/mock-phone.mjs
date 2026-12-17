@@ -1495,7 +1495,11 @@ function borderSections(layer) {
         key: "borderDash",
         layerScoped: true,
         value: layer.borderDash || "solid",
-        options: ["solid", "dashed", "dotted"].map((id) => ({ id, title: id[0].toUpperCase() + id.slice(1), detail: "" })),
+        options: ["solid", "dashed", "dotted"].map((id) => ({
+          id,
+          title: id[0].toUpperCase() + id.slice(1),
+          detail: "",
+        })),
       },
     );
   }
@@ -1531,7 +1535,11 @@ function withContent(layer, base) {
             key: "mapContent",
             layerScoped: true,
             value: chosen,
-            options: choices.map((id) => ({ id, title: id === "layersOwn" ? "The layer’s own marker" : id, detail: "" })),
+            options: choices.map((id) => ({
+              id,
+              title: id === "layersOwn" ? "The layer’s own marker" : id,
+              detail: "",
+            })),
           },
         ]),
   ];
@@ -1781,7 +1789,15 @@ function editFeatures(layer, query, key) {
 }
 
 // 64: Edit layer's Mark rows, as `PeerWebLayerMarks` lists them for a layer whose points the app draws.
-const MARK_KEYS = ["pointMark", "pointIcon", "pointSize", "circlePadding", "pointIconColour", "pointHeading", "pointAsset"];
+const MARK_KEYS = [
+  "pointMark",
+  "pointIcon",
+  "pointSize",
+  "circlePadding",
+  "pointIconColour",
+  "pointHeading",
+  "pointAsset",
+];
 const MARK_ICONS = [
   ["mappin", "Places"],
   ["house.fill", "Places"],
