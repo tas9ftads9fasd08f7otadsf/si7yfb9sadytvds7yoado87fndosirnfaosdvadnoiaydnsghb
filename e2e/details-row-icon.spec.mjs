@@ -20,7 +20,7 @@ async function openRows(page) {
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
-  await layerPart(row, "Styling");
+  await layerPart(row, "Details");
   // 95 the layout opens as W16's page, the rows block's settings once its card is picked
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await pickPart(page, "Info rows");

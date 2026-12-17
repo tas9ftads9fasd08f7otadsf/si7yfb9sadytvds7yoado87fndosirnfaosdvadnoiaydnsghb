@@ -89,22 +89,25 @@ describe("an API server's layer look", () => {
     vi.unstubAllGlobals();
   });
 
+  // 327 the look's tabs follow the app's Edit layer: Styling, Details, Data
   it("reads the look off the phone and lists its tabs", async () => {
     const fetcher = answering(look());
     await open();
     expect(fetcher.mock.calls[0]![0]).toBe("/riki/v1/server-look?server=s&layer=items");
     expect(screen.getByText("items")).toBeTruthy();
     // a look has no General: its name, order and removal are a map's layer's
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Styling", "Data"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Styling", "Details", "Data"]);
     expect(screen.getByRole("group", { name: "Colour" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Data" }));
     expect(screen.getByLabelText("Address")).toBeTruthy();
   });
 
-  // 302 Details is laid out on the page itself, not behind a map's Details screen
+  // 302 Details is laid out on the page, not behind a map's Details screen; 327 on its tab
   it("lays the Details layout out inline, where a map's layer opens a screen", async () => {
     answering(look());
     await open();
+    expect(document.querySelector("[data-look-details]")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Details" }));
     expect(document.querySelector("[data-look-details='L1']")).toBeTruthy();
     expect(document.querySelector(".open-details")).toBeNull();
     expect(screen.getByRole("button", { name: "Remove Text" })).toBeTruthy();
@@ -112,11 +115,12 @@ describe("an API server's layer look", () => {
     expect(document.querySelector("[data-look-details]")).toBeNull();
   });
 
-  // 302 a layout change is the server's, sent with the look's layer, and the look answers whole
+  // 302 327 a layout change is the server's, sent with the look's layer, answered whole
   it("sends a layout change as the look's and takes the layout the phone answers", async () => {
     const changed = { ...layout, sections: [...layout.sections, { name: "Section 2", blocks: [] }] };
     const fetcher = answering(look(), look({ sections: [colour, address, { ...details, layout: changed }, test] }));
     await open();
+    fireEvent.click(screen.getByRole("tab", { name: "Details" }));
     fireEvent.click(screen.getByRole("button", { name: "Add section" }));
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
     const sent = new URL(String(fetcher.mock.calls[1]![0]), "http://phone");

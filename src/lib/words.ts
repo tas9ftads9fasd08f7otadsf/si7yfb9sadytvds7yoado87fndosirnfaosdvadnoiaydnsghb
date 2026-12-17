@@ -546,6 +546,8 @@ export const ENGLISH = {
   duplicateMap: "Duplicate map",
   deleteMap: "Delete map",
   deleteAction: "Delete",
+  answersTaps: "Answers taps",
+  whenTapped: "When it is tapped",
   creditsTitle: "Credits",
   creditsSheet: "Credits & copyrights",
   creditsHint: "Shows whose data this draws and on what terms",

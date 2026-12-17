@@ -18,7 +18,7 @@ async function openLayout(page) {
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Stops']") });
   await row.getByRole("button", { name: "Options" }).click();
-  await layerPart(row, "Styling");
+  await layerPart(row, "Details");
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await page.locator("#details .layout-pane").waitFor();
   return page.locator("#details");
@@ -133,7 +133,7 @@ test("a layer the phone takes no rules for has no Rules row", async ({ page, req
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
-  await layerPart(row, "Styling");
+  await layerPart(row, "Details");
   await page.locator("[data-options='6F1E2A10-0000-4000-8000-0000000000A5'] [data-layer-details]").click();
   await page.locator("#details .layout-pane").waitFor();
   await pickPart(page, "Text");

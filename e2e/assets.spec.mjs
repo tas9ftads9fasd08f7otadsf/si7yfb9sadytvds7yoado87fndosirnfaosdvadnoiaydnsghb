@@ -17,7 +17,7 @@ async function openAssets(page) {
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Stops']") });
   await row.getByRole("button", { name: "Options" }).click();
-  await layerPart(row, "Data");
+  await layerPart(row, "Details");
   // 260 the Data row says how many pictures and how many are not used
   const open = page.locator(`[data-options='${layer}'] [data-layer-assets]`);
   await expect(open).toContainText("4 pictures · 2 not used");
@@ -163,7 +163,7 @@ test("the Details layout follows a rename and a delete", async ({ page }) => {
   await expect(page.locator("#assets .totals")).toHaveText("3 pictures · 2 not used");
 
   await panel.locator("#assetsDone").click();
-  await layerPart(page.locator(`#editBody [data-layer='${layer}']`), "Styling");
+  await layerPart(page.locator(`#editBody [data-layer='${layer}']`), "Details");
   await page.locator(`[data-options='${layer}'] [data-layer-details]`).click();
   await page.locator("#details .layout-pane").waitFor();
   await page.locator("#details .layout-pane .layout-item[data-handle='p2'] .part-card").click();
@@ -189,7 +189,7 @@ test("a layer without assets offers no Assets row", async ({ page, request }) =>
   await page.locator("#editButton").click();
   const row = page.locator("#editBody .layer-item", { has: page.locator("input[value='Trams']") });
   await row.getByRole("button", { name: "Options" }).click();
-  await layerPart(row, "Styling");
+  await layerPart(row, "Details");
   await page.locator("[data-options='6F1E2A10-0000-4000-8000-0000000000A5'] [data-layer-details]").waitFor();
   await expect(page.locator("[data-layer-assets]")).toHaveCount(0);
 });

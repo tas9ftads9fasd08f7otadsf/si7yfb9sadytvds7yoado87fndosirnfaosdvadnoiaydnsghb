@@ -208,22 +208,25 @@ describe("Edit layer's card and parts", () => {
     expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  // 289 (260) the app's Details is a row on Styling, and its pictures are a row of Data
-  it("splits the Details section: its layout on Styling, its pictures on Data", () => {
+  // 327 the Details section has its own part, as the app's: its layout and its pictures
+  it("puts the Details section's layout and pictures on a Details tab", () => {
     open([appearance, details]);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["General", "Styling", "Data"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["General", "Styling", "Details"]);
     fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
-    expect(document.querySelector("[data-layer-details]")).toBeTruthy();
-    expect(document.querySelector("[data-layer-assets]")).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
     expect(document.querySelector("[data-layer-details]")).toBeNull();
+    expect(document.querySelector("[data-layer-assets]")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Details" }));
+    expect(document.querySelector("[data-layer-details]")).toBeTruthy();
     expect(document.querySelector("[data-layer-assets]")?.textContent).toContain("1 pictures · 1 not used");
   });
 
-  // 289 (260) a layout with no pictures list sends no Assets row, so no Data tab for it either
-  it("offers no Data tab for a Details section with no pictures listed", () => {
+  // 327 (260) a layout with no pictures list keeps its Details tab, without the Assets row
+  it("keeps the Details tab, without pictures, for a layout with no pictures listed", () => {
     open([{ ...details, layout: { ...layout, assets: undefined } }]);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["General", "Styling"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["General", "Styling", "Details"]);
+    fireEvent.click(screen.getByRole("tab", { name: "Details" }));
+    expect(document.querySelector("[data-layer-details]")).toBeTruthy();
+    expect(document.querySelector("[data-layer-assets]")).toBeNull();
   });
 
   // 289 (172) the server's banner stands above every part, as the app's does

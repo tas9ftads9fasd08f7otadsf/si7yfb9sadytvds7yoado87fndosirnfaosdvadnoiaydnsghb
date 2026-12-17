@@ -41,4 +41,31 @@ describe("layer parts", () => {
     expect(isAppearance({ kind: "choice", key: "layerStyle" })).toBe(false);
     expect(isAppearance({ kind: "switch", key: "appearance" })).toBe(false);
   });
+
+  // 327 the app's Details part: the sheet's layout and a server's tap requests leave Styling and Data
+  it("files the Details section and the tap requests under Details, and offers it only where they stand", () => {
+    const details = section({
+      kind: "details",
+      part: "styling",
+      layout: { assets: [] } as unknown as OptionSection["layout"],
+    });
+    const asks = section({ key: "identifyRequest", part: "data" });
+    const answers = section({ key: "answersFromServer", part: "data" });
+    const take = section({ key: "take", part: "data" });
+    const look = section({ key: "ink", part: "styling" });
+    expect(inPart([details, asks, answers, take, look], "details")).toEqual([details, asks, answers]);
+    expect(inPart([details, asks, answers, take, look], "styling")).toEqual([look]);
+    expect(inPart([details, asks, answers, take, look], "data")).toEqual([take]);
+    expect(partsOffered([look, take])).toEqual(["general", "styling", "data"]);
+    expect(partsOffered([look, details])).toEqual(["general", "styling", "details"]);
+    expect(partsOffered([look, details, take])).toEqual(["general", "styling", "details", "data"]);
+    expect(partsOffered([look, asks])).toEqual(["general", "styling", "details"]);
+  });
+
+  // 327 a section that names no key or kind of Details stays where the phone put it
+  it("leaves other sections where the phone put them", () => {
+    const stray = section({ key: "answersFromServerToo", part: "data" });
+    expect(inPart([stray], "details")).toEqual([]);
+    expect(inPart([stray], "data")).toEqual([stray]);
+  });
 });
