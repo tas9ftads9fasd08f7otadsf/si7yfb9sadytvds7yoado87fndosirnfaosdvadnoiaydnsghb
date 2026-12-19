@@ -6,7 +6,8 @@ test.beforeEach(async ({ request }) => {
   await phone(request, "repository-maps");
 });
 
-const tile = (page, name) => page.locator("#mapsCards .map-tile").filter({ has: page.locator(".tile-name", { hasText: name }) });
+const tile = (page, name) =>
+  page.locator("#mapsCards .map-tile").filter({ has: page.locator(".tile-name", { hasText: name }) });
 
 async function openMaps(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -40,7 +41,10 @@ test("Edit map lists the origin with a link to the file", async ({ page }) => {
   await expect(card.locator("[data-repository-branch]")).toHaveText("release 2");
   await expect(card.locator("[data-repository-path]")).toHaveText("maps/rail.mapson");
   const link = card.getByRole("link", { name: "Open on GitLab" });
-  await expect(link).toHaveAttribute("href", "https://git.example.org/transit/rail/-/blob/release%202/maps/rail.mapson");
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://git.example.org/transit/rail/-/blob/release%202/maps/rail.mapson",
+  );
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await expect(page.locator("#editBody")).toContainText("done in the app on the phone");

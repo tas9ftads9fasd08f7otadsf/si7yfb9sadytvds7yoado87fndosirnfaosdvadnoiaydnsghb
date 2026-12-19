@@ -999,10 +999,21 @@ function repositoryMaps() {
     styles: [{ id: `6F1E2A10-0000-4000-8000-00000000E1${number}00`, name: "Day", arrangement: { hidden: [] } }],
   });
   return [
-    made(1, "Tatras from GitHub", { host: "github", name: "hikers/tatras", branch: "main",
-      path: "maps/tatras.mapson", changedHere: false }),
-    made(2, "Rail from GitLab", { host: "gitlab", address: "https://git.example.org", name: "transit/rail",
-      branch: "release 2", path: "maps/rail.mapson", changedHere: true }),
+    made(1, "Tatras from GitHub", {
+      host: "github",
+      name: "hikers/tatras",
+      branch: "main",
+      path: "maps/tatras.mapson",
+      changedHere: false,
+    }),
+    made(2, "Rail from GitLab", {
+      host: "gitlab",
+      address: "https://git.example.org",
+      name: "transit/rail",
+      branch: "release 2",
+      path: "maps/rail.mapson",
+      changedHere: true,
+    }),
   ];
 }
 

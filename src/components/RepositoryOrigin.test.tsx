@@ -4,10 +4,21 @@ import type { Device, RepositoryOrigin, SharedMap } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { RepositoryDetails, RepositoryPill } from "./RepositoryOrigin";
 
-const github: RepositoryOrigin = { host: "github", name: "hikers/tatras", branch: "main", path: "maps/tatras.mapson",
-  changedHere: false };
-const gitlab: RepositoryOrigin = { host: "gitlab", address: "https://git.example.org", name: "transit/rail",
-  branch: "release 2", path: "maps/rail.mapson", changedHere: true };
+const github: RepositoryOrigin = {
+  host: "github",
+  name: "hikers/tatras",
+  branch: "main",
+  path: "maps/tatras.mapson",
+  changedHere: false,
+};
+const gitlab: RepositoryOrigin = {
+  host: "gitlab",
+  address: "https://git.example.org",
+  name: "transit/rail",
+  branch: "release 2",
+  path: "maps/rail.mapson",
+  changedHere: true,
+};
 const map = (repository?: RepositoryOrigin): SharedMap => ({ id: "a", name: "Tatras", layers: [], repository });
 
 const shown = (shared: SharedMap) => {
@@ -52,15 +63,21 @@ describe("a repository map's origin", () => {
   it("links a github.com map to its blob page", () => {
     shown(map(github));
     render(<RepositoryDetails />);
-    expect(screen.getByRole("link", { name: "Open on GitHub" }).getAttribute("href"))
-      .toBe("https://github.com/hikers/tatras/blob/main/maps/tatras.mapson");
+    expect(screen.getByRole("link", { name: "Open on GitHub" }).getAttribute("href")).toBe(
+      "https://github.com/hikers/tatras/blob/main/maps/tatras.mapson",
+    );
     expect(document.querySelector("[data-changed-here]")).toBeNull();
   });
 
   // 332 a map from no repository shows nothing new
   it("shows nothing for a map without a repository", () => {
     shown(map());
-    const { container } = render(<><RepositoryPill shared={map()} /><RepositoryDetails /></>);
+    const { container } = render(
+      <>
+        <RepositoryPill shared={map()} />
+        <RepositoryDetails />
+      </>,
+    );
     expect(container.textContent).toBe("");
   });
 });

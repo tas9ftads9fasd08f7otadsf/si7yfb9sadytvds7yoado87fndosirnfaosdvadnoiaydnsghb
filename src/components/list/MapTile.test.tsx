@@ -4,9 +4,21 @@ import type { SharedMap } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { MapTile } from "./MapTile";
 
-const full: SharedMap = { id: "d", name: "Doprava", layers: Array.from({ length: 7 }, (_, place) => ({ id: `l${place}`, name: "L", kind: "Vector" })),
-  styles: ["Day", "Night", "Print", "Map"], styleIDs: ["s1", "s2", "s3", "s4"], note: "Trains and buses\nmore", role: "own", people: 3,
-  offline: "ready", bytes: 1_200_000_000, changedAt: 1_700_000_000, category: "Transit", minimumVersion: { app: "0.18.0" } };
+const full: SharedMap = {
+  id: "d",
+  name: "Doprava",
+  layers: Array.from({ length: 7 }, (_, place) => ({ id: `l${place}`, name: "L", kind: "Vector" })),
+  styles: ["Day", "Night", "Print", "Map"],
+  styleIDs: ["s1", "s2", "s3", "s4"],
+  note: "Trains and buses\nmore",
+  role: "own",
+  people: 3,
+  offline: "ready",
+  bytes: 1_200_000_000,
+  changedAt: 1_700_000_000,
+  category: "Transit",
+  minimumVersion: { app: "0.18.0" },
+};
 const bare: SharedMap = { id: "o", name: "Old phone's map", layers: [] };
 
 const show = (shared: SharedMap, more: Record<string, unknown> = {}) => {
@@ -92,13 +104,16 @@ describe("a map's card", () => {
   // 148 More: Duplicate through Edit map's call, Delete where the phone says it offers one, the name typed
   it("duplicates and deletes through the calls Edit map makes", async () => {
     const asked: string[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      asked.push(`${init?.method ?? "GET"} ${url}`);
-      if (url.endsWith("/switches")) return new Response(JSON.stringify({ deletion: "everyone" }));
-      if (url.includes("/delete?")) return new Response(null, { status: 204 });
-      return new Response(JSON.stringify({ id: "n", name: "Copy", maps: [] }));
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        asked.push(`${init?.method ?? "GET"} ${url}`);
+        if (url.endsWith("/switches")) return new Response(JSON.stringify({ deletion: "everyone" }));
+        if (url.includes("/delete?")) return new Response(null, { status: 204 });
+        return new Response(JSON.stringify({ id: "n", name: "Copy", maps: [] }));
+      }),
+    );
     show(full);
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Delete map" }));

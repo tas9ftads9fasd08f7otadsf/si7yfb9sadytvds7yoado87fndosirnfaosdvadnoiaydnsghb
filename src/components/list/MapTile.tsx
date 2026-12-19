@@ -27,8 +27,11 @@ function NeedsLine({ shared }: { shared: SharedMap }) {
   return (
     <div className="needs" data-needs>
       {minimum.app ? <span>{said(words.needsApp, minimum.app)}</span> : null}
-      {minimum.browser ? <span className={isOlder(serving, minimum.browser) ? "warning" : undefined}>
-        {said(words.needsViewer, minimum.browser)}</span> : null}
+      {minimum.browser ? (
+        <span className={isOlder(serving, minimum.browser) ? "warning" : undefined}>
+          {said(words.needsViewer, minimum.browser)}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -38,8 +41,13 @@ function Chips({ shared }: { shared: SharedMap }) {
   const more = (shared.styles?.length ?? 0) - MOST_CHIPS;
   return (
     <div className="chip-row">
-      <StyleChips shared={{ ...shared, styles: shared.styles?.slice(0, MOST_CHIPS),
-        styleIDs: shared.styleIDs?.slice(0, MOST_CHIPS) }} />
+      <StyleChips
+        shared={{
+          ...shared,
+          styles: shared.styles?.slice(0, MOST_CHIPS),
+          styleIDs: shared.styleIDs?.slice(0, MOST_CHIPS),
+        }}
+      />
       {more > 0 ? <span className="style-chip more-chip">+{more}</span> : null}
     </div>
   );
@@ -61,8 +69,15 @@ function useReach(id: string, isOpen: boolean) {
   return reach;
 }
 
-function DeleteAsk({ shared, reach, onClose }:
-  { shared: SharedMap; reach: "onlyYou" | "everyone" | "yourList"; onClose: () => void }) {
+function DeleteAsk({
+  shared,
+  reach,
+  onClose,
+}: {
+  shared: SharedMap;
+  reach: "onlyYou" | "everyone" | "yourList";
+  onClose: () => void;
+}) {
   const words = useViewer((state) => state.words);
   const [typed, setTyped] = useState("");
   const matches = typed.trim() === shared.name;
@@ -73,15 +88,29 @@ function DeleteAsk({ shared, reach, onClose }:
   };
   return (
     <form className="confirm-delete" data-delete-ask role="alertdialog" aria-label={words.deleteMap} onSubmit={submit}>
-      <b>{words.deleteMap}: {shared.name}</b>
+      <b>
+        {words.deleteMap}: {shared.name}
+      </b>
       {said ? <span className="reach">{said}</span> : null}
       <span>{words.cannotUndo}</span>
-      <input type="text" autoComplete="off" spellCheck={false} placeholder={shared.name} autoFocus
-        aria-label={words.typeNameToDelete} value={typed} onChange={(event) => setTyped(event.target.value)} />
+      <input
+        type="text"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={shared.name}
+        autoFocus
+        aria-label={words.typeNameToDelete}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+      />
       <div className="buttons">
-        <button type="button" className="action" onClick={onClose}>{words.cancel}</button>
+        <button type="button" className="action" onClick={onClose}>
+          {words.cancel}
+        </button>
         <button type="submit" className="action danger" data-delete-yes disabled={!matches}>
-          <Sym name="trash" />{words.deleteAction}</button>
+          <Sym name="trash" />
+          {words.deleteAction}
+        </button>
       </div>
     </form>
   );
@@ -96,17 +125,22 @@ function More({ shared }: { shared: SharedMap }) {
   const mayDuplicate = offers("duplicateMap") && shared.role !== "view";
   return (
     <span className="more">
-      <button type="button" className="pill" data-more aria-expanded={isOpen}
-        onClick={() => setOpen(!isOpen)}>{words.more}</button>
+      <button type="button" className="pill" data-more aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
+        {words.more}
+      </button>
       {isOpen ? (
         <span className="menu" role="menu">
           {mayDuplicate ? (
             <button type="button" role="menuitem" data-duplicate onClick={() => void duplicateMap(shared.id)}>
-              <Sym name="plus.square.on.square" />{words.duplicateMap}</button>
+              <Sym name="plus.square.on.square" />
+              {words.duplicateMap}
+            </button>
           ) : null}
           {reach ? (
             <button type="button" role="menuitem" data-delete onClick={() => setAsking(true)}>
-              <Sym name="trash" />{words.deleteMap}</button>
+              <Sym name="trash" />
+              {words.deleteMap}
+            </button>
           ) : null}
         </span>
       ) : null}
@@ -124,7 +158,9 @@ export function MapTile({ shared }: { shared: SharedMap }) {
   const layerCount = useLayerCount();
   const styleCount = useStyleCount();
   const styles = shared.styles?.length ?? 0;
-  const counts = styles ? `${styleCount(styles)} · ${layerCount(shared.layers.length)}` : layerCount(shared.layers.length);
+  const counts = styles
+    ? `${styleCount(styles)} · ${layerCount(shared.layers.length)}`
+    : layerCount(shared.layers.length);
   const sharing = sharingLine(shared, words);
   const note = shared.note?.split("\n")[0]?.trim();
   // A map shared to look at is not this phone's to change.
@@ -136,22 +172,40 @@ export function MapTile({ shared }: { shared: SharedMap }) {
         <span className="picture" style={preview ? { backgroundImage: `url("${preview}")` } : undefined}>
           {preview ? null : <MarkTile symbol={shared.symbol} tint={shared.iconTintHex} />}
         </span>
-        {isShown ? <span className="glass" data-on-map>{words.onMapNow}</span> : null}
+        {isShown ? (
+          <span className="glass" data-on-map>
+            {words.onMapNow}
+          </span>
+        ) : null}
       </Link>
       <div className="tile-body">
         <div className="tile-head">
           <MapMark shared={shared} />
           <div className="words">
-            <Link to={to} className="tile-name">{shared.name}</Link>
+            <Link to={to} className="tile-name">
+              {shared.name}
+            </Link>
             <span className="muted">{counts}</span>
             {note ? <span className="muted note">{note}</span> : null}
           </div>
-          {shared.isLocked ? <span className="lock" title={words.privacy}><Sym name="lock" /></span> : null}
+          {shared.isLocked ? (
+            <span className="lock" title={words.privacy}>
+              <Sym name="lock" />
+            </span>
+          ) : null}
         </div>
-        {shared.category ? <span className="pill-tag plain" data-category>{shared.category}</span> : null}
+        {shared.category ? (
+          <span className="pill-tag plain" data-category>
+            {shared.category}
+          </span>
+        ) : null}
         <Chips shared={shared} />
         <div className="pills">
-          {sharing ? <span className="pill-tag plain" data-sharing>{sharing}</span> : null}
+          {sharing ? (
+            <span className="pill-tag plain" data-sharing>
+              {sharing}
+            </span>
+          ) : null}
           <OfflinePill shared={shared} />
           <HeldPill shared={shared} />
           <RepositoryPill shared={shared} />
@@ -159,13 +213,18 @@ export function MapTile({ shared }: { shared: SharedMap }) {
         <NeedsLine shared={shared} />
       </div>
       <div className="tile-foot">
-        <Link to={to} className="pill open">{words.open}</Link>
+        <Link to={to} className="pill open">
+          {words.open}
+        </Link>
         {mayEdit ? (
-          <Link to={{ screen: "edit", map: shared.id, tab: "layers" }} className="pill edit">{words.edit}</Link>
+          <Link to={{ screen: "edit", map: shared.id, tab: "layers" }} className="pill edit">
+            {words.edit}
+          </Link>
         ) : null}
         {canEdit && offers("exportMap") ? (
           <button type="button" className="pill" data-export onClick={() => void exportMap(shared.id)}>
-            {words.export}</button>
+            {words.export}
+          </button>
         ) : null}
         {canEdit ? <More shared={shared} /> : null}
       </div>
