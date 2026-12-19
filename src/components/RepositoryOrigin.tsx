@@ -1,19 +1,9 @@
 "use client";
 
 import type { RepositoryOrigin, SharedMap } from "@/lib/types";
+import { repositoryLink, repositoryPlace } from "@/lib/repository";
 import { filledIn } from "@/lib/words";
 import { shownMapOf, useViewer } from "@/store/viewer";
-
-// Stand-ins for src/lib/repository.ts, swapped at merge.
-const encoded = (path: string) => path.split("/").map(encodeURIComponent).join("/");
-
-function repositoryLink(origin: RepositoryOrigin): string {
-  const file = `${origin.name}/${origin.host === "github" ? "blob" : "-/blob"}/${encodeURIComponent(origin.branch)}`;
-  const base = origin.host === "github" ? "https://github.com" : (origin.address ?? "https://gitlab.com").replace(/\/+$/, "");
-  return `${/^https?:\/\//.test(base) ? base : `https://${base}`}/${file}/${encoded(origin.path)}`;
-}
-
-const repositoryPlace = (origin: RepositoryOrigin) => `${origin.name} · ${origin.branch} · ${origin.path}`;
 
 const hostWord = (words: Record<string, string | undefined>, origin: RepositoryOrigin) =>
   (origin.host === "github" ? words.repositoryGitHub : words.repositoryGitLab);
