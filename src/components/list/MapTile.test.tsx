@@ -30,6 +30,14 @@ describe("a map's card", () => {
     expect(screen.getByText("Needs Riki Maps 0.18.0 or later")).toBeTruthy();
   });
 
+  // 332 a repository map's card names its origin; one from no repository draws none
+  it("draws the repository line and the changed-here mark only for a repository map", () => {
+    const origin = { host: "gitlab", name: "g/r", branch: "main", path: "a.mapson", changedHere: true } as const;
+    show({ ...bare, repository: origin });
+    expect(document.querySelector("[data-repository=gitlab]")?.textContent).toBe("From GitLab · g/r");
+    expect(document.querySelector("[data-changed-here]")?.textContent).toBe("Changed here");
+  });
+
   // 148 a map from an older phone has none of them
   it("draws no pill for a map the phone sent no new fields for", () => {
     show(bare);

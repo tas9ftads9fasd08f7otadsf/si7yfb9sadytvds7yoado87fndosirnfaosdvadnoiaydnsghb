@@ -943,6 +943,7 @@ function catalog() {
       name: each.name,
       symbol: each.symbol,
       category: each.category,
+      repository: each.repository,
       iconTintHex: each.iconTintHex,
       revision: each.revision,
       minimumVersion: each.minimumVersion,
@@ -982,6 +983,27 @@ function newFields(each) {
     bytes: each.bytes,
     changedAt: each.changedAt,
   };
+}
+
+// 332: two maps taken from repositories, as the phone lists them: github.com, and a self-hosted GitLab edited here.
+function repositoryMaps() {
+  const made = (number, name, repository) => ({
+    id: `6F1E2A10-0000-4000-8000-00000000F1${number}`,
+    name,
+    symbol: "map",
+    iconTintHex: null,
+    revision: 1,
+    note: "",
+    repository,
+    layers: [],
+    styles: [{ id: `6F1E2A10-0000-4000-8000-00000000E1${number}00`, name: "Day", arrangement: { hidden: [] } }],
+  });
+  return [
+    made(1, "Tatras from GitHub", { host: "github", name: "hikers/tatras", branch: "main",
+      path: "maps/tatras.mapson", changedHere: false }),
+    made(2, "Rail from GitLab", { host: "gitlab", address: "https://git.example.org", name: "transit/rail",
+      branch: "release 2", path: "maps/rail.mapson", changedHere: true }),
+  ];
 }
 
 // 148: W17's sample maps (web-redesign.md §1.2), each pill kind once: the sharing, offline, size and version lines.
@@ -5838,6 +5860,9 @@ function testControl(route, query, response) {
         each.sendsNewFields = false;
         each.category = undefined;
       }
+      break;
+    case "/__test/repository-maps":
+      phone.maps.push(...repositoryMaps());
       break;
     case "/__test/sample-maps":
       phone.maps.push(...sampleMaps());

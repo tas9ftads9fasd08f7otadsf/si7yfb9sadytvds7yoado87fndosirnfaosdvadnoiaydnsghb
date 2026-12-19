@@ -8,6 +8,7 @@ import { isOlder } from "@/lib/version";
 import { filledIn } from "@/lib/words";
 import { deleteMap, duplicateMap, editing, exportMap, offers, useViewer } from "@/store/viewer";
 import { HeldPill, OfflinePill, StyleChips } from "../MapPills";
+import { RepositoryPill } from "../RepositoryOrigin";
 import { MapMark, useLayerCount, useStyleCount } from "../MapShelf";
 import { Link } from "../ui/Link";
 import { MarkTile } from "../ui/MarkTile";
@@ -153,6 +154,7 @@ export function MapTile({ shared }: { shared: SharedMap }) {
           {sharing ? <span className="pill-tag plain" data-sharing>{sharing}</span> : null}
           <OfflinePill shared={shared} />
           <HeldPill shared={shared} />
+          <RepositoryPill shared={shared} />
         </div>
         <NeedsLine shared={shared} />
       </div>
