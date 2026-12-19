@@ -54,6 +54,22 @@ export interface SharedMap {
   changedAt?: number;
   /** 142 The owner's own one-line label for the map; absent is none, and older phones send none. */
   category?: string;
+  /** 332 Where a map taken from a repository came from (MRP plan, D7); absent for any other. */
+  repository?: RepositoryOrigin;
+}
+
+export type RepositoryHost = "github" | "gitlab";
+
+/** 332 The repository, branch and path a map was taken from, and whether it was edited since. */
+export interface RepositoryOrigin {
+  host: RepositoryHost;
+  /** A self-hosted GitLab's address; absent for github.com and gitlab.com. */
+  address?: string;
+  /** `owner/name`, or a GitLab group path such as `group/sub/name`. */
+  name: string;
+  branch: string;
+  path: string;
+  changedHere: boolean;
 }
 
 export type MapRole = "own" | "edit" | "view";
