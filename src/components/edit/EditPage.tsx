@@ -18,6 +18,7 @@ import { Sym } from "../ui/Sym";
 import { Availability } from "./Availability";
 import { RepositoryDetails } from "../RepositoryOrigin";
 import { Category } from "./Category";
+import { RepositoryOrigin } from "./RepositoryOrigin";
 import { CoverageCard } from "./CoverageCard";
 import { Credits } from "./Credits";
 import { DeleteMap } from "./DeleteMap";
@@ -148,6 +149,7 @@ function EditFields() {
             <Languages portable={portable} />
           </div>
           <Category portable={portable} />
+          <RepositoryOrigin portable={portable} />
           <MapKeys />
           <div className="list map-actions">
             {offers("duplicateMap") ? (
