@@ -127,6 +127,8 @@ export interface Portable {
   note?: string;
   /** 142 The owner's own label, as the phone cleaned it. */
   category?: string;
+  /** 333 Where a repository map came from (`readOrigin`); absent for any other map, and on older phones. */
+  origin?: unknown;
   symbol?: string;
   iconTintHex?: string | null;
   iconPicture?: string | null;

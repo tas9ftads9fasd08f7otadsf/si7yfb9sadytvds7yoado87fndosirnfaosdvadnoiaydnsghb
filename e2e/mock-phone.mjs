@@ -99,6 +99,16 @@ function freshMaps() {
       symbol: "building.2",
       iconTintHex: null,
       revision: 3,
+      // 333 taken from a repository at revision 3; an edit raises the revision, which flags it as the phone's flag does.
+      origin: {
+        host: "github",
+        repository: "nakedearth-maps/mapsons",
+        branch: "master",
+        path: "app-rikimaps/bratislava.mapson",
+        blobSHA: "5f3c0de",
+        takenRevision: 3,
+        url: "https://github.com/nakedearth-maps/mapsons/blob/master/app-rikimaps/bratislava.mapson",
+      },
       note: "",
       layers: [layer("6F1E2A10-0000-4000-8000-0000000000C1", "Streets", "Vector tiles", "road.lanes")],
       access: {
@@ -3755,6 +3765,15 @@ function portable(each) {
     name: each.name,
     note: each.note,
     category: each.category,
+    origin: each.origin && {
+      host: each.origin.host,
+      repository: each.origin.repository,
+      branch: each.origin.branch,
+      path: each.origin.path,
+      blobSHA: each.origin.blobSHA,
+      url: each.origin.url,
+      changedHere: each.revision > each.origin.takenRevision,
+    },
     nameTranslations: each.nameTranslations,
     noteTranslations: each.noteTranslations,
     symbol: each.symbol,
