@@ -16,6 +16,7 @@ import {
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
 import { Availability } from "./Availability";
+import { RepositoryDetails } from "../RepositoryOrigin";
 import { Category } from "./Category";
 import { CoverageCard } from "./CoverageCard";
 import { Credits } from "./Credits";
@@ -172,6 +173,7 @@ function EditFields() {
           {switches ? <Availability switches={switches} /> : null}
           {switches?.lock ? <Lock lock={switches.lock} /> : null}
           <Credits />
+          <RepositoryDetails />
         </>
       );
   }

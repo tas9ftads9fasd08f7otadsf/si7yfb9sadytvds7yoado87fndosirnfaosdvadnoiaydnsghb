@@ -78,6 +78,7 @@ import { mapControl } from "@/map/control";
 import { type NameHit, findNames, indexedPlaces, pointOn, withPhoneHits, worthAsking } from "@/lib/search";
 import { textValues } from "@/lib/feature";
 import { sameFeature } from "@/lib/live";
+import { markChangedHere } from "@/lib/repository";
 
 export type Theme = "auto" | "light" | "dark";
 export { SERVER_PARTS, type ServerPart } from "@/lib/route";
@@ -1268,6 +1269,9 @@ export async function change(edit: Edit, refused?: (said: string) => void): Prom
   }
   const portable = answer.value;
   set({ portable });
+  // 332 Shown at once; the phone's next listing carries its own word and wins.
+  const { device } = get();
+  if (device) set({ device: markChangedHere(device, mapID) });
   if (mapID) keepPictures(mapID, picturesOf(portable));
   await refreshDevice();
   const stands = (portable.styles ?? []).some((style) => style.id === get().styleID);
