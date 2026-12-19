@@ -4,8 +4,15 @@ import type { Portable } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { RepositoryOrigin } from "./RepositoryOrigin";
 
-const origin = { host: "gitlab", repository: "g/s/maps", branch: "dev", path: "m/a.mapson", blobSHA: "1", changedHere: false,
-  url: "https://gitlab.com/g/s/maps/-/blob/dev/m/a.mapson" };
+const origin = {
+  host: "gitlab",
+  repository: "g/s/maps",
+  branch: "dev",
+  path: "m/a.mapson",
+  blobSHA: "1",
+  changedHere: false,
+  url: "https://gitlab.com/g/s/maps/-/blob/dev/m/a.mapson",
+};
 const repoMap: Portable = { id: "a", name: "Tatras", origin };
 
 describe("Edit map's From a repository", () => {

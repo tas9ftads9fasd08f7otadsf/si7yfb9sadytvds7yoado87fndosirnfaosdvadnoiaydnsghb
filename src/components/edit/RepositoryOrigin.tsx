@@ -16,8 +16,12 @@ export function RepositoryOrigin({ portable }: { portable: Portable }) {
       <div className="card" id="repositoryOrigin" data-changed={origin.changedHere}>
         <div className="field">
           <strong data-origin-repository>{origin.repository}</strong>
-          <small data-origin-branch>{words.originBranch}: {origin.branch}</small>
-          <small data-origin-path>{words.originPath}: {origin.path}</small>
+          <small data-origin-branch>
+            {words.originBranch}: {origin.branch}
+          </small>
+          <small data-origin-path>
+            {words.originPath}: {origin.path}
+          </small>
           <small data-origin-state>
             <Sym name={origin.changedHere ? "pencil" : "checkmark"} />
             <b>{origin.changedHere ? words.originChanged : words.originSame}</b>

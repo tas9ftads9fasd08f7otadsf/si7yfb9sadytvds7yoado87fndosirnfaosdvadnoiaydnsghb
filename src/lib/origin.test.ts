@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { markedChanged, readOrigin } from "./origin";
 
-const origin = { host: "github", repository: "me/maps", branch: "main", path: "a/tatras.mapson", blobSHA: "abc", changedHere: false };
+const origin = {
+  host: "github",
+  repository: "me/maps",
+  branch: "main",
+  path: "a/tatras.mapson",
+  blobSHA: "abc",
+  changedHere: false,
+};
 
 describe("readOrigin", () => {
   // 333 a repository map's origin is read whole, with the flag and an http(s) link only
   it("reads a well-formed origin", () => {
     expect(readOrigin({ ...origin, url: "https://github.com/me/maps/blob/main/a/tatras.mapson" })).toEqual({
-      ...origin, url: "https://github.com/me/maps/blob/main/a/tatras.mapson" });
+      ...origin,
+      url: "https://github.com/me/maps/blob/main/a/tatras.mapson",
+    });
   });
 
   // 333 a map from no repository, and older phones, send none
@@ -17,8 +26,11 @@ describe("readOrigin", () => {
 
   // 333 a malformed origin is no origin, never a half-shown one
   it.each([
-    { ...origin, host: "bitbucket" }, { ...origin, repository: "" }, { ...origin, branch: 4 },
-    { ...origin, path: " " }, { ...origin, changedHere: "yes" },
+    { ...origin, host: "bitbucket" },
+    { ...origin, repository: "" },
+    { ...origin, branch: 4 },
+    { ...origin, path: " " },
+    { ...origin, changedHere: "yes" },
   ])("refuses %j", (raw) => {
     expect(readOrigin(raw)).toBeNull();
   });
@@ -26,7 +38,12 @@ describe("readOrigin", () => {
   // 333 a flag the phone left out means not changed; a link that is not http(s) is dropped; a missing sha is blank
   it("defaults the flag, drops a script link and a missing sha", () => {
     const bare = { host: origin.host, repository: origin.repository, branch: origin.branch, path: origin.path };
-    expect(readOrigin({ ...bare, url: "javascript:alert(1)" })).toEqual({ ...bare, blobSHA: "", changedHere: false, url: undefined });
+    expect(readOrigin({ ...bare, url: "javascript:alert(1)" })).toEqual({
+      ...bare,
+      blobSHA: "",
+      changedHere: false,
+      url: undefined,
+    });
   });
 
   // 333 a flag that is already set stays set
