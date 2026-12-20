@@ -301,7 +301,7 @@ describe("the app's update", () => {
 
   // 145 bug: `gh workflow run` needs actions: write, which the read token lacks, and failed with 403
   it("sends Riki Maps the repository dispatch its web-editor workflow listens for", () => {
-    expect(update).toContain("gh api repos/skifahrer/rikimaps/dispatches -f event_type=web-editor-release");
+    expect(update).toContain("gh api repos/nakedearth-maps/app-rikimaps/dispatches -f event_type=web-editor-release");
     expect(update).not.toContain("gh workflow run");
   });
 
@@ -327,7 +327,7 @@ describe("the core's pipeline", () => {
 
   // 218 rikimaps is checked out for the words, glyphs and sprite alone, at rikimaps.ref
   it("checks out the private rikimaps at its pinned commit with a secret token", () => {
-    expect(core).toContain("repository: skifahrer/rikimaps");
+    expect(core).toContain("repository: nakedearth-maps/app-rikimaps");
     expect(core).toContain("ref: ${{ steps.pin.outputs.app }}");
     expect(core).toContain("token: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
     expect(core).toContain("require('./package.json').rikimaps?.ref");
@@ -426,9 +426,9 @@ describe("the core on demand", () => {
     expect(onDemand).not.toMatch(/run:[^\n]*\$\{\{ inputs\./);
     // 218 a maps-core commit, resolved with its secret and cloned by build-core.mjs
     expect(onDemand).toContain("MAPS_CORE_REF: ${{ steps.commit.outputs.sha }}");
-    expect(onDemand).toContain('gh api "repos/blindspot-maps/maps-core/commits/$REF" --jq .sha');
+    expect(onDemand).toContain('gh api "repos/nakedearth-maps/app-core/commits/$REF" --jq .sha');
     expect(onDemand).toContain("MAPS_CORE_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
-    expect(onDemand).not.toContain("skifahrer/rikimaps");
+    expect(onDemand).not.toContain("nakedearth-maps/app-rikimaps");
     expect(onDemand).toContain("name: riki-core-${{ steps.commit.outputs.sha }}");
     expect(onDemand).toContain("retention-days: 90");
   });
@@ -495,10 +495,10 @@ describe("the deploy of the latest", () => {
 
   // 218 the module from maps-core's newest commit, the words and glyphs from rikimaps'
   it("names maps-core's and rikimaps' newest commits by their full shas and builds there", () => {
-    expect(latest).toContain('gh api "repos/blindspot-maps/maps-core/commits/${BRANCH:-HEAD}" --jq .sha');
+    expect(latest).toContain('gh api "repos/nakedearth-maps/app-core/commits/${BRANCH:-HEAD}" --jq .sha');
     expect(latest).toContain("BRANCH: ${{ inputs.maps_core_branch }}");
     expect(latest).toContain("GH_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
-    expect(latest).toContain('gh api "repos/skifahrer/rikimaps/commits/${BRANCH:-HEAD}" --jq .sha');
+    expect(latest).toContain('gh api "repos/nakedearth-maps/app-rikimaps/commits/${BRANCH:-HEAD}" --jq .sha');
     expect(latest).toContain("BRANCH: ${{ inputs.rikimaps_branch }}");
     expect(latest).toContain("rikimaps_ref: ${{ needs.latest.outputs.app }}");
     expect(latest).not.toMatch(/run:[^\n]*\$\{\{ inputs\./);

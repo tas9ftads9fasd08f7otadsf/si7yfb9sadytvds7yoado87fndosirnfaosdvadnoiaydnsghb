@@ -41,7 +41,7 @@ jobs:
             echo "::error::MAPS_CORE_READ_TOKEN is not set, so maps-core cannot be read"
             exit 1
           fi
-          sha="$(gh api "repos/blindspot-maps/maps-core/commits/${BRANCH:-HEAD}" --jq .sha)"
+          sha="$(gh api "repos/nakedearth-maps/app-core/commits/${BRANCH:-HEAD}" --jq .sha)"
           if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::maps-core answered no commit for ${BRANCH:-its default branch}"
             exit 1
@@ -57,7 +57,7 @@ jobs:
             echo "::error::RIKIMAPS_READ_TOKEN is not set, so rikimaps cannot be read"
             exit 1
           fi
-          sha="$(gh api "repos/skifahrer/rikimaps/commits/${BRANCH:-HEAD}" --jq .sha)"
+          sha="$(gh api "repos/nakedearth-maps/app-rikimaps/commits/${BRANCH:-HEAD}" --jq .sha)"
           if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::rikimaps answered no commit for ${BRANCH:-its default branch}"
             exit 1

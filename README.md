@@ -68,7 +68,7 @@ needs nothing. `config.php` is the one file tied to the address and is not in th
 `composer install --working-dir=server` and `npm run test:php` run its PHPUnit tests, and
 `npm run test:e2e:web` runs the browser specs against the zip at `/` and under `/editor/`, with
 `e2e/mock-cloud.mjs` standing in for CloudKit and `e2e/fake-core.mjs` for `riki-core.wasm`. The site's zip carries the
-core only once `mapsCore.ref` in `package.json` pins a commit of blindspot-maps/maps-core (private): `npm run build:core`
+core only once `mapsCore.ref` in `package.json` pins a commit of nakedearth-maps/app-core (private): `npm run build:core`
 builds `riki-core.wasm` from its `Wasm/`, cloned with `MAPS_CORE_TOKEN`, which it never prints, or taken from
 `MAPS_CORE_DIR`, a checkout at that commit, read only; the build writes `dist/riki-core/` here: the module, its
 `.sha256` and its size. It runs maps-core's documented swift build (`Wasm/README.md`, Swift 6.4.1 and its WebAssembly
@@ -80,7 +80,7 @@ commit is pinned `pack:web` says so and packs without a core, and the deploy ref
 hand for a test address (`without_core`). CI passes the secret `MAPS_CORE_READ_TOKEN`, a token that reads maps-core.
 
 **Taking a newer core** (maps-core's `README.md`, "How a change reaches the app and the site"): after a maps-core PR
-merges, a PR here sets `mapsCore.ref` to the merged commit (`git ls-remote https://github.com/blindspot-maps/maps-core
+merges, a PR here sets `mapsCore.ref` to the merged commit (`git ls-remote https://github.com/nakedearth-maps/app-core
 master`) and `mapsCore.sha256` to the sum GitHub's runner builds for it: run Core on demand with that commit and
 take the sum its summary prints. Another machine's `npm run build:core` can build other bytes from the same commit
 (a Linux container gave `9aced583…` where the runner gave `83397ca8…`, 221), and the Core workflow refuses a module
