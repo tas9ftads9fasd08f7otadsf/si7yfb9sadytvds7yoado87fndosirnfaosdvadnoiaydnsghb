@@ -260,7 +260,7 @@ describe("the maps-core checkout", () => {
     const steps = run.mock.calls.map(([step]) => step);
     expect(steps.map((step) => step.args.slice(-4))).toEqual([
       ["init", "--quiet", dir],
-      ["--depth", "1", "https://github.com/blindspot-maps/maps-core.git", "def5678"],
+      ["--depth", "1", "https://github.com/nakedearth-maps/app-core.git", "def5678"],
       ["checkout", "--quiet", "--detach", "FETCH_HEAD"],
     ]);
     const basic = Buffer.from(`x-access-token:${token}`).toString("base64");

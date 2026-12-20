@@ -72,7 +72,7 @@ export const SOURCE = {
   prefix: "/maps-core",
   dirEnv: "MAPS_CORE_DIR",
   refEnv: "MAPS_CORE_REF",
-  repository: "blindspot-maps/maps-core",
+  repository: "nakedearth-maps/app-core",
   tokenEnv: "MAPS_CORE_TOKEN",
 };
 

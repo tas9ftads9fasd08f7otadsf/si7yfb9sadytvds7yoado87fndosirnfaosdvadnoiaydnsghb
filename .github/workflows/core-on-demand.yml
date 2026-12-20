@@ -51,7 +51,7 @@ jobs:
           GH_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
           REF: ${{ steps.asked.outputs.ref }}
         run: |
-          sha="$(gh api "repos/blindspot-maps/maps-core/commits/$REF" --jq .sha)"
+          sha="$(gh api "repos/nakedearth-maps/app-core/commits/$REF" --jq .sha)"
           if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::maps-core answered no commit for $REF"
             exit 1

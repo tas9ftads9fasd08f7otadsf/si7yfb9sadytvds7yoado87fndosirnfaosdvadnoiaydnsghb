@@ -25,4 +25,4 @@ jobs:
             echo "::error::RIKIMAPS_READ_TOKEN is not set, so Riki Maps is not asked to update"
             exit 1
           fi
-          gh api repos/skifahrer/rikimaps/dispatches -f event_type=web-editor-release
+          gh api repos/nakedearth-maps/app-rikimaps/dispatches -f event_type=web-editor-release

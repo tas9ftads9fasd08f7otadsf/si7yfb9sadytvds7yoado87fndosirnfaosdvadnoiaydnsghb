@@ -24,10 +24,10 @@ on:
         default: ""
     secrets:
       RIKIMAPS_READ_TOKEN:
-        description: A token that reads skifahrer/rikimaps, which is private
+        description: A token that reads nakedearth-maps/app-rikimaps, which is private
         required: false
       MAPS_CORE_READ_TOKEN:
-        description: A token that reads blindspot-maps/maps-core, which is private
+        description: A token that reads nakedearth-maps/app-core, which is private
         required: false
   # 146 A run by hand may name a maps-core commit, to test a core change on Linux before it is pinned.
   workflow_dispatch:
@@ -74,7 +74,7 @@ jobs:
         if: steps.pin.outputs.app != ''
         uses: actions/checkout@v5
         with:
-          repository: skifahrer/rikimaps
+          repository: nakedearth-maps/app-rikimaps
           ref: ${{ steps.pin.outputs.app }}
           token: ${{ secrets.RIKIMAPS_READ_TOKEN }}
           path: rikimaps
@@ -149,7 +149,7 @@ jobs:
         if: steps.pin.outputs.app != ''
         uses: actions/checkout@v5
         with:
-          repository: skifahrer/rikimaps
+          repository: nakedearth-maps/app-rikimaps
           ref: 5a7200c4fbea3ded11e7b9294e39bc35c0fd8ffe
           token: ${{ secrets.RIKIMAPS_READ_TOKEN }}
           path: rikimaps-words-check
