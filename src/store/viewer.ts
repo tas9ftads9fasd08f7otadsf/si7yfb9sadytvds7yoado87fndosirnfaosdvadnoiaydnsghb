@@ -1864,7 +1864,7 @@ export const addFileAddress = (address: string, wanted: AddressFileKind) =>
   addedBy((mapID) => backend.addFileAddress(mapID, address, wanted));
 
 /** 241 A .pmtiles address drawn as it is, the tiles fetched as the map shows them. */
-export const streamAddress = (address: string) => addedBy((mapID) => backend.addTiles(mapID, address, lookingAt()));
+export const streamAddress = (address: string) => addedBy((mapID) => backend.addTiles(mapID, address));
 
 export function tickServiceLayer(id: string) {
   const { serviceRead } = get();
