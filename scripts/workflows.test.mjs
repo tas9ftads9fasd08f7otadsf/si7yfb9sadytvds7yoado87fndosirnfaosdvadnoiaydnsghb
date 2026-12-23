@@ -107,13 +107,12 @@ describe("the site's deploy", () => {
   const release = read("release.yml");
   const deploy = read("deploy-site.yml");
 
-  it("follows the release, which follows CI, and is handed the release's tag", () => {
-    const job = release.slice(release.indexOf("\n  deploy:"));
-    expect(job).toContain("needs: release");
-    expect(job).toContain("uses: ./.github/workflows/deploy-site.yml");
-    expect(job).toContain("tag: ${{ needs.release.outputs.tag }}");
-    expect(release).toMatch(/release:[\s\S]*needs: \[check, core\]/);
-    expect(release).toContain('echo "tag=v$version" >> "$GITHUB_OUTPUT"');
+  // 337 bug: public releases carried the private core inside the site's zip
+  it("is not started by a release, which publishes the app's bundle and neither the core nor the site", () => {
+    expect(release).toMatch(/\n  release:[\s\S]*needs: check\n/);
+    expect(release).toContain('gh release create "v$version" dist/web-editor.zip dist/web-editor.zip.sha256');
+    for (const absent of ["riki-core", "web-site", "pack:web", "core.yml", "deploy-site.yml", "MAPS_CORE_READ_TOKEN"])
+      expect(release).not.toContain(absent);
   });
 
   it("can be run again by hand for any release", () => {
@@ -128,11 +127,6 @@ describe("the site's deploy", () => {
 
   it("never cuts a deploy short for the next one", () => {
     expect(deploy).toMatch(/concurrency:\s*\n\s*group: deploy-site\s*\n\s*cancel-in-progress: false/);
-  });
-
-  it("gives the release's called deploy what it needs to read releases", () => {
-    const job = release.slice(release.indexOf("\n  deploy:"));
-    for (const permission of asked(deploy)) expect(asked(job)).toContain(permission);
   });
 
   // 98 the deploy writes config.php from the environment's settings, and php-cli writes it
@@ -291,12 +285,12 @@ describe("CI's browser tests", () => {
 describe("the app's update", () => {
   const release = read("release.yml");
   const update = read("update-app.yml");
-  const job = release.slice(release.indexOf("\n  app:"), release.indexOf("\n  deploy:"));
+  const job = release.slice(release.indexOf("\n  app:"));
 
   it("follows the published release, which follows CI", () => {
     expect(job).toContain("needs: release");
     expect(job).toContain("uses: ./.github/workflows/update-app.yml");
-    expect(release).toMatch(/release:[\s\S]*needs: \[check, core\]/);
+    expect(release).toMatch(/release:[\s\S]*needs: check\n/);
   });
 
   // 145 bug: `gh workflow run` needs actions: write, which the read token lacks, and failed with 403
@@ -322,7 +316,6 @@ describe("the app's update", () => {
 // 88 the core is built from a pinned commit, before the site is packed, and a deploy needs it
 describe("the core's pipeline", () => {
   const core = read("core.yml");
-  const release = read("release.yml");
   const deploy = read("deploy-site.yml");
 
   // 218 rikimaps is checked out for the words, glyphs and sprite alone, at rikimaps.ref
@@ -354,8 +347,7 @@ describe("the core's pipeline", () => {
     expect(core).toMatch(/Test the module on recorded records\n\s*if: steps\.pin\.outputs\.ref != ''\n/);
     expect(core.match(/if: steps\.pin\.outputs\.app != ''/g)).toHaveLength(5);
     expect(core).toContain('echo "RIKIMAPS_REF=$(git -C rikimaps rev-parse HEAD)" >> "$GITHUB_ENV"');
-    for (const caller of [release, read("deploy-latest.yml")])
-      expect(caller).toContain("MAPS_CORE_READ_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
+    expect(read("deploy-latest.yml")).toContain("MAPS_CORE_READ_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
   });
 
   it("caches the toolchain and the SDK, and builds with the script", () => {
@@ -371,36 +363,23 @@ describe("the core's pipeline", () => {
   });
 
   // 91 the words are made from the same checkout, and checked against the generator they replace
-  it("makes the site's words from the same checkout and reproduces the generator's, which the release takes", () => {
+  it("makes the site's words from the same checkout and reproduces the generator's", () => {
     expect(core).toContain("npm run build:words");
     expect(core).toContain("ref: 5a7200c4fbea3ded11e7b9294e39bc35c0fd8ffe");
     expect(core).toContain("RIKIMAPS_WORDS_CHECK_DIR");
     expect(core).toContain("name: riki-words");
-    expect(release).toContain("name: riki-words");
-    expect(release.indexOf("name: riki-words")).toBeLessThan(release.indexOf("npm run pack:web"));
   });
 
   // 110 the glyphs and the base sprite are made from the same checkout, and the release packs them
-  it("makes the site's glyphs and sprite from the same checkout, which the release takes before it packs", () => {
+  it("makes the site's glyphs and sprite from the same checkout", () => {
     expect(core).toContain("npm run build:assets");
     expect(core).toContain("name: riki-assets");
     expect(core).toContain("scripts/build-assets.mjs");
-    expect(release).toContain("name: riki-assets");
-    expect(release.indexOf("name: riki-assets")).toBeLessThan(release.indexOf("npm run pack:web"));
     expect(read("../../scripts/deploy-site.sh")).toContain("out/glyphs");
   });
 
-  it("lets CI pack the site without the core for its browser specs, and the release not", () => {
+  it("lets CI pack the site without the core for its browser specs", () => {
     expect(read("ci.yml")).toMatch(/run: npm run pack:web\n\s+env:\n\s+RIKI_PACK_WITHOUT_CORE: "1"/);
-    expect(release).not.toContain("RIKI_PACK_WITHOUT_CORE");
-  });
-
-  it("is built by the release before the site is packed, with the secret handed on", () => {
-    expect(release).toMatch(/\n  core:[\s\S]*uses: \.\/\.github\/workflows\/core\.yml/);
-    expect(release).toContain("RIKIMAPS_READ_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
-    expect(release).toMatch(/release:[\s\S]*needs: \[check, core\]/);
-    expect(release.indexOf("name: riki-core")).toBeGreaterThan(-1);
-    expect(release.indexOf("name: riki-core")).toBeLessThan(release.indexOf("npm run pack:web"));
   });
 
   it("refuses a deploy without the core unless a run by hand says it is a test address", () => {
