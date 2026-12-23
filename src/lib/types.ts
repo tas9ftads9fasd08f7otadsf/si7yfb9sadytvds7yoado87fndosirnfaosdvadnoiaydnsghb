@@ -1143,6 +1143,8 @@ export interface MapSwitches {
   carPlay: boolean;
   legend: boolean;
   world: boolean;
+  /** 336 Whether holding the map opens that spot; older phones leave it out. */
+  droppedPoint?: boolean;
   legendEverywhere: boolean;
   worldEverywhere: boolean;
   hasNothingToDraw: boolean;
