@@ -3892,6 +3892,7 @@ function switches(each) {
     carPlay: !(each.hiddenFromCarPlay ?? each.hiddenFromPicker === true),
     legend: each.hidesLegend !== true,
     world: each.hidesWorldAround !== true,
+    droppedPoint: each.hidesDroppedPoint !== true,
     legendEverywhere: phone.legendEverywhere,
     worldEverywhere: true,
     hasNothingToDraw: each.layers.length === 0,
@@ -4045,6 +4046,7 @@ const AVAILABILITY = {
   carPlay: "hiddenFromCarPlay",
   legend: "hidesLegend",
   world: "hidesWorldAround",
+  droppedPoint: "hidesDroppedPoint",
 };
 
 // 50: as `PeerWebEdit+Arrange` makes it; null for a query that is none of these.
@@ -4093,7 +4095,7 @@ function arranged(each, query) {
   }
   const key = Object.keys(AVAILABILITY).find((one) => query.has(one));
   if (!key) return null;
-  if (["legend", "world"].includes(key) && !phone.ownsSettings) {
+  if (["legend", "world", "droppedPoint"].includes(key) && !phone.ownsSettings) {
     return [403, "This map is shared with this phone to look at, not to change"];
   }
   const shown = query.get(key) === "1";

@@ -69,6 +69,8 @@ const EDITS: [Edit, Record<string, string>][] = [
   [{ kind: "groupByOrigin", groups: true }, { groupByOrigin: "1" }],
   [{ kind: "availability", switch: "carPlay", shown: false }, { carPlay: "0" }],
   [{ kind: "availability", switch: "world", shown: true }, { world: "1" }],
+  // 336
+  [{ kind: "availability", switch: "droppedPoint", shown: false }, { droppedPoint: "0" }],
   // 118 the lock reaches the phone as `lock=1|0`
   [{ kind: "lock", locked: true }, { lock: "1" }],
   [{ kind: "lock", locked: false }, { lock: "0" }],

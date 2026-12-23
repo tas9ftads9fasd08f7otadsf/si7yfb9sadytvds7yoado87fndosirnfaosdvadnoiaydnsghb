@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { editTab, openViewer, phone, reset, showAllMaps } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 const SUMMER = "6F1E2A10-0000-4000-8000-0000000000B1";
 const WINTER = "6F1E2A10-0000-4000-8000-0000000000B2";
@@ -15,8 +17,10 @@ async function openEdit(page, tab = "General") {
   if (tab === "General") await page.locator("#availability").waitFor();
 }
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 109 W7 lists the styles by name; the picked one's settings sit under the two columns
 const styleNames = (page) => page.locator("#styleList [data-style]").allTextContents();
@@ -107,13 +111,19 @@ test("grouping by source asks first and is sent once agreed", async ({ page }) =
   await page.locator("#groupBySource").getByRole("switch").click();
   expect((await asked).groupByOrigin).toBe("1");
   await expect(page.locator("#groupBySource").getByRole("switch")).toBeChecked();
-  await expect.poll(() => page.evaluate(() => __riki.state().portable.stack.map((layer) => layer.name)))
+  await expect
+    .poll(() => page.evaluate(() => __riki.state().portable.stack.map((layer) => layer.name)))
     .toEqual(["Huts", "Trails"]);
 });
 
-// 50: each of Availability's switches by its own key, read back from the phone.
-for (const [name, key] of [["In the map switcher", "picker"], ["In the CarPlay switcher", "carPlay"],
-  ["Show legend", "legend"], ["Show the world around", "world"]]) {
+// 50, 336: each of Availability's switches by its own key, read back from the phone.
+for (const [name, key] of [
+  ["In the map switcher", "picker"],
+  ["In the CarPlay switcher", "carPlay"],
+  ["Show legend", "legend"],
+  ["Show the world around", "world"],
+  ["Dropped point", "droppedPoint"],
+]) {
   test(`Availability's ${key} switch is turned off and on`, async ({ page }) => {
     await openEdit(page);
     const toggle = () => page.locator(`#availability [data-switch=${key}]`).getByRole("switch", { name });
@@ -147,6 +157,8 @@ test("an editor who is not the owner cannot change the legend or the world", asy
   await openEdit(page);
   await expect(page.locator("#availability [data-switch=legend]").getByRole("switch")).toBeDisabled();
   await expect(page.locator("#availability [data-switch=world]").getByRole("switch")).toBeDisabled();
+  // 336
+  await expect(page.locator("#availability [data-switch=droppedPoint]").getByRole("switch")).toBeDisabled();
   await expect(page.locator("#availability [data-switch=picker]").getByRole("switch")).toBeEnabled();
   await expect(page.locator("#editBody")).toContainText("The map’s owner sets the legend for everyone.");
 });
@@ -158,6 +170,7 @@ test("the map is duplicated and the copy opens", async ({ page }) => {
   await page.locator("#duplicateMap").click();
   await asked;
   await expect.poll(() => page.evaluate(() => __riki.state().portable?.name)).toBe("High Tatras copy");
-  await expect.poll(() => page.evaluate(() => __riki.state().portable?.styles.map((style) => style.name)))
+  await expect
+    .poll(() => page.evaluate(() => __riki.state().portable?.styles.map((style) => style.name)))
     .toEqual(["Summer", "Winter"]);
 });

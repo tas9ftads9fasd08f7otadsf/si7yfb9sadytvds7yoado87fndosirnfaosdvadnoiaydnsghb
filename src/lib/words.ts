@@ -468,6 +468,8 @@ export const ENGLISH = {
   showLegendNote: "The legend button over this map",
   showWorld: "Show the world around",
   showWorldNote: "Sea, borders and country names around this map",
+  droppedPoint: "Dropped point",
+  droppedPointNote: "Holding the map opens that spot",
   hiddenEverywhere: "Hidden on every map under Settings › Map",
   publishAddLanguage: "Add language",
   publishAgree: "Publish",
