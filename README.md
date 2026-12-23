@@ -94,7 +94,7 @@ rikimaps' `.planning/web-icloud.md`). The page takes the language `languages.jso
 exact, then the language alone, `zh-TW`/`zh-HK` as `zh-Hant`, other `zh` as `zh-Hans`, `sr-Latn-*` as `sr-Latn`,
 else English. `scripts/build-words.test.mjs` reproduces rikimaps' old generator's output at `5a7200c4fb` (hash
 `c80d8253675b`) when `RIKIMAPS_WORDS_CHECK_DIR` is a checkout of it.
-CI builds them in `.github/workflows/core.yml`, which `release.yml` calls before it packs; rikimaps is private, so the
+CI builds them in `.github/workflows/core.yml`, which Deploy latest calls before it packs; rikimaps is private, so the
 repository secret `RIKIMAPS_READ_TOKEN` (a token that reads it) has to exist. With a commit pinned, `pack:web` fails
 where the module was not built; `RIKI_PACK_WITHOUT_CORE=1` packs without it for the browser specs, which stand in for the
 core (CI does, and `npm run check`).
@@ -169,14 +169,16 @@ site's server is the one thing that fetches for it (the plan's "no relay", excep
 
 ### Deploying it
 
-Every merge to `master` runs CI, publishes a release and then deploys that release's
-`web-site.zip` to the PHP server over FTPS (`.github/workflows/deploy-site.yml`,
-`scripts/deploy-site.sh`). Actions › Deploy site › Run workflow deploys any release again by tag.
+A release carries only the app's `web-editor.zip`: this repository is public and maps-core is private, so no
+release builds the core, packs the site or deploys it.
+Actions › Deploy site › Run workflow (`.github/workflows/deploy-site.yml`, `scripts/deploy-site.sh`) puts a
+release's `web-site.zip` on the PHP server over FTPS, for the older releases that have one.
 Actions › Deploy latest › Run workflow (`.github/workflows/deploy-latest.yml`) skips the pins: it builds the core
 from maps-core's newest commit and the words and glyphs from rikimaps' (or the newest on the branches it is given),
 runs the unit tests with that core, packs `master` with them (`MAPS_CORE_REF` and `RIKIMAPS_REF`; `site.json` names
 the commits as `core` and `app`) and deploys the zip. It cuts
-no release, so the app keeps its bundle, and the next merge's release deploys the pinned core again.
+no release, so the app keeps its bundle. It passes the core and the site between its jobs as artifacts, which
+anyone signed in to GitHub can download while this repository is public.
 No step is left to do on the server: every deploy writes `config.php` itself, from the settings below, and
 replaces the one there. The deploy generates it with `php` (`var_export`, so no setting can end up as code; the
 workflow installs `php-cli`) and refuses to deploy when `ICLOUD_API_TOKEN` is empty, naming it. The CloudKit
@@ -204,7 +206,7 @@ Set it up once in Settings › Environments › `site`:
 | `ICLOUD_CONTAINER` | variable | `iCloud.com.rikimaps.rikimaps.maps` when unset |
 | `SITE_URL` | variable | the site's address, whose `site.json` the server check reads; optional |
 | `REGIONS_CATALOG` | variable | the region catalog (maptiles' `maps.json`), `https://…`, whose packages are Riki's region data; optional, and without it the site offers no region downloads and draws none |
-| `RIKIMAPS_READ_TOKEN` | repository secret | reads the private rikimaps repository for the core and the words; the release build, not the deploy |
+| `RIKIMAPS_READ_TOKEN` | repository secret | reads the private rikimaps repository for the words and glyphs, and asks it to take a release |
 
 Until the three FTPS secrets are set, the deploy job says so and skips. The server's certificate must
 be signed by a trusted authority and issued for `FTPS_HOST` or `FTPS_CERT_NAME`: shared hosting shows one
