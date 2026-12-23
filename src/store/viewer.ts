@@ -1829,6 +1829,12 @@ export async function readDXF(file: File): Promise<DXFReading | null> {
   return told(await editing(() => backend.readDXF(mapID, file)));
 }
 
+/** 338 Where the map looks, `[longitude, latitude]`, or nothing before it is drawn. */
+const lookingAt = (): [number, number] | undefined => {
+  const camera = mapControl()?.camera();
+  return camera ? [camera.lng, camera.lat] : undefined;
+};
+
 /** The phone says what an address is; a service's layers are ticked first. */
 export async function addTiles(template: string) {
   const reading = told(await editing(() => backend.readAddress(template)));
@@ -1837,7 +1843,7 @@ export async function addTiles(template: string) {
     set({ serviceRead: { address: template, reading: reading as ServiceRead["reading"], ticks: new Set() } });
     return;
   }
-  await addedBy((mapID) => backend.addTiles(mapID, template));
+  await addedBy((mapID) => backend.addTiles(mapID, template, lookingAt()));
 }
 
 /** 241 The WMS and WMTS rows read their address as the kind they name, then tick as Tile URL's. */
@@ -1858,7 +1864,7 @@ export const addFileAddress = (address: string, wanted: AddressFileKind) =>
   addedBy((mapID) => backend.addFileAddress(mapID, address, wanted));
 
 /** 241 A .pmtiles address drawn as it is, the tiles fetched as the map shows them. */
-export const streamAddress = (address: string) => addedBy((mapID) => backend.addTiles(mapID, address));
+export const streamAddress = (address: string) => addedBy((mapID) => backend.addTiles(mapID, address, lookingAt()));
 
 export function tickServiceLayer(id: string) {
   const { serviceRead } = get();

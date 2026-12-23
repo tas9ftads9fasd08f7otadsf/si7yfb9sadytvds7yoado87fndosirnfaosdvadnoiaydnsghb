@@ -76,15 +76,32 @@ export type AddressRead =
   | ({ kind: "layers" } & AddressReading)
   | { refused: string; status?: number; said?: string };
 
-/** A tile address, added through the tile path. */
-export interface TilesAsk {
-  rows: CoreRow[];
-  mapID: string;
-  styleID: string | null;
-  add: { kind: "tiles"; address: string; replies: Reply[] };
-  author: string | null;
-  origin: "web";
+/** 338 One tile the core asked for: its body in base64, and no `status` where the host gave none. */
+export interface TileReply {
+  z: number;
+  x: number;
+  y: number;
+  status?: number;
+  contentType?: string;
+  data?: string;
 }
+
+/** 338 `riki_read_tiles` has no network: it is asked again with every tile fetched so far. */
+export interface TilesAsk {
+  address: string;
+  /** Where the map looks, `[longitude, latitude]`, for tiles that cover only a part of the world. */
+  near?: [number, number];
+  answers: TileReply[];
+  /** The TileJSON's text, once the core has named it. */
+  document?: string;
+}
+
+/** 338 The next thing to fetch, or the layer the tiles make, which `riki_apply` writes. */
+export type TilesRead =
+  | { kind: "fetch"; tile: { z: number; x: number; y: number; url: string } }
+  | { kind: "document"; url: string }
+  | { kind: "layer"; layer: unknown; summary?: string }
+  | { refused: string; status?: number; said?: string };
 
 /** 165 A service's ticked layers, read from the capabilities' text. */
 export interface AddAsk {
@@ -126,8 +143,8 @@ export interface Core {
   readAddress(ask: ReadAsk): AddressRead;
   /** 165 The layers a service's ticks add; `apply` writes them. */
   addLayer(ask: AddAsk): Added;
-  /** 86 A tile address, as the rows that add it. */
-  addTiles(ask: TilesAsk): Applied;
+  /** 338 A tile address read tile by tile; `CoreNotReady` before rikimaps 3702. */
+  readTiles(ask: TilesAsk): TilesRead;
   changes(rows: CoreRow[]): HistoryEntry[];
   /** 108 Who holds the map; `CoreNotReady` while the module has no `riki_people`. */
   people(rows: CoreRow[], mapID: string): PeopleRead | { refused: string; status?: number };
@@ -265,6 +282,8 @@ export interface CoreExports {
   riki_esri_services?(pointer: number, length: number): number;
   /** 207 In modules from rikimaps 3700 on. */
   riki_road_signs?(pointer: number, length: number): number;
+  /** 338 In modules from rikimaps 3702 on. */
+  riki_read_tiles?(pointer: number, length: number): number;
   /** 207 In modules from rikimaps 3774 on. */
   riki_layer_options?(pointer: number, length: number): number;
   /** 204 In modules from rikimaps 3684 on. */
@@ -297,6 +316,7 @@ type Call =
   | "riki_duplicate"
   | "riki_esri_services"
   | "riki_road_signs"
+  | "riki_read_tiles"
   | "riki_layer_options"
   | "riki_packages"
   | "riki_copies"
@@ -348,7 +368,7 @@ export function coreOf(exports: CoreExports): Core {
     apply: (ask) => callJSON(exports, "riki_apply", ask),
     readAddress: (ask) => callJSON(exports, "riki_read_address", ask),
     addLayer: (ask) => callJSON(exports, "riki_add_layer", ask),
-    addTiles: (ask) => callJSON(exports, "riki_add_layer", ask),
+    readTiles: (ask) => callJSON(exports, "riki_read_tiles", ask),
     changes: (rows) => callJSON(exports, "riki_changes", { rows }),
     people: (rows, mapID) => callJSON(exports, "riki_people", { rows, id: mapID }),
     switches: (rows, mapID) => callJSON(exports, "riki_switches", { rows, id: mapID }),

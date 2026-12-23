@@ -344,7 +344,8 @@ export interface Backend {
   /** 67 A layer ticked or taken off, the service read again or forgotten; the map comes back. */
   changeEsriService(mapID: string, serviceID: string, asked: EsriChange): Promise<Answer<Portable>>;
   readAddress(address: string, kind?: ServiceKind): Promise<Answer<{ kind: string }>>;
-  addTiles(mapID: string, template: string): Promise<Answer<Portable>>;
+  /** 338 `near` is where the map looks, `[longitude, latitude]`; the site reads its tiles there. */
+  addTiles(mapID: string, template: string, near?: [number, number]): Promise<Answer<Portable>>;
   addServiceLayers(mapID: string, address: string, picks: string[], kind?: ServiceKind): Promise<Answer<Portable>>;
   /** 241 An archive's kind and size, read from its first bytes before it is fetched. */
   lookAddress(address: string): Promise<Answer<AddressLook>>;

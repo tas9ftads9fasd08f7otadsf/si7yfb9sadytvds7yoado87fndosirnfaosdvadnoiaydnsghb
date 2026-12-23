@@ -27,6 +27,8 @@ import {
   type Imported,
   type Made,
   type Reply,
+  type TileReply,
+  type TilesAsk,
 } from "./core";
 import { peopleOf, type Say } from "./people";
 import { createReach, type Reach } from "./reach";
@@ -56,6 +58,10 @@ const OFFERED: ReadonlySet<Feature> = new Set<Feature>([
   "pictures",
   "shelf",
 ]);
+
+/** 338 The most tiles one address is read by: the core's search for its zooms takes about ten. */
+const TILE_ASKS = 40;
+const TILE_TIMEOUT = 10_000;
 
 /** How often a change is tried, on freshly read rows after a conflict. */
 const TRIES = 3;
@@ -502,17 +508,47 @@ export function createBackend(parts: Parts): Backend {
       return core.apply({ rows: read, id: mapID, styleID: null, layers: copied.layers, author });
     });
 
-  const addTiles = async (mapID: string, template: string): Promise<Answer<Portable>> =>
-    through(mapID, null, (core, read, author) =>
-      core.addTiles({
-        rows: read,
-        mapID,
-        styleID: null,
-        add: { kind: "tiles", address: template, replies: [] },
-        author,
-        origin: "web",
-      }),
+  /** 338 One tile's bytes for the core; a host that gives no answer leaves the status out. */
+  const tileReply = async ({ url, ...tile }: { z: number; x: number; y: number; url: string }): Promise<TileReply> => {
+    try {
+      const signal = AbortSignal.timeout(TILE_TIMEOUT);
+      const answer = await parts.fetcher(url, { mode: "cors", credentials: "omit", signal });
+      const contentType = answer.headers.get("content-type") ?? "";
+      return { ...tile, status: answer.status, contentType, data: await base64Of(await answer.blob()) };
+    } catch {
+      return tile;
+    }
+  };
+
+  /** 338 The layer a tile address makes: the core names each tile or TileJSON to fetch, and reads them. */
+  const tilesLayer = async (address: string, near?: [number, number]): Promise<Answer<unknown>> => {
+    const core = await parts.core();
+    const ask: TilesAsk = { address, ...(near ? { near } : {}), answers: [] };
+    for (let asked = 0; asked < TILE_ASKS; asked += 1) {
+      const read = core.readTiles(ask);
+      if ("refused" in read) return refused(read.said ?? read.refused, read.status ?? 400);
+      if (read.kind === "layer") return { ok: true, value: read.layer };
+      if (read.kind === "document") {
+        if (ask.document !== undefined) break;
+        const got = await reply(read.url);
+        if (!got) return refused(ENGLISH.addRefusesBrowsers);
+        if (got.status < 200 || got.status >= 300) break;
+        ask.document = got.text;
+        continue;
+      }
+      if ((await parts.reach.answers(read.tile.url)) === false) return refused(ENGLISH.addRefusesBrowsers);
+      ask.answers.push(await tileReply(read.tile));
+    }
+    return refused(ENGLISH.addUnreadable);
+  };
+
+  const addTiles = async (mapID: string, template: string, near?: [number, number]): Promise<Answer<Portable>> => {
+    const layer = await tilesLayer(template, near);
+    if (!layer.ok) return layer;
+    return through(mapID, null, (core, read, author) =>
+      core.apply({ rows: read, id: mapID, styleID: null, layers: [layer.value], author }),
     );
+  };
 
   /** The rows put back as they were, if nothing else has touched them since. */
   const undo = async (mapID: string): Promise<Answer<Portable>> => {
