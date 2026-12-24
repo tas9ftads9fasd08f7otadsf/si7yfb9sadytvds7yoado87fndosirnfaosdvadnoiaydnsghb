@@ -1562,6 +1562,18 @@ label.action {
 .block-fields > button.link {
   align-self: flex-start;
 }
+.button-fields textarea.recipe {
+  font:
+    12px/1.45 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre;
+  overflow: auto;
+  resize: vertical;
+}
+.button-fields small.warning {
+  color: var(--danger);
+}
 .layout-row input {
   flex: 1;
 }
@@ -3206,6 +3218,47 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
 }
 #details .layout-item .remove .sym {
   font-size: 12px;
+}
+/* 341 A block is dragged by the lines at its card's end; a line shows where it would land. */
+.layout-pane .layout-item {
+  position: relative;
+}
+.layout-pane .layout-item .part-card {
+  padding-right: 44px;
+}
+.layout-pane .layout-item .handle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sub);
+}
+.layout-pane .layout-item .handle[draggable="true"] {
+  cursor: grab;
+}
+.layout-pane .layout-item .handle .sym {
+  font-size: 14px;
+}
+.layout-pane .layout-item[data-dragged] {
+  opacity: 0.45;
+}
+.layout-pane .layout-item[data-drop]::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0 auto 34px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-water);
+  pointer-events: none;
+}
+.layout-pane .layout-item[data-drop="after"]::before {
+  inset: auto 0 -6px 34px;
+}
+.layout-pane .layout-section[data-drop="into"] .add-content-toggle {
+  border-style: solid;
+  background: var(--cs-water);
 }
 #details .add-content-toggle {
   margin-left: 34px;
@@ -5641,4 +5694,28 @@ body.side-hidden #splitOverlay {
   max-width: 200px;
   border-radius: 18px;
   padding: 0 10px;
+}
+
+#apiCoordinatesPreview {
+  position: relative;
+  margin: 8px;
+}
+#apiCoordinatesPreview > div:first-child {
+  height: 150px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+#apiCoordinatesPreview figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font:
+    12px ui-monospace,
+    monospace;
+  white-space: nowrap;
 }

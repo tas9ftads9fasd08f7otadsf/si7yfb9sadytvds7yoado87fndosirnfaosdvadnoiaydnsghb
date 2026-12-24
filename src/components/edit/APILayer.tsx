@@ -305,7 +305,15 @@ function Details({
     return <LayoutPage layout={read.layout.layout} onSend={layOut} onDone={() => setPage("form")} />;
   }
   if (page === "points" && read.answer !== undefined) {
-    return <APIPoints answer={read.answer} reading={reading} pick={pick} onDone={() => setPage("form")} />;
+    return (
+      <APIPoints
+        answer={read.answer}
+        reading={reading}
+        orders={read.choices?.orders}
+        pick={pick}
+        onDone={() => setPage("form")}
+      />
+    );
   }
   if (page === "keys" && read.answer !== undefined) {
     return <APIKeys read={read} reading={reading} pick={pick} onDone={() => setPage("form")} />;

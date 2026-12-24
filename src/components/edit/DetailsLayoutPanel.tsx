@@ -1,9 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { type DragEvent, useId, useState } from "react";
+import { type BlockPlace, dropPlace, gapAt, placeOf } from "@/lib/block-drag";
 import type { DetailsLayout, LayoutBlock } from "@/lib/types";
 import { setLayout, useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
+import { DragHandle, isDragging } from "../ui/DragHandle";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 import { DetailsPreview } from "./DetailsPreview";
@@ -21,7 +23,7 @@ import {
 import { Translations } from "./DetailsTranslations";
 
 type Send = (query: Record<string, string>) => void;
-type Place = { section: number; block: number };
+type Place = BlockPlace;
 
 const at = ({ section, block }: Place, handle: string) => ({
   section: String(section),
@@ -238,7 +240,20 @@ export function AddContent({ layout, section, send }: { layout: DetailsLayout; s
   );
 }
 
-type Picked = { kind: "header" } | { kind: "actions" } | { kind: "block"; section: number; block: number };
+type Picked =
+  | { kind: "header" }
+  | { kind: "actions" }
+  | { kind: "block"; section: number; block: number; handle?: string };
+
+/** 341 The picked block keeps its settings open once it moves, by its buttons or a drag. */
+function followed(picked: Picked, sections: DetailsLayout["sections"]): Picked {
+  if (picked.kind !== "block") return picked;
+  const now = picked.handle === undefined ? null : placeOf(sections, picked, picked.handle);
+  const place = now ?? { section: picked.section, block: picked.block };
+  const handle = sections[place.section]?.blocks[place.block]?.handle;
+  const isSame = place.section === picked.section && place.block === picked.block && handle === picked.handle;
+  return isSame ? picked : { kind: "block", ...place, handle };
+}
 
 const blockIcon: Record<string, string> = {
   connectionCard: "rectangle.and.text.magnifyingglass",
@@ -264,13 +279,15 @@ export function DetailsLayoutPanel({
   onSend?: Send;
 }) {
   const send: Send = (query) => (onSend ? onSend(query) : void setLayout(scoped(query)));
-  const [picked, setPicked] = useState<Picked>(
+  const [held, setPicked] = useState<Picked>(
     layout.header
       ? { kind: "header" }
       : layout.actions !== undefined
         ? { kind: "actions" }
         : { kind: "block", section: 0, block: 0 },
   );
+  const picked = followed(held, layout.sections);
+  if (picked !== held) setPicked(picked);
   return (
     <div className="details-layout">
       <div className="details-pane layout-pane">
@@ -308,6 +325,49 @@ function LayoutList({
   const shared = useViewer((state) => state.words);
   const { words, sections } = layout;
   const [adding, setAdding] = useState<number | null>(null);
+  const [dragged, setDragged] = useState<(Place & { handle: string }) | null>(null);
+  const [gap, setGap] = useState<Place | null>(null);
+  const movable = sections.length > 1 || (sections[0]?.blocks.length ?? 0) > 1;
+  const endDrag = () => {
+    setDragged(null);
+    setGap(null);
+  };
+  const gapUnder = (event: DragEvent<HTMLElement>, section: number): Place => ({
+    section,
+    block: gapAt(
+      event.clientY,
+      Array.from(event.currentTarget.querySelectorAll(".layout-item"), (row) => row.getBoundingClientRect()),
+    ),
+  });
+  const over = (event: DragEvent<HTMLElement>, section: number) => {
+    if (!dragged || !isDragging(event, "text/x-riki-block")) return;
+    event.preventDefault();
+    const under = gapUnder(event, section);
+    const shown = dropPlace(dragged, section, under.block) ? under : null;
+    if (shown?.section !== gap?.section || shown?.block !== gap?.block) setGap(shown);
+  };
+  const dropped = (event: DragEvent<HTMLElement>, section: number) => {
+    if (!dragged || !isDragging(event, "text/x-riki-block")) return;
+    event.preventDefault();
+    endDrag();
+    // the layout may have been read again while the block was held
+    const from = placeOf(sections, dragged, dragged.handle);
+    const to = from && dropPlace(from, section, gapUnder(event, section).block);
+    if (from && to) {
+      send({
+        details: "move",
+        ...at(from, dragged.handle),
+        toSection: String(to.section),
+        toPlace: String(to.block),
+      });
+    }
+  };
+  const lineAt = (section: number, place: number) => {
+    if (gap?.section !== section) return undefined;
+    if (gap.block === place) return "before";
+    const count = sections[section]?.blocks.length ?? 0;
+    return place === count - 1 && gap.block >= count ? "after" : undefined;
+  };
   const isPicked = (kind: Picked["kind"], section = -1, block = -1) =>
     picked.kind === kind && (picked.kind !== "block" || (picked.section === section && picked.block === block));
   const actions = layout.actions?.items.filter((item) => item.isOn) ?? [];
@@ -354,7 +414,17 @@ function LayoutList({
         </button>
       ) : null}
       {sections.map((section, index) => (
-        <div className="layout-section" key={index} data-section={index}>
+        <div
+          className="layout-section"
+          key={index}
+          data-section={index}
+          data-drop={gap?.section === index && !section.blocks.length ? "into" : undefined}
+          onDragOver={(event) => over(event, index)}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setGap(null);
+          }}
+          onDrop={(event) => dropped(event, index)}
+        >
           <div className="section-head">
             <CommitField
               value={section.title ?? ""}
@@ -382,7 +452,14 @@ function LayoutList({
             }
           />
           {section.blocks.map((block, place) => (
-            <div className="layout-item" key={block.handle} data-block={block.kind} data-handle={block.handle}>
+            <div
+              className="layout-item"
+              key={block.handle}
+              data-block={block.kind}
+              data-handle={block.handle}
+              data-drop={lineAt(index, place)}
+              data-dragged={dragged?.handle === block.handle || undefined}
+            >
               <button
                 type="button"
                 className="remove"
@@ -395,7 +472,7 @@ function LayoutList({
                 type="button"
                 className="part-card small"
                 aria-pressed={isPicked("block", index, place)}
-                onClick={() => pick({ kind: "block", section: index, block: place })}
+                onClick={() => pick({ kind: "block", section: index, block: place, handle: block.handle })}
               >
                 <span className="tile">
                   <Sym name={blockIcon[block.kind] ?? "square.text.square"} />
@@ -404,8 +481,16 @@ function LayoutList({
                   <b>{block.name}</b>
                   <small>{blockLine(block)}</small>
                 </span>
-                <Sym name="line.3.horizontal" />
               </button>
+              <DragHandle
+                kind="text/x-riki-block"
+                value={block.handle}
+                title={`${shared.moveUp} / ${shared.moveDown}`}
+                movable={movable}
+                onStart={() => setDragged({ section: index, block: place, handle: block.handle })}
+                onEnd={endDrag}
+                onClick={() => pick({ kind: "block", section: index, block: place, handle: block.handle })}
+              />
             </div>
           ))}
           <button

@@ -21,6 +21,7 @@ import {
 } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { useContextMenu } from "../ui/ContextMenu";
+import { DragHandle, isDragging } from "../ui/DragHandle";
 import { MarkTile } from "../ui/MarkTile";
 import { Switch } from "../ui/Switch";
 import { Sym } from "../ui/Sym";
@@ -89,22 +90,17 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
       className={isOpen ? "layer-item open" : "layer-item"}
       data-layer={layer.id}
       onDragOver={(event) => {
-        if (event.dataTransfer.types.includes("text/x-riki-layer")) event.preventDefault();
+        if (isDragging(event, "text/x-riki-layer")) event.preventDefault();
       }}
       onDrop={dropped}
     >
       <div className="row" {...menu.row}>
-        <span
-          className="handle"
-          draggable={peers.length > 1}
+        <DragHandle
+          kind="text/x-riki-layer"
+          value={listed.id}
           title={words.moveUp + " / " + words.moveDown}
-          onDragStart={(event) => {
-            event.dataTransfer.setData("text/x-riki-layer", listed.id);
-            event.dataTransfer.effectAllowed = "move";
-          }}
-        >
-          <Sym name="line.3.horizontal" />
-        </span>
+          movable={peers.length > 1}
+        />
         <MarkTile symbol={layer.symbol} tint={layer.iconTintHex ?? layer.tintHex} ink={layer.iconInkHex} small />
         <div className="words">
           <CommitField

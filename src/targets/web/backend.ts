@@ -11,7 +11,7 @@ import { createRegionPackages } from "./regions/packages";
 import { loadStored, registerArchives } from "./regions/source";
 import { browserStore, type PackageStore } from "./regions/store";
 import { queryOf, shelfQueryOf, type Edit } from "@/lib/edit";
-import type { Device, EsriChange, Portable, SessionAnswer } from "@/lib/types";
+import type { Device, EsriChange, Portable, ServerList, ServerPick, SessionAnswer } from "@/lib/types";
 import { ENGLISH, type Words } from "@/lib/words";
 import { storedAuthor, type Author } from "./author";
 import { BASE } from "./base";
@@ -23,10 +23,13 @@ import {
   type AddressRead,
   type Applied,
   type Core,
+  type CoreRefusal,
   type Deleted,
   type Imported,
   type Made,
   type Reply,
+  type ServersAsk,
+  type ServersSaid,
   type TileReply,
   type TilesAsk,
 } from "./core";
@@ -46,7 +49,7 @@ const notYet = (step: number) => () =>
 const editing = notYet(4);
 const adding = notYet(5);
 
-/** What the site answers so far; the page offers no more. Packages, files, API layers and servers wait. */
+/** What the site answers so far; the page offers no more. Files, API layers and reading a server wait. */
 const OFFERED: ReadonlySet<Feature> = new Set<Feature>([
   "addLayer",
   "people",
@@ -57,6 +60,7 @@ const OFFERED: ReadonlySet<Feature> = new Set<Feature>([
   "fromMaps",
   "pictures",
   "shelf",
+  "servers",
 ]);
 
 /** 338 The most tiles one address is read by: the core's search for its zooms takes about ten. */
@@ -122,7 +126,17 @@ const knownOf = (read: CoreRow[]): Known => ({
 const refused = (said: string, status = 400): Answer<never> => ({ ok: false, status, said });
 
 /** iCloud through CloudKit JS and the core: it reads and edits; other writes wait. */
-export function createBackend(parts: Parts): Backend {
+export function createBackend(given: Parts): Backend {
+  /** 346 Set once a loaded module has no server calls, so the page stops offering them. */
+  let lacksServers = false;
+  const parts: Parts = {
+    ...given,
+    core: async () => {
+      const core = await given.core();
+      lacksServers = !core.hasServers;
+      return core;
+    },
+  };
   const kept = parts.regions ?? browserStore();
   const regions = createRegionPackages({ store: kept, fetcher: parts.fetcher, base: parts.base });
   /** 112 Whether the server was set up to fetch region packages; known once the session has read the config. */
@@ -380,6 +394,55 @@ export function createBackend(parts: Parts): Backend {
     return { ok: true, value: null };
   };
 
+  /** 346 Saves the server rows the core asks for, reading the rows again on a conflict; no map is touched. */
+  const serving = async (asked: (core: Core, read: CoreRow[]) => ServersSaid | CoreRefusal) => {
+    const core = await parts.core();
+    const { container } = await parts.cloud.databases();
+    for (let attempt = 0; attempt < TRIES; attempt += 1) {
+      const read = await rows(true);
+      const said = asked(core, read);
+      if ("refused" in said) return refused(said.said ?? said.refused, said.status ?? 400);
+      const held = read.filter(
+        (row) => row.entity === "ServerRecord" && row.database === said.database && row.zone === said.zone,
+      );
+      const plan: Plan = {
+        save: said.write.map((each) => ({ write: each, row: held.find((row) => row.id === each.id) })),
+        remove: held.filter((row) => said.remove.includes(row.id)),
+      };
+      const db = said.database === "shared" ? container.sharedCloudDatabase : container.privateCloudDatabase;
+      try {
+        await write(db, { zoneName: said.zone }, plan);
+      } catch (error) {
+        if (!(error instanceof Conflict)) throw error;
+        continue;
+      }
+      reading = null;
+      const value: ServerList = { servers: said.servers, cookieAges: said.cookieAges, opened: said.opened };
+      return { ok: true as const, value };
+    }
+    return refused(say("changeRefused"), 412);
+  };
+
+  const changeServer = (action: ServersAsk["action"], server: string, query?: Record<string, string>) =>
+    serving((core, read) => core.servers({ rows: read, action, server, ...(query ? { query } : {}) }));
+
+  /** 346 The set fields alone, as the query the phone's routes read. */
+  const queried = (fields: Record<string, string | number | undefined>) =>
+    Object.fromEntries(
+      Object.entries(fields).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]])),
+    );
+
+  /** 346 The ticked server layers made by the core, then added as copies are. */
+  const addServerLayers = (mapID: string, picks: ServerPick[]) =>
+    through(mapID, null, (core, read, author) => {
+      const taken = core.serverLayers(read, mapID, picks);
+      if ("refused" in taken) {
+        const said = taken.status === 404 ? say("noSuchMap") : (taken.said ?? taken.refused);
+        return { refused: said, status: taken.status };
+      }
+      return core.apply({ rows: read, id: mapID, styleID: null, layers: taken.layers, author });
+    });
+
   /** 202 A picture sized as the phone sizes it, written through the core's picture edit; none removes it. */
   const setPicture = async (
     mapID: string,
@@ -606,7 +669,8 @@ export function createBackend(parts: Parts): Backend {
 
   return {
     target: "web",
-    offers: (feature) => OFFERED.has(feature) || (feature === "regionPackages" && regionsOn),
+    offers: (feature) =>
+      (OFFERED.has(feature) && !(feature === "servers" && lacksServers)) || (feature === "regionPackages" && regionsOn),
     regionPackages: regions.packages,
     stored: {
       prepare: (style, protocol) => registerArchives(style, kept, protocol),
@@ -742,7 +806,7 @@ export function createBackend(parts: Parts): Backend {
       }
       return { ok: true, value: said };
     },
-    servers: editing,
+    servers: () => serving((core, read) => core.servers({ rows: read })),
     /** 203 The layers of the person's other maps, by map, as Add layer's From your maps lists them. */
     async otherLayers(mapID) {
       const [core, read] = await Promise.all([parts.core(), rows()]);
@@ -759,22 +823,36 @@ export function createBackend(parts: Parts): Backend {
     addServer: adding,
     findServers: adding,
     sendLayerToServers: adding,
-    editServer: adding,
-    duplicateServer: adding,
-    deleteServer: adding,
-    addServerLayer: adding,
-    removeServerLayer: adding,
+    editServer: (id, { name, symbol, tintHex }) => changeServer("edit", id, queried({ name, symbol, tint: tintHex })),
+    duplicateServer: (id) => changeServer("duplicate", id),
+    deleteServer: (id) => changeServer("delete", id),
+    addServerLayer: (id, { name, address, number }) =>
+      changeServer("add-layer", id, queried({ name, address, number })),
+    removeServerLayer: (id, layer) => changeServer("remove-layer", id, { layer }),
     saveServerForm: adding,
-    serverLayer: adding,
+    async serverLayer(id, layer, service) {
+      const [core, read] = await Promise.all([parts.core(), rows()]);
+      const said = core.serverLayer(read, id, layer, service);
+      if ("refused" in said) return refused(said.said ?? said.refused, said.status ?? 400);
+      return { ok: true, value: said };
+    },
     serverLook: adding,
     changeServerLook: adding,
     testServerLook: adding,
     serverLookDetails: async () => null,
     serverPreview: adding,
     serverPreviewTile: adding,
-    importServers: adding,
-    exportServers: adding,
-    addServerLayers: adding,
+    async importServers(file) {
+      const text = await file.text();
+      return serving((core, read) => core.importServers(read, text));
+    },
+    async exportServers(id) {
+      const [core, read] = await Promise.all([parts.core(), rows()]);
+      const file = core.serverFile(read, id);
+      if ("refused" in file) return refused(file.said ?? file.refused, file.status ?? 400);
+      return { ok: true, value: { blob: new Blob([file.text], { type: "application/json" }), name: file.name } };
+    },
+    addServerLayers,
     readAPI: adding,
     addAPI: adding,
     addFile: adding,
@@ -827,6 +905,10 @@ export function createBackend(parts: Parts): Backend {
         throw error;
       }
     },
+    // 345 only a phone offers them: a station's service is asked by the phone
+    stationCharts: adding,
+    stationSeasonSize: adding,
+    stationPictureURL: () => "",
     phoneLocation: adding,
     search: async () => null,
     iconURL: () => "",

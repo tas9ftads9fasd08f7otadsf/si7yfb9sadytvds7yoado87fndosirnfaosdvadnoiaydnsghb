@@ -66,6 +66,10 @@ export function fakeCoreWasm(answers) {
     "riki_asset_delete",
     "riki_picture",
     "riki_version",
+    "riki_servers",
+    "riki_server_layer",
+    "riki_server_layers",
+    "riki_server_file",
   ];
   const bodies = names.map((name) => {
     const bytes = [
