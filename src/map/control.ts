@@ -30,6 +30,8 @@ export interface MapControl {
   showSaved(marks: SavedMark[] | null, shape: { type: string; coordinates: unknown } | null): void;
   /** AEzw The second map, drawn as the store says, or put away. */
   drawSplit(): void;
+  /** 339 A still map in `box` of the shown style, a pin at the point; what takes it away. */
+  pointPreview?(box: HTMLElement, at: { lat: number; lon: number }): () => void;
   /** AEzw The border moved: only the cut changes. */
   placeSplit(): void;
 }
