@@ -25,4 +25,8 @@ export const partsOffered = (sections?: OptionSection[]): LayerPart[] =>
 /** What a tab holds of the phone's sections. */
 export const inPart = (sections: OptionSection[], part: LayerPart) => sections.filter((one) => onPart(one, part));
 
+/** 347 An API layer nothing places yet: its keys stand on Styling, and its look follows them. */
+export const awaitsPlace = (sections?: OptionSection[]) =>
+  sections?.some((one) => one.key === "coordinates" && one.part === "styling") === true;
+
 export const isAppearance = (one: OptionSection) => one.key === "appearance" && one.kind === "choice";

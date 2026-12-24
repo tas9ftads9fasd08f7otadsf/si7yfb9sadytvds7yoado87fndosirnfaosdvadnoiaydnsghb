@@ -130,6 +130,38 @@ describe("Edit layer's card and parts", () => {
     expect(screen.queryByRole("slider", { name: "Opacity" })).toBeNull();
   });
 
+  // 347 (3712) an API layer with no place had a tab of nothing but its opacity
+  it("asks for the place's keys instead of a look, then shows the look", () => {
+    const sent = asked();
+    const place = (part: "styling" | "data"): OptionSection[] => [
+      {
+        kind: "choice",
+        key: "coordinates",
+        title: "Coordinates",
+        part,
+        layerScoped: true,
+        value: "decimal",
+        options: [],
+      },
+      { kind: "text", key: "latitudeKey", title: "Latitude", part, layerScoped: true, value: "", keys: ["lat"] },
+    ];
+    open([appearance, ...place("styling")]);
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
+    expect(screen.queryByRole("slider", { name: "Opacity" })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Appearance/ })).toBeTruthy();
+    const latitude = screen.getByRole("combobox", { name: "Latitude" });
+    fireEvent.change(latitude, { target: { value: "{lat}" } });
+    expect(sent()).toContain("latitudeKey={lat}");
+
+    act(() =>
+      useViewer.setState({ layerOptions: { layers: [{ id: "T", sections: [appearance, ...place("data")] }] } }),
+    );
+    expect(screen.getByRole("slider", { name: "Opacity" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Latitude" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    expect(screen.getByRole("combobox", { name: "Latitude" })).toBeTruthy();
+  });
+
   // 289 (3713) a layer with nothing to read keeps no Data tab
   it("offers no Data tab where nothing stands on it", () => {
     open([appearance, darken]);

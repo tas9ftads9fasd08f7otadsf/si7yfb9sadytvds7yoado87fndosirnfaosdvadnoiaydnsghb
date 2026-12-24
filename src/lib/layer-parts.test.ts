@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasParts, inPart, isAppearance, partsOffered } from "./layer-parts";
+import { awaitsPlace, hasParts, inPart, isAppearance, partsOffered } from "./layer-parts";
 import type { OptionSection } from "./types";
 
 const section = (extra: Partial<OptionSection>): OptionSection => ({ kind: "switch", ...extra });
@@ -33,6 +33,18 @@ describe("layer parts", () => {
     expect(inPart([a, b], "styling")).toEqual([a]);
     expect(inPart([a, b], "data")).toEqual([b]);
     expect(inPart([a, b], "general")).toEqual([]);
+  });
+
+  // 347 the keys that place an API's points are on Styling only until they are picked
+  it("awaits a place only while the coordinates stand on Styling", () => {
+    expect(
+      awaitsPlace([section({ key: "tint", part: "styling" }), section({ key: "coordinates", part: "styling" })]),
+    ).toBe(true);
+    expect(awaitsPlace([section({ key: "coordinates", part: "data" })])).toBe(false);
+    expect(awaitsPlace([section({ key: "tint", part: "styling" })])).toBe(false);
+    expect(awaitsPlace([section({ key: "coordinates" })])).toBe(false);
+    expect(awaitsPlace([])).toBe(false);
+    expect(awaitsPlace(undefined)).toBe(false);
   });
 
   // 289 only the layer's light-or-dark choice is the one row
