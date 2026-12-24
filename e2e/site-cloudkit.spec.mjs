@@ -20,14 +20,18 @@ test("the page asks for a zone with its own options, and names the person by dis
   const reads = cloud.asked.filter((each) => each.endpoint === "changes/zone");
   expect(reads.length).toBeGreaterThan(0);
   expect(reads.every((each) => each.body.zones.every((zone) => zone.zoneID))).toBe(true);
-  expect(cloud.asked.find((each) => each.endpoint === "users/discover").body.lookupInfos).toEqual([{ userRecordName: "_me" }]);
+  expect(cloud.asked.find((each) => each.endpoint === "users/discover").body.lookupInfos).toEqual([
+    { userRecordName: "_me" },
+  ]);
 });
 
 test("the page saves a database subscription for each database, and is told of a push only then", async ({ page }) => {
   const cloud = await mockCloud(page, { signedIn: true });
   await page.goto("./");
   await page.locator("#current .hero").waitFor();
-  await expect.poll(() => cloud.subscriptions().sort()).toEqual(["private/riki-site-private", "shared/riki-site-shared"]);
+  await expect
+    .poll(() => cloud.subscriptions().sort())
+    .toEqual(["private/riki-site-private", "shared/riki-site-shared"]);
   const saved = cloud.asked.filter((each) => each.endpoint === "subscriptions/modify");
   expect(saved.map((each) => each.body.operations[0].subscription.subscriptionType)).toEqual(["database", "database"]);
   const settings = await page.evaluate(() => window.__mockCloudSettings);
@@ -52,8 +56,15 @@ test("a token the server forgot is dropped and the zone is read again from the s
   await expect(page.locator("#notice")).toHaveText("High Tatras was changed on another device");
   // 87 the notice can come before the read from the start has reached the mock, so the requests are waited for
   // 116 the private database has a share zone beside the mirror zone, so only the mirror zone's reads count
-  const tokens = () => cloud.asked.filter((each) => each.endpoint === "changes/zone" && each.database === "private"
-    && each.body.zones[0].zoneID.zoneName === "com.apple.coredata.cloudkit.zone").map((each) => each.body.zones[0].syncToken ?? null);
+  const tokens = () =>
+    cloud.asked
+      .filter(
+        (each) =>
+          each.endpoint === "changes/zone" &&
+          each.database === "private" &&
+          each.body.zones[0].zoneID.zoneName === "com.apple.coredata.cloudkit.zone",
+      )
+      .map((each) => each.body.zones[0].syncToken ?? null);
   // 351 a later read may follow, so the read from the start is found wherever it is
   const readAgain = () => tokens().some((token, at, all) => at > 0 && token === null && all[at - 1] && all[at + 1]);
   await expect.poll(readAgain).toBe(true);
@@ -81,7 +92,9 @@ test("a sign-in window closed without Apple's answer is said on the card", async
   await expect(page.locator("#signInUnanswered")).toBeHidden();
   await popup.close();
   await expect(page.locator("#signInUnanswered")).toHaveText(
-    "Apple's sign-in window did not answer. Close it and sign in again.", { timeout: 15_000 });
+    "Apple's sign-in window did not answer. Close it and sign in again.",
+    { timeout: 15_000 },
+  );
   await expect(page.locator("#gate")).toBeVisible();
 });
 
@@ -92,8 +105,11 @@ test("the Sign in with Apple ID button sits centred in its card, its words in it
   await page.goto("./");
   const button = page.locator("#signIn .apple-auth-button");
   await expect(button).toBeVisible();
-  const [card, box, label] = await Promise.all(["#gate .sheet", "#signIn .apple-auth-button",
-    "#signIn .apple-auth-button-text"].map((each) => page.locator(each).boundingBox()));
+  const [card, box, label] = await Promise.all(
+    ["#gate .sheet", "#signIn .apple-auth-button", "#signIn .apple-auth-button-text"].map((each) =>
+      page.locator(each).boundingBox(),
+    ),
+  );
   expect(Math.abs(box.x + box.width / 2 - (card.x + card.width / 2))).toBeLessThan(1);
   expect(Math.abs(label.x - (box.x + box.width / 2))).toBeLessThan(2);
 });
@@ -104,8 +120,10 @@ test("a token Apple refuses shows why in place of the editor, and is not asked a
   await page.goto("./");
   await expect(page.locator("#gateTitle")).toHaveText("iCloud refused this site");
   await expect(page.locator("#gate")).toHaveClass(/closed/);
-  await expect(page.locator("#gate")).toHaveCSS("background-color", await page.evaluate(() =>
-    getComputedStyle(document.body).backgroundColor));
+  await expect(page.locator("#gate")).toHaveCSS(
+    "background-color",
+    await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+  );
   await expect(page.locator("#offline")).toBeHidden();
   const callers = () => cloud.asked.filter((each) => each.endpoint === "users/caller").length;
   const asked = callers();
@@ -115,8 +133,10 @@ test("a token Apple refuses shows why in place of the editor, and is not asked a
 
 test("rows to save and rows to remove go in one atomic batch, a delete with its change tag", async ({ page }) => {
   const { core } = await loadAccount();
-  const cloud = await mockCloud(page, { signedIn: true, answers: { ...core,
-    riki_apply: { ...core.riki_apply, write: [], remove: ["own-tatras-layer"] } } });
+  const cloud = await mockCloud(page, {
+    signedIn: true,
+    answers: { ...core, riki_apply: { ...core.riki_apply, write: [], remove: ["own-tatras-layer"] } },
+  });
   await openEdit(page);
   const field = layerRow(page, "Trails").getByRole("textbox", { name: "Rename" });
   await field.fill("Ridges");
