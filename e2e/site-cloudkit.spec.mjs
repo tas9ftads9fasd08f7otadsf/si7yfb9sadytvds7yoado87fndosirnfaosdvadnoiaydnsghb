@@ -54,7 +54,9 @@ test("a token the server forgot is dropped and the zone is read again from the s
   // 116 the private database has a share zone beside the mirror zone, so only the mirror zone's reads count
   const tokens = () => cloud.asked.filter((each) => each.endpoint === "changes/zone" && each.database === "private"
     && each.body.zones[0].zoneID.zoneName === "com.apple.coredata.cloudkit.zone").map((each) => each.body.zones[0].syncToken ?? null);
-  await expect.poll(() => tokens().slice(-3)).toEqual([expect.any(String), null, expect.any(String)]);
+  // 351 a later read may follow, so the read from the start is found wherever it is
+  const readAgain = () => tokens().some((token, at, all) => at > 0 && token === null && all[at - 1] && all[at + 1]);
+  await expect.poll(readAgain).toBe(true);
 });
 
 test("a sign-in window that failed leaves the sign-in button working", async ({ page }) => {

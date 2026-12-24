@@ -111,6 +111,16 @@ describe("a layer row's menu", () => {
     expect(screen.getAllByRole("menu")).toHaveLength(1);
   });
 
+  // 351 a scroll told late closed the menu that had just opened
+  it("stays open through a scroll that moved nothing, and closes once its row moves", () => {
+    fireEvent.contextMenu(row("T"));
+    fireEvent.scroll(document);
+    expect(screen.getByRole("menu", { name: "Trails" })).toBeTruthy();
+    vi.spyOn(options("T"), "getBoundingClientRect").mockReturnValue(new DOMRect(0, -40, 10, 10));
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
   // 344 the browser's menu holds paste and spelling, so a name being typed keeps it
   it("leaves the browser's menu to a name being typed", () => {
     const name = row("T").querySelector<HTMLInputElement>("input[type=text]")!;

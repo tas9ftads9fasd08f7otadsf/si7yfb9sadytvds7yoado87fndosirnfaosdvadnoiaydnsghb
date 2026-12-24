@@ -194,3 +194,18 @@ test("the menu stays inside the window", async ({ page }) => {
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(420);
 });
+
+// 351: a scroll's event comes a frame late, after a menu asked for in between.
+test("a scroll told after the menu opened leaves it open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await openViewer(page, EDITING);
+  await page.locator("#editButton").click();
+  const row = page.locator("#editBody .layer-item > .row").last();
+  await row.waitFor();
+  await row.evaluate(async (each) => {
+    each.scrollIntoView({ block: "center" });
+    each.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 9, clientY: 9 }));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  await expect(page.getByRole("menu")).toBeVisible();
+});
