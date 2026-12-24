@@ -1,7 +1,9 @@
 import { featureRows, featureTitle } from "@/lib/feature";
 import type { DetailsBlock, DetailsSheet, DetailsWeather } from "@/lib/types";
 import { valueWritten } from "@/lib/weather";
+import { useViewer } from "@/store/viewer";
 import { ConnectionCard, LivePill } from "./Connection";
+import { StationCharts } from "./StationCharts";
 import "./feature-part.css";
 import "./weather-card.css";
 
@@ -43,7 +45,7 @@ export function weatherWhen(weather: DetailsWeather): string | null {
   return (weather.isOld ? weather.labels.old : weather.labels.measured).replace("%@", written);
 }
 
-/** 234 The weather card as the app draws it, temperature and snow large, without its charts. */
+/** 234 The weather card as the app draws it, temperature and snow large; its charts go under it. */
 export function WeatherCard({ weather }: { weather: DetailsWeather }) {
   const when = weatherWhen(weather);
   return (
@@ -67,9 +69,30 @@ export function WeatherCard({ weather }: { weather: DetailsWeather }) {
   );
 }
 
-function Block({ block, tags, answeredAt }: { block: DetailsBlock; tags: [string, string][]; answeredAt?: Date }) {
+/** 345 The card, and under it the charts the phone offers for that station. */
+function Weather({ block, weather, mapID }: { block: DetailsBlock; weather: DetailsWeather; mapID: string | null }) {
+  const { charts } = block;
+  return (
+    <>
+      <WeatherCard weather={weather} />
+      {charts && mapID ? (
+        <StationCharts key={`${mapID}/${charts.layer}/${charts.station}`} mapID={mapID} offer={charts} />
+      ) : null}
+    </>
+  );
+}
+
+interface BlockProps {
+  block: DetailsBlock;
+  tags: [string, string][];
+  answeredAt?: Date;
+  mapID: string | null;
+}
+
+function Block({ block, tags, answeredAt, mapID }: BlockProps) {
   switch (block.kind) {
     case "rows":
+      if (block.weather) return <Weather block={block} weather={block.weather} mapID={mapID} />;
       return block.connection ? (
         <ConnectionCard connection={block.connection} answeredAt={answeredAt} />
       ) : (
@@ -120,7 +143,7 @@ function Block({ block, tags, answeredAt }: { block: DetailsBlock; tags: [string
         </div>
       );
     case "weather":
-      return block.weather ? <WeatherCard weather={block.weather} /> : null;
+      return block.weather ? <Weather block={block} weather={block.weather} mapID={mapID} /> : null;
     default:
       return null;
   }
@@ -128,6 +151,7 @@ function Block({ block, tags, answeredAt }: { block: DetailsBlock; tags: [string
 
 /** Values are a server's words: they go in as text, never as markup. 21: a layout's sections first. */
 export function FeatureCard({ properties, layer, details, asked, title: listed }: Props) {
+  const mapID = useViewer((state) => state.mapID);
   const title = details?.title || listed || featureTitle(properties);
   if (!details) {
     return (
@@ -155,7 +179,7 @@ export function FeatureCard({ properties, layer, details, asked, title: listed }
         <section key={index}>
           {section.title ? <h4>{section.title}</h4> : null}
           {section.blocks.map((block, at) => (
-            <Block key={at} block={block} tags={tags} answeredAt={answeredAt} />
+            <Block key={at} block={block} tags={tags} answeredAt={answeredAt} mapID={mapID} />
           ))}
         </section>
       ))}

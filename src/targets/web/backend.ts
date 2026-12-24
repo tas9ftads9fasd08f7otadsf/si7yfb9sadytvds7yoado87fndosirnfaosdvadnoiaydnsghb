@@ -827,6 +827,10 @@ export function createBackend(parts: Parts): Backend {
         throw error;
       }
     },
+    // 345 only a phone offers them: a station's service is asked by the phone
+    stationCharts: adding,
+    stationSeasonSize: adding,
+    stationPictureURL: () => "",
     phoneLocation: adding,
     search: async () => null,
     iconURL: () => "",

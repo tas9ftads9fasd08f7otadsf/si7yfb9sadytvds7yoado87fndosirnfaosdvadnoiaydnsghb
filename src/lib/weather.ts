@@ -155,6 +155,7 @@ const DECIMALS: Record<string, number> = { "°C": 1, mm: 1 };
 
 /** A tenth for temperatures and rain, whole otherwise; a rise signed. */
 export function valueWritten(line: DetailsWeather["tiles"][number]["lines"][number]): string {
+  if (line.text) return line.text;
   const decimals = DECIMALS[line.unit] ?? 0;
   const rounded = Number(line.value.toFixed(decimals));
   const signed = line.quantity.startsWith("snowChange") && rounded > 0 ? "+" : "";

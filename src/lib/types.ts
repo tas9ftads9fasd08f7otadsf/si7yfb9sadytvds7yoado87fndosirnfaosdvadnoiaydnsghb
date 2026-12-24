@@ -612,7 +612,15 @@ export interface DetailsWeather {
     kind: string;
     title: string;
     lead: boolean;
-    lines: { quantity: string; label?: string | null; value: number; unit: string; doubtful: boolean }[];
+    lines: {
+      quantity: string;
+      label?: string | null;
+      value: number;
+      unit: string;
+      doubtful: boolean;
+      /** 345 As the phone writes it, in its units; the site's core sends none. */
+      text?: string | null;
+    }[];
   }[];
   labels: { measured: string; old: string };
 }
@@ -731,6 +739,50 @@ export interface DetailsBlock {
   connection?: DetailsConnection | null;
   /** 234 A `weather` block's card, filled by the core. */
   weather?: DetailsWeather | null;
+  /** 345 What to ask the station's charts for, under the card; absent where the app draws none. */
+  charts?: StationChartsOffer | null;
+}
+
+/** 345 The layer and the station the phone finds again by itself: never an address. */
+export interface StationChartsOffer {
+  layer: string;
+  station: string;
+}
+
+/** 345 One quantity over a span: only the buckets that hold a reading, by number from the start. */
+export interface StationChartLine {
+  quantity: string;
+  title: string;
+  unit: string;
+  digits: number;
+  at: number[];
+  values: number[];
+}
+
+export interface StationChart {
+  kind: string;
+  title: string;
+  low?: number | null;
+  high?: number | null;
+  domain: number[];
+  unit: string;
+  digits: number;
+  lines: StationChartLine[];
+  /** Precipitation's sum up to each bucket of its line. */
+  running?: number[] | null;
+}
+
+/** 345 `station-charts` as the core's `PeerWebStationCharts` answers it; `start` in seconds since 1970. */
+export interface StationCharts {
+  /** `charts`, or `pictures` where the service publishes no series. */
+  kind: string;
+  span?: string | null;
+  spans: string[];
+  start?: number | null;
+  end?: number | null;
+  width?: number | null;
+  charts: StationChart[];
+  labels: { season: string; loadSeason: string; pictures: string };
 }
 
 /** What the layers' servers said of a tap on empty ground, top layer's first. */
