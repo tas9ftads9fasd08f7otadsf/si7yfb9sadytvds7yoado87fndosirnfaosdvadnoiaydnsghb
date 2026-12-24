@@ -112,11 +112,6 @@ jobs:
           name: web-editor
           path: dist/web-editor.zip*
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
-        with:
-          name: web-site
-          path: dist/web-site.zip*
-          if-no-files-found: error
 
   # 139 The browser specs share one stand-in phone, so each runner takes a share of them with its own.
   browser:

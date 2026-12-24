@@ -382,6 +382,12 @@ describe("the core's pipeline", () => {
     expect(read("ci.yml")).toMatch(/run: npm run pack:web\n\s+env:\n\s+RIKI_PACK_WITHOUT_CORE: "1"/);
   });
 
+  // 348 the repository is public, so the site's package stays off it, with or without the core
+  it("uploads the editor from CI and never the site's package", () => {
+    expect(read("ci.yml")).toContain("path: dist/web-editor.zip*");
+    expect(read("ci.yml")).not.toMatch(/web-site|riki-core\/|dist\/(words|assets)/);
+  });
+
   it("refuses a deploy without the core unless a run by hand says it is a test address", () => {
     expect(deploy).toMatch(/workflow_dispatch:[\s\S]*without_core:[\s\S]*type: boolean[\s\S]*default: false/);
     expect(deploy).toContain("RIKI_ALLOW_NO_CORE: ${{ inputs.without_core && '1' || '' }}");
