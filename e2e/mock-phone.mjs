@@ -4191,7 +4191,10 @@ function edit(each, query, response) {
     if (!layer?.drawn && !layer?.esri) return send(response, 404, "This change does not fit the map");
     editFeatures(layer, query, featured);
   } else if (query.has("layer") && query.has("avalancheContinent")) {
-    const refusal = tickContinent(each.layers.find((one) => one.id === query.get("layer")), query);
+    const refusal = tickContinent(
+      each.layers.find((one) => one.id === query.get("layer")),
+      query,
+    );
     if (refusal) return send(response, ...refusal);
   } else if (answered) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
