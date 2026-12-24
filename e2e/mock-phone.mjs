@@ -183,6 +183,8 @@ let phone = {
   serverLookTests: [],
   serverLookDetailsAsked: [],
   apiAnswerEdits: [],
+  continentEdits: [],
+  continentsUnread: false,
   legendEverywhere: true,
   ownsSettings: true,
   shares: freshShares(),
@@ -400,6 +402,8 @@ function reset() {
     serverLookTests: [],
     serverLookDetailsAsked: [],
     apiAnswerEdits: [],
+    continentEdits: [],
+    continentsUnread: false,
     legendEverywhere: true,
     ownsSettings: true,
     shares: freshShares(),
@@ -1397,6 +1401,49 @@ const API_RATES = [
   ["86400", "1 day"],
 ];
 
+// 343: the built-in avalanche layer's continents, as `PeerWebLayerOptions+Avalanche` lists them and
+// `AvalancheIndex.toggled` ticks them: none chosen is every one, and the last one stays.
+const CONTINENTS = [
+  ["europe", "Europe", 4],
+  ["asia", "Asia", 1],
+  ["north-america", "North America", 2],
+];
+const CONTINENTS_OFFLINE = "The continents could not be read. Try again when online.";
+const readsContinent = (layer, id) => !layer.continents?.length || layer.continents.includes(id);
+
+function continentSections(layer) {
+  if (!layer.avalanche) return [];
+  const offered = phone.continentsUnread ? [] : CONTINENTS;
+  const read = offered.filter(([id]) => readsContinent(layer, id));
+  const size = read.reduce((sum, [, , megabytes]) => sum + megabytes, 0);
+  return [
+    {
+      kind: "ticks",
+      title: "Continents",
+      footnote: offered.length ? `${read.map(([, name]) => name).join(", ")} · ${size} MB` : CONTINENTS_OFFLINE,
+      key: "avalancheContinent",
+      layerScoped: true,
+      items: offered.map(([id, title]) => ({ id, title, light: "", dark: "", isOn: readsContinent(layer, id) })),
+    },
+  ];
+}
+
+function tickContinent(layer, query) {
+  const id = query.get("avalancheContinent");
+  const ticked = query.get("ticked");
+  if (ticked !== "1" && ticked !== "0") return [400, ""];
+  if (!layer?.avalanche) return [409, "This map cannot draw that layer beside what it draws"];
+  if (phone.continentsUnread) return [409, CONTINENTS_OFFLINE];
+  if (!CONTINENTS.some(([each]) => each === id)) return [409, "Edit layer offers no such setting for this layer"];
+  phone.continentEdits.push(Object.fromEntries(query));
+  if (readsContinent(layer, id) === (ticked === "1")) return null;
+  const next = CONTINENTS.map(([each]) => each).filter((each) =>
+    each === id ? ticked === "1" : readsContinent(layer, each),
+  );
+  if (next.length) layer.continents = next;
+  return null;
+}
+
 function coverageWords(coverage) {
   const named = [
     coverage?.world ? "Whole world" : null,
@@ -1411,6 +1458,7 @@ function coverageWords(coverage) {
 
 function apiAnswerSections(layer) {
   return [
+    ...continentSections(layer),
     {
       kind: "choice",
       title: "Asks again",
@@ -3335,6 +3383,7 @@ const DATA_KEYS = [
   "test",
   "header",
   ...API_ANSWER_KEYS,
+  "avalancheContinent",
 ];
 const DATA_KINDS = ["links", "connection", "headers", "probe", "coverage"];
 const partOf = (one) =>
@@ -4141,6 +4190,12 @@ function edit(each, query, response) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.drawn && !layer?.esri) return send(response, 404, "This change does not fit the map");
     editFeatures(layer, query, featured);
+  } else if (query.has("layer") && query.has("avalancheContinent")) {
+    const refusal = tickContinent(
+      each.layers.find((one) => one.id === query.get("layer")),
+      query,
+    );
+    if (refusal) return send(response, ...refusal);
   } else if (answered) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.apiPoints) return send(response, 409, "This change does not fit the map");
@@ -5750,6 +5805,25 @@ function testControl(route, query, response) {
         ],
       };
       break;
+    // 343: the built-in Avalanche bulletin layer; `unread` is a phone that could not read the index.
+    case "/__test/avalanche-layer":
+      phone.continentsUnread = query.has("unread");
+      if (!phone.maps[0].layers.some((one) => one.avalanche)) {
+        phone.maps[0].layers.push({
+          id: "6F1E2A10-0000-4000-8000-0000000000AC",
+          name: "Avalanche bulletin",
+          kind: "API",
+          symbol: "snowflake",
+          isEnabled: true,
+          drawn: true,
+          apiPoints: true,
+          avalanche: true,
+          keepsAnswer: true,
+        });
+      }
+      break;
+    case "/__test/continent-edits":
+      return json(response, phone.continentEdits);
     case "/__test/api-answer-edits":
       return json(response, phone.apiAnswerEdits);
     case "/__test/server-look-answers":

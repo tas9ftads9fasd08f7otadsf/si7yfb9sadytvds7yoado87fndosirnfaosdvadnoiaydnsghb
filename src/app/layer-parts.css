@@ -95,6 +95,9 @@
 #editBody .appearance-cards button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
+button.row[data-tick][aria-pressed="true"] .tick {
+  color: var(--accent);
+}
 #editBody .appearance-cards .swatch {
   width: 100%;
   height: 38px;
