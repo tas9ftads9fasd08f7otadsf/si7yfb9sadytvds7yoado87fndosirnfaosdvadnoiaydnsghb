@@ -10,7 +10,10 @@ import { APIPoints } from "./APIPoints";
 const start: APIReading = { itemsPath: "", spelling: "decimal", latitudeKey: "", longitudeKey: "", positionKey: "" };
 
 beforeEach(() => resetViewer());
-afterEach(() => { cleanup(); setMapControl(null); });
+afterEach(() => {
+  cleanup();
+  setMapControl(null);
+});
 
 describe("Points page", () => {
   // 171 walk into cafes and read the points from it, then Up goes back
@@ -30,7 +33,9 @@ describe("Points page", () => {
 
   // 171 a list that is already the source says so instead of offering to read from it
   it("says the points are read from the list it is on", () => {
-    render(<APIPoints answer={COFFEE_TRIP} reading={{ ...start, itemsPath: "cafes" }} pick={() => {}} onDone={() => {}} />);
+    render(
+      <APIPoints answer={COFFEE_TRIP} reading={{ ...start, itemsPath: "cafes" }} pick={() => {}} onDone={() => {}} />,
+    );
     expect(document.querySelector("[data-node='cafes']")).toBeTruthy();
     fireEvent.click(within(document.querySelector("[data-node='cafes']") as HTMLElement).getByRole("button"));
     expect(screen.getByText("The points are read from this list")).toBeTruthy();
@@ -52,8 +57,13 @@ describe("Points page", () => {
   // 171 a list of lists and an empty list are walked, or not
   it("opens a list of lists and does not open an empty list", () => {
     render(<APIPoints answer={COFFEE_TRIP} reading={start} pick={() => {}} onDone={() => {}} />);
-    expect((within(document.querySelector("[data-node='giveaways']") as HTMLElement).getByRole("button") as HTMLButtonElement).disabled)
-      .toBe(true);
+    expect(
+      (
+        within(document.querySelector("[data-node='giveaways']") as HTMLElement).getByRole(
+          "button",
+        ) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
     fireEvent.click(within(document.querySelector("[data-node='grid']") as HTMLElement).getByRole("button"));
     expect(document.querySelectorAll("[data-node^='grid.']")).toHaveLength(2);
     expect(document.querySelector("#apiReadFrom")).toBeNull();
@@ -62,7 +72,10 @@ describe("Points page", () => {
 
 describe("Required data on the Points page", () => {
   const cafes: APIReading = { ...start, itemsPath: "cafes", spelling: "position" };
-  const orders = [{ value: "latitudeFirst", title: "Latitude first" }, { value: "longitudeFirst", title: "Longitude first" }];
+  const orders = [
+    { value: "latitudeFirst", title: "Latitude first" },
+    { value: "longitudeFirst", title: "Longitude first" },
+  ];
   const note = () => document.querySelector("#apiCoordinatesNote")?.textContent;
   const keys = () => document.querySelector("#apiCoordinatesKey") as HTMLSelectElement;
 
@@ -83,12 +96,21 @@ describe("Required data on the Points page", () => {
     const shown = vi.fn(() => gone);
     setMapControl({ pointPreview: shown } as unknown as MapControl);
     const pick = vi.fn();
-    const view = render(<APIPoints answer={COFFEE_TRIP} reading={{ ...cafes, positionKey: "latLng" }} orders={orders}
-      pick={pick} onDone={() => {}} />);
+    const view = render(
+      <APIPoints
+        answer={COFFEE_TRIP}
+        reading={{ ...cafes, positionKey: "latLng" }}
+        orders={orders}
+        pick={pick}
+        onDone={() => {}}
+      />,
+    );
     expect(shown).toHaveBeenCalledWith(expect.any(HTMLElement), { lat: 47.49, lon: 19.05 });
     expect(document.querySelector("#apiCoordinatesValue")?.textContent).toBe("47.49000, 19.05000");
     expect(note()).toBe("The map shows where the first point lands.");
-    fireEvent.change(document.querySelector("#apiCoordinatesOrder") as HTMLSelectElement, { target: { value: "longitudeFirst" } });
+    fireEvent.change(document.querySelector("#apiCoordinatesOrder") as HTMLSelectElement, {
+      target: { value: "longitudeFirst" },
+    });
     expect(pick).toHaveBeenCalledWith({ positionOrder: "longitudeFirst" });
     view.unmount();
     expect(gone).toHaveBeenCalled();
@@ -96,11 +118,25 @@ describe("Required data on the Points page", () => {
 
   // 339 a key with no place says so; two keys are named as a pair, with no order
   it("says a key places nothing, and names a pair of keys", () => {
-    const view = render(<APIPoints answer={COFFEE_TRIP} reading={{ ...cafes, positionKey: "name" }} orders={orders}
-      pick={() => {}} onDone={() => {}} />);
+    const view = render(
+      <APIPoints
+        answer={COFFEE_TRIP}
+        reading={{ ...cafes, positionKey: "name" }}
+        orders={orders}
+        pick={() => {}}
+        onDone={() => {}}
+      />,
+    );
     expect(note()).toBe("The first point has no place in this key.");
-    view.rerender(<APIPoints answer={COFFEE_TRIP} orders={orders} pick={() => {}} onDone={() => {}}
-      reading={{ ...start, itemsPath: "cities", latitudeKey: "lat", longitudeKey: "lon" }} />);
+    view.rerender(
+      <APIPoints
+        answer={COFFEE_TRIP}
+        orders={orders}
+        pick={() => {}}
+        onDone={() => {}}
+        reading={{ ...start, itemsPath: "cities", latitudeKey: "lat", longitudeKey: "lon" }}
+      />,
+    );
     expect(keys().value).toBe("lat, lon");
     expect(document.querySelector("#apiCoordinatesOrder")).toBeNull();
     expect(document.querySelector("#apiCoordinatesValue")?.textContent).toBe("47.49000, 19.04000");
@@ -109,7 +145,13 @@ describe("Required data on the Points page", () => {
 
 describe("Keys and filter page", () => {
   const read = { reading: null, paths: [], keys: [], points: 3, name: "x", said: "", answer: COFFEE_TRIP } as APIRead;
-  const cafes: APIReading = { ...start, itemsPath: "cafes", spelling: "position", positionKey: "latLng", nameKey: "name" };
+  const cafes: APIReading = {
+    ...start,
+    itemsPath: "cafes",
+    spelling: "position",
+    positionKey: "latLng",
+    nameKey: "name",
+  };
 
   // 171 All keys, What's used, Picked
   it("lists the keys of the points by path and narrows them to what is used", () => {
@@ -118,8 +160,9 @@ describe("Keys and filter page", () => {
     expect(document.querySelector("[data-key='owner.contact.email']")).toBeTruthy();
     expect(document.querySelector("[data-key='latLng'] small")?.textContent).toBe("Place · 47.49, 19.05");
     fireEvent.click(screen.getByRole("tab", { name: "What's used" }));
-    expect([...document.querySelectorAll("#apiKeyList [data-key]")].map((row) => row.getAttribute("data-key")))
-      .toEqual(["latLng", "name"]);
+    expect([...document.querySelectorAll("#apiKeyList [data-key]")].map((row) => row.getAttribute("data-key"))).toEqual(
+      ["latLng", "name"],
+    );
   });
 
   // 171 a switch hides a key from a tap
@@ -141,10 +184,14 @@ describe("Keys and filter page", () => {
     const filtered = { ...cafes, filter: [{ key: "tags", op: "contains" as const, value: "wifi" }] };
     rerender(<APIKeys read={read} reading={filtered} pick={pick} onDone={() => {}} />);
     expect(document.querySelector("#apiKept")?.textContent).toBe("2 of 3 points");
-    fireEvent.change(within(document.querySelector("[data-rule='0']") as HTMLElement).getByLabelText("Only some points"),
-      { target: { value: "notEmpty" } });
+    fireEvent.change(
+      within(document.querySelector("[data-rule='0']") as HTMLElement).getByLabelText("Only some points"),
+      { target: { value: "notEmpty" } },
+    );
     expect(pick).toHaveBeenLastCalledWith({ filter: [{ key: "tags", op: "notEmpty", value: "wifi" }] });
-    fireEvent.click(within(document.querySelector("[data-rule='0']") as HTMLElement).getByRole("button", { name: "Remove the rule" }));
+    fireEvent.click(
+      within(document.querySelector("[data-rule='0']") as HTMLElement).getByRole("button", { name: "Remove the rule" }),
+    );
     expect(pick).toHaveBeenLastCalledWith({ filter: null });
   });
 });

@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { answerChildren, answerItems, answerKeys, answerNode, answerRoot, answerTrail, answerUp, coordinateParts, itemValue, numberOf,
-  pointLists } from "./answer";
+import {
+  answerChildren,
+  answerItems,
+  answerKeys,
+  answerNode,
+  answerRoot,
+  answerTrail,
+  answerUp,
+  coordinateParts,
+  itemValue,
+  numberOf,
+  pointLists,
+} from "./answer";
 import { COFFEE_TRIP } from "./coffee-trip.fixture";
 
 const names = (nodes: { name: string }[]) => nodes.map((node) => node.name);
@@ -41,8 +52,11 @@ describe("the answer as a tree", () => {
 
   // 171 text, number, flag and nothing
   it("tells text, number and empty apart and cuts a sample short", () => {
-    expect(answerChildren(COFFEE_TRIP, "trip").map((node) => [node.kind, node.sample]))
-      .toEqual([["text", "Coffee trip"], ["text", "true"], ["number", "2026"]]);
+    expect(answerChildren(COFFEE_TRIP, "trip").map((node) => [node.kind, node.sample])).toEqual([
+      ["text", "Coffee trip"],
+      ["text", "true"],
+      ["number", "2026"],
+    ]);
     expect(answerNode(COFFEE_TRIP, "nothing")?.kind).toBe("empty");
     expect(answerNode({ s: "a".repeat(90) }, "s")?.sample).toHaveLength(40);
     expect(answerNode({ s: "  " }, "s")?.kind).toBe("empty");
@@ -68,13 +82,25 @@ describe("the answer as a tree", () => {
   // 171 a list's keys, nested ones by path, each with how many things carry it
   it("lists the scalar keys of a list's things, nested by path", () => {
     const keys = answerKeys(COFFEE_TRIP, "cafes");
-    expect(paths(keys)).toEqual(["city.id", "city.name", "extra", "id", "latLng", "name", "note", "owner.contact.email"]);
+    expect(paths(keys)).toEqual([
+      "city.id",
+      "city.name",
+      "extra",
+      "id",
+      "latLng",
+      "name",
+      "note",
+      "owner.contact.email",
+    ]);
     expect(keys.find((key) => key.path === "note")).toMatchObject({ count: 1, sample: "closed on Sundays" });
     expect(keys.find((key) => key.path === "name")?.count).toBe(3);
     expect(answerKeys(COFFEE_TRIP, "giveaways")).toEqual([]);
     // a rule can look into a list of plain values, which a tap does not show
     expect(paths(answerKeys(COFFEE_TRIP, "cafes", true))).toContain("tags");
-    expect(answerKeys(COFFEE_TRIP, "cafes", true).find((key) => key.path === "tags")).toMatchObject({ count: 2, sample: "roaster, wifi" });
+    expect(answerKeys(COFFEE_TRIP, "cafes", true).find((key) => key.path === "tags")).toMatchObject({
+      count: 2,
+      sample: "roaster, wifi",
+    });
   });
 
   // 171 only the first fifty things describe a long list

@@ -24,13 +24,16 @@ type Part = { name: string; value: unknown };
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const isScalar = (value: unknown) => ["string", "number", "boolean"].includes(typeof value);
-const textOf = (value: unknown) => isScalar(value) ? String(value) : null;
+const textOf = (value: unknown) => (isScalar(value) ? String(value) : null);
 const filled = (value: unknown) => (textOf(value) ?? "").trim() !== "";
-const join = (prefix: string, name: string) => prefix ? `${prefix}.${name}` : name;
+const join = (prefix: string, name: string) => (prefix ? `${prefix}.${name}` : name);
 const nameOf = (path: string) => path.split(".").filter(Boolean).pop() ?? "";
 
 function partsOf(value: unknown): Part[] {
-  if (isObject(value)) return Object.keys(value).sort().map((name) => ({ name, value: value[name] }));
+  if (isObject(value))
+    return Object.keys(value)
+      .sort()
+      .map((name) => ({ name, value: value[name] }));
   if (!Array.isArray(value)) return [];
   const seen = value.slice(0, ITEMS_SEEN);
   if (!seen.some(isObject)) return seen.map((each, index) => ({ name: String(index), value: each }));
@@ -48,7 +51,13 @@ function nodeOf(name: string, path: string, value: unknown): AnswerNode {
   if (isObject(value)) return { path, name, kind: "object", count: Object.keys(value).length, holdsThings: false };
   if (Array.isArray(value)) {
     const first = value[0];
-    return { path, name, kind: "list", count: value.length, holdsThings: isObject(first) && Object.keys(first).length > 0 };
+    return {
+      path,
+      name,
+      kind: "list",
+      count: value.length,
+      holdsThings: isObject(first) && Object.keys(first).length > 0,
+    };
   }
   const text = textOf(value);
   const sample = text !== null && text.trim() ? text.trim().slice(0, SAMPLE_LENGTH) : undefined;
@@ -105,7 +114,9 @@ export function pointLists(answer: unknown, under = "", depth = 0): AnswerNode[]
     return node.holdsThings ? [node] : [];
   }
   return isObject(at.value)
-    ? Object.keys(at.value).sort().flatMap((name) => pointLists(answer, join(under, name), depth + 1))
+    ? Object.keys(at.value)
+        .sort()
+        .flatMap((name) => pointLists(answer, join(under, name), depth + 1))
     : [];
 }
 
@@ -119,24 +130,31 @@ export function numberOf(value: unknown): number {
 
 /** AFKK: a list of two or three numbers, whose numbers can be picked apart; the app's `APIValue.coordinates`. */
 export function coordinateParts(value: unknown): unknown[] | null {
-  return isScalars(value) && value.length >= 2 && value.length <= 3 && value.every((each) => Number.isFinite(numberOf(each)))
+  return isScalars(value) &&
+    value.length >= 2 &&
+    value.length <= 3 &&
+    value.every((each) => Number.isFinite(numberOf(each)))
     ? value
     : null;
 }
 
 function scalarsIn(value: unknown, depth: number, lists: boolean, prefix = ""): [string, unknown][] {
   if (depth <= 0 || !isObject(value)) return [];
-  return Object.keys(value).sort().flatMap((key) => {
-    const part = value[key];
-    const path = join(prefix, key);
-    if (isScalar(part) || part === null) return [[path, part] as [string, unknown]];
-    // a list of plain values, tags say, is a key a rule can look into though a tap cannot show it
-    if (lists && isScalars(part)) {
-      const each = (coordinateParts(part) ?? []).map((one, index) => [join(path, String(index)), one] as [string, unknown]);
-      return [[path, part.join(", ")] as [string, unknown], ...each];
-    }
-    return scalarsIn(part, depth - 1, lists, path);
-  });
+  return Object.keys(value)
+    .sort()
+    .flatMap((key) => {
+      const part = value[key];
+      const path = join(prefix, key);
+      if (isScalar(part) || part === null) return [[path, part] as [string, unknown]];
+      // a list of plain values, tags say, is a key a rule can look into though a tap cannot show it
+      if (lists && isScalars(part)) {
+        const each = (coordinateParts(part) ?? []).map(
+          (one, index) => [join(path, String(index)), one] as [string, unknown],
+        );
+        return [[path, part.join(", ")] as [string, unknown], ...each];
+      }
+      return scalarsIn(part, depth - 1, lists, path);
+    });
 }
 
 /** Every scalar key of the things in the list at `path`, nested ones by path, with how many carry each. */

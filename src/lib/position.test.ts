@@ -2,10 +2,21 @@ import { describe, expect, it } from "vitest";
 import { candidates, degrees, namesAPosition, orderNamed, orderOf, pairOf, placeOf } from "./position";
 import type { APIReading } from "./types";
 
-const one = (positionKey: string, positionOrder: string | null = null): APIReading =>
-  ({ itemsPath: "", spelling: "position", latitudeKey: "", longitudeKey: "", positionKey, positionOrder });
-const two = (spelling = "decimal"): APIReading =>
-  ({ itemsPath: "", spelling, latitudeKey: "a", longitudeKey: "o", positionKey: "" });
+const one = (positionKey: string, positionOrder: string | null = null): APIReading => ({
+  itemsPath: "",
+  spelling: "position",
+  latitudeKey: "",
+  longitudeKey: "",
+  positionKey,
+  positionOrder,
+});
+const two = (spelling = "decimal"): APIReading => ({
+  itemsPath: "",
+  spelling,
+  latitudeKey: "a",
+  longitudeKey: "o",
+  positionKey: "",
+});
 
 describe("where the first point lands", () => {
   // 339 one key: a text reads latitude first, a list longitude first, past ±90 settles it
@@ -55,8 +66,12 @@ describe("where the first point lands", () => {
   it("names the pair and the order", () => {
     expect([pairOf(two()), pairOf(one("p")), pairOf({ ...two(), latitudeKey: " " })]).toEqual(["a, o", "", ""]);
     expect([namesAPosition(two()), namesAPosition(one(" "))]).toEqual([true, false]);
-    expect(["latLng", "x.lon_lat", "lngLat", "where"].map(orderNamed))
-      .toEqual(["latitudeFirst", "longitudeFirst", "longitudeFirst", null]);
+    expect(["latLng", "x.lon_lat", "lngLat", "where"].map(orderNamed)).toEqual([
+      "latitudeFirst",
+      "longitudeFirst",
+      "longitudeFirst",
+      null,
+    ]);
     expect(orderOf(one("p"), { p: [1, 2] })).toBe("longitudeFirst");
     expect(orderOf(one("p"), { p: "1,2" })).toBe("latitudeFirst");
     expect(orderOf(one("p", "latitudeFirst"), { p: [1, 2] })).toBe("latitudeFirst");

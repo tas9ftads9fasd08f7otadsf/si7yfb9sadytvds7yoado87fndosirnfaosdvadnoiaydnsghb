@@ -77,7 +77,9 @@ export function firstItem(answer: unknown, reading: APIReading): unknown {
 /** The keys that place the first point; with none, every key that could hold a place. */
 export function candidates(answer: unknown, reading: APIReading): string[] {
   const first = firstItem(answer, reading);
-  const possible = answerKeys(answer, reading.itemsPath, true).filter((node) => node.kind === "text" || node.kind === "list");
+  const possible = answerKeys(answer, reading.itemsPath, true).filter(
+    (node) => node.kind === "text" || node.kind === "list",
+  );
   const paths = possible.map((node) => node.path);
   const placing = paths.filter((path) => {
     const value = itemValue(first, path);
