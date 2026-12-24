@@ -20,10 +20,12 @@ import {
   useViewer,
 } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
+import { useContextMenu } from "../ui/ContextMenu";
 import { DragHandle, isDragging } from "../ui/DragHandle";
 import { MarkTile } from "../ui/MarkTile";
 import { Switch } from "../ui/Switch";
 import { Sym } from "../ui/Sym";
+import { LayerMenu } from "./LayerMenu";
 import { LayerTaps } from "./LayerTaps";
 import { LayerCard, LayerTabs } from "./LayerPage";
 import { OptionsPanel } from "./OptionsPanel";
@@ -65,7 +67,8 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
   const detailsLayout = sections?.find((one) => one.kind === "details")?.layout;
   const isUndrawn = useViewer((state) => state.undrawn.has(layer.id.toLowerCase()));
   const place = peers.indexOf(listed.id);
-  const move = (order: string[]) => void change({ kind: "order", layers: order });
+  const menu = useContextMenu(".settings");
+  const move = (order: string[]) => change({ kind: "order", layers: order });
   const moveBy = (by: -1 | 1) => move(movedPast(movable, peers, listed.id, by));
   // 94 the design's handle: a row dropped on another takes its place, as Move up and down step it
   const dropped = (event: DragEvent) => {
@@ -80,7 +83,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
       order = movedPast(order, among, from, steps > 0 ? 1 : -1);
       among = movedPast(among, among, from, steps > 0 ? 1 : -1);
     }
-    move(order);
+    void move(order);
   };
   return (
     <div
@@ -91,7 +94,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
       }}
       onDrop={dropped}
     >
-      <div className="row">
+      <div className="row" {...menu.row}>
         <DragHandle
           kind="text/x-riki-layer"
           value={listed.id}
@@ -125,6 +128,16 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
           <Sym name={isOpen ? "chevron.down" : "chevron.forward"} />
         </button>
       </div>
+      {menu.open ? (
+        <LayerMenu
+          layer={layer}
+          open={menu.open}
+          place={place}
+          count={peers.length}
+          moveBy={moveBy}
+          onClose={menu.close}
+        />
+      ) : null}
       {isOpen ? (
         <div className="layer-settings">
           <LayerCard

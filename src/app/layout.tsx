@@ -1,6 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import "./layer-parts.css";
+import "./browser-ways.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { APP_ICON } from "@/lib/app-icon";

@@ -997,7 +997,7 @@ function newFields(each) {
     note: each.note || undefined,
     role: each.role ?? (share?.role === "reader" ? "view" : share?.role === "editor" ? "edit" : "own"),
     people: each.people ?? others,
-    isLocked: each.isLocked ?? false,
+    isLocked: each.isLocked ?? each.locked === true,
     offline: each.offlineState,
     bytes: each.bytes,
     changedAt: each.changedAt,
