@@ -368,7 +368,7 @@ export const ENGLISH = {
   dxfCoordinates: "Coordinates",
   dxfChoose: "Choose",
   dropToAdd: "Drop the file to add it as a layer",
-  arrivalNeedsEdit: "This browser may only look. Let it edit first, then add a layer.",
+  arrivalNeedsEdit: "This browser may only look. Unlock editing to add a layer.",
   arrivalReadOnly: "This map is shared to look at, not to change.",
   arrivalLocked: "This map is locked on the phone, so no layer can be added.",
   fileKinds: "GeoJSON, KML, KMZ, GPX, PMTiles or MBTiles up to 16 MB. You can also drop it on the map.",

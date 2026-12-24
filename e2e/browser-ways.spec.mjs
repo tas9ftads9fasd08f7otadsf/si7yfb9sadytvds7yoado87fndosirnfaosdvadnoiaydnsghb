@@ -13,6 +13,9 @@ const huts = JSON.stringify({
   features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [17.1, 48.15] } }],
 });
 
+// The camera writes the fragment as the map settles.
+const placeOf = (page) => page.url().split("#")[0];
+
 const carried = (page, name = "ridge.geojson") =>
   page.evaluateHandle(
     ([text, called]) => {
@@ -36,7 +39,7 @@ const names = (page) =>
 // 344: with Add layer shut, a file over the map is offered and its drop is added as a picked file.
 test("a file dropped on the map is added as a layer", async ({ page }) => {
   await openViewer(page, EDITING);
-  const address = page.url();
+  const address = placeOf(page);
   const dataTransfer = await carried(page);
   await page.locator("#map").dispatchEvent("dragover", { dataTransfer });
   await expect(page.locator("#dropOverlay")).toBeVisible();
@@ -47,7 +50,7 @@ test("a file dropped on the map is added as a layer", async ({ page }) => {
   expect(new URL((await added).url()).searchParams.get("file")).toBe("ridge.geojson");
   await expect(page.locator("#dropOverlay")).toHaveCount(0);
   await expect(page.locator("#addLayerDialog")).toHaveCount(0);
-  expect(page.url()).toBe(address);
+  expect(placeOf(page)).toBe(address);
   await page.locator("#editButton").click();
   await expect(page.locator("#editBody input[value='Ridge']")).toHaveCount(1);
 });
@@ -82,7 +85,7 @@ for (const [who, prepare, address, said] of [
     await openViewer(page, address);
     let asked = 0;
     page.on("request", (each) => (asked += each.url().includes("add-file") ? 1 : 0));
-    const at = page.url();
+    const at = placeOf(page);
     const dataTransfer = await carried(page);
     await page.locator("#map").dispatchEvent("dragover", { dataTransfer });
     await expect(page.locator("#dropOverlay.refused")).toContainText(said);
@@ -92,7 +95,7 @@ for (const [who, prepare, address, said] of [
     expect(isLeft).toBe(false);
     await expect(page.locator("#notice")).toContainText(said);
     await expect(page.locator("#addLayerDialog")).toHaveCount(0);
-    expect(page.url()).toBe(at);
+    expect(placeOf(page)).toBe(at);
     expect(asked).toBe(0);
   });
 
