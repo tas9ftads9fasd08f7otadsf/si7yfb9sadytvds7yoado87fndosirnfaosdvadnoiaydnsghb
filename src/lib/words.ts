@@ -210,6 +210,7 @@ export const ENGLISH = {
   repositoryGitLab: "GitLab",
   repositoryOpen: "Open on {host}",
   repositoryNote: "Sending changes back to the repository is done in the app on the phone.",
+  buttonInApp: "What this button does is changed in the app on the phone.",
   versionShape: "Write up to three numbers joined by dots, like 0.18.0.",
   opensAt: "Opens at",
   whereLeft: "Where it was left",
