@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { type AvalancheCardSpec, listedParts, movedPart, shownParts, switchedPart } from "@/lib/avalanche";
 import type { DetailsLayout, LayoutBlock, LayoutButton, PlaceCardSpec, WeatherCardSpec } from "@/lib/types";
+import { readRecipe, withPDF } from "@/lib/request-recipe";
 import { cardNames, keyOf, shownKey, storedKey, unitWritten, withKey, withUnit } from "@/lib/weather";
 import { useViewer } from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
@@ -53,7 +54,17 @@ function Choice({
 }
 
 /** Moves at the click and settles on what the phone then says, as `Switch` does; 111 a row with W16's switch. */
-function Check({ label, isOn, onChange }: { label: string; isOn: boolean; onChange: (on: boolean) => void }) {
+function Check({
+  label,
+  isOn,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  isOn: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+}) {
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (box.current) box.current.checked = isOn;
@@ -68,6 +79,7 @@ function Check({ label, isOn, onChange }: { label: string; isOn: boolean; onChan
           role="switch"
           aria-label={label}
           defaultChecked={isOn}
+          disabled={disabled}
           onChange={(event) => onChange(event.target.checked)}
         />
         <span />
@@ -267,6 +279,51 @@ export function HeaderFields({ layout, layerID, send }: { layout: DetailsLayout;
   );
 }
 
+/** 342 A request button's recipe as the app's editor has it: only one that reads is sent. */
+function RecipeFields({
+  recipe,
+  field,
+  words,
+  onSend,
+}: {
+  recipe: string;
+  field: string;
+  words: Record<string, string>;
+  onSend: (recipe: string) => void;
+}) {
+  const [draft, setDraft] = useState({ of: recipe, text: recipe });
+  const text = draft.of === recipe ? draft.text : recipe;
+  const read = readRecipe(text);
+  const take = (written: string) => {
+    setDraft({ of: recipe, text: written });
+    const taken = readRecipe(written);
+    if (taken) onSend(JSON.stringify(taken));
+  };
+  return (
+    <>
+      <CommitField
+        multiline
+        rows={10}
+        className="recipe"
+        value={text}
+        aria-label={field}
+        placeholder={words.requestExample}
+        spellCheck={false}
+        autoCapitalize="off"
+        onCommit={take}
+      />
+      {read ? null : <small className="warning" role="alert">{words.requestProblem}</small>}
+      <Check
+        label={words.requestPDF ?? ""}
+        isOn={read?.asPDF === true}
+        disabled={!read}
+        onChange={(on) => read && take(JSON.stringify(withPDF(read, on), null, 2))}
+      />
+      <small>{words.requestPDFNote}</small>
+    </>
+  );
+}
+
 /** A custom button as Button settings sets it, wherever it stands. */
 export function ButtonFields({
   button,
@@ -280,7 +337,11 @@ export function ButtonFields({
   send: Send;
 }) {
   const { words } = layout;
+  const shared = useViewer((state) => state.words);
   const choices = layout.choices ?? {};
+  const kinds = [...(choices.buttonKinds ?? []), ...(choices.requestKind ?? [])];
+  // 342 a phone turns a kind it does not take into a link, so none of these fields may be sent
+  const isTaken = kinds.some((kind) => kind.id === button.action);
   const set = (fields: Record<string, string>) =>
     send({
       details: "button",
@@ -296,7 +357,42 @@ export function ButtonFields({
       ...fields,
     });
   const standsAt = place.button ? "withActions" : "belowRows";
-  const field = choices.buttonKinds?.find((kind) => kind.id === button.action)?.detail ?? words.link;
+  const field = kinds.find((kind) => kind.id === button.action)?.detail ?? words.link;
+  const translations = (
+    <Translations
+      label={button.label || words.label || ""}
+      base={button.label}
+      held={button.labelTranslations}
+      takes={layout.takesTranslations}
+      send={(language, text) => send({ details: "translation", target: "button", ...place, language, text })}
+    />
+  );
+  const placeChoice = (
+    <Choice
+      label={words.place ?? ""}
+      value={standsAt}
+      options={[
+        { id: "withActions", title: words.withActions ?? "" },
+        { id: "belowRows", title: words.belowRows ?? "" },
+      ]}
+      onPick={(picked) => {
+        if (picked !== standsAt) send({ details: "buttonPlace", ...place });
+      }}
+    />
+  );
+  const rules = layout.takesRules ? (
+    <RulesRow showWhen={button.showWhen} layout={layout} place={place} send={send} />
+  ) : null;
+  if (!isTaken) {
+    return (
+      <div className="block-fields button-fields" data-button={button.id}>
+        <small>{shared.buttonInApp}</small>
+        {translations}
+        {placeChoice}
+        {rules}
+      </div>
+    );
+  }
   return (
     <div className="block-fields button-fields" data-button={button.id}>
       <CommitField
@@ -305,13 +401,7 @@ export function ButtonFields({
         placeholder={words.label}
         onCommit={(label) => label.trim() && set({ label })}
       />
-      <Translations
-        label={button.label || words.label || ""}
-        base={button.label}
-        held={button.labelTranslations}
-        takes={layout.takesTranslations}
-        send={(language, text) => send({ details: "translation", target: "button", ...place, language, text })}
-      />
+      {translations}
       <SymbolChoice
         label={words.icon ?? ""}
         value={button.symbol}
@@ -325,39 +415,41 @@ export function ButtonFields({
         options={choices.buttonLooks ?? []}
         onPick={(look) => set({ look })}
       />
-      <Choice
-        label={words.place ?? ""}
-        value={standsAt}
-        options={[
-          { id: "withActions", title: words.withActions ?? "" },
-          { id: "belowRows", title: words.belowRows ?? "" },
-        ]}
-        onPick={(picked) => {
-          if (picked !== standsAt) send({ details: "buttonPlace", ...place });
-        }}
-      />
+      {placeChoice}
       <Choice
         label={words.whenTapped ?? ""}
         value={button.action}
-        options={choices.buttonKinds ?? []}
+        options={kinds}
         onPick={(action) => set({ action })}
       />
-      <CommitField
-        value={button.template ?? ""}
-        aria-label={field}
-        placeholder={field}
-        spellCheck={false}
-        autoCapitalize="off"
-        onCommit={(template) => set({ template })}
-      />
-      <KeyChips
-        label={field ?? ""}
-        text={button.template ?? ""}
-        keys={layout.keys}
-        words={words}
-        values={sampleValues(layout)}
-        onPick={(template) => set({ template })}
-      />
+      {button.action === "request" ? (
+        <RecipeFields
+          key={button.id}
+          recipe={button.recipe ?? ""}
+          field={field ?? ""}
+          words={words}
+          onSend={(recipe) => set({ recipe })}
+        />
+      ) : (
+        <>
+          <CommitField
+            value={button.template ?? ""}
+            aria-label={field}
+            placeholder={field}
+            spellCheck={false}
+            autoCapitalize="off"
+            onCommit={(template) => set({ template })}
+          />
+          <KeyChips
+            label={field ?? ""}
+            text={button.template ?? ""}
+            keys={layout.keys}
+            words={words}
+            values={sampleValues(layout)}
+            onPick={(template) => set({ template })}
+          />
+        </>
+      )}
       {button.action === "email" ? (
         <CommitField value={button.subject ?? ""} aria-label={words.subject} onCommit={(subject) => set({ subject })} />
       ) : null}
@@ -365,7 +457,7 @@ export function ButtonFields({
         <CommitField multiline value={button.body ?? ""} aria-label={words.body} onCommit={(body) => set({ body })} />
       ) : null}
       <Check label={words.hidesButton ?? ""} isOn={button.hides} onChange={(on) => set({ hides: flag(on) })} />
-      {layout.takesRules ? <RulesRow showWhen={button.showWhen} layout={layout} place={place} send={send} /> : null}
+      {rules}
     </div>
   );
 }

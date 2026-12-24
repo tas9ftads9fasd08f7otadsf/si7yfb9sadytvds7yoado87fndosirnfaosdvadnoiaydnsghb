@@ -2618,6 +2618,10 @@ const LAYOUT_WORDS = {
   subject: "Subject",
   body: "Message",
   hidesButton: "Hide when a key is empty",
+  requestExample: '{"steps":[{"method":"POST","url":"https://example.com/send","form":{"name":"{name}"}}]}',
+  requestProblem: "These requests do not read yet.",
+  requestPDF: "Show the answer as a PDF",
+  requestPDFNote: "The page the requests end on opens as an A4 PDF.",
   textIcon: "A note icon before the text",
   hidesText: "Hide when empty",
   nameAndValue: "Name and value",
@@ -2780,7 +2784,11 @@ function detailsSections(layer) {
           isOn: !(layer.tapsOff ?? []).includes(kind),
         })),
         symbols: ["tram.fill", "star.fill"],
-        choices: layer.takesPlace ? { ...LAYOUT_CHOICES, ...PLACE_CHOICES } : LAYOUT_CHOICES,
+        choices: {
+          ...LAYOUT_CHOICES,
+          ...(layer.takesPlace ? PLACE_CHOICES : {}),
+          ...(layer.olderButtons ? { requestKind: undefined } : {}),
+        },
         // 80: an older phone sends none of the groups, so the page offers no row icon.
         ...(phone.listsRowIcons === false
           ? {}
@@ -2887,6 +2895,12 @@ function filledSheet(layer, values) {
         ? { kind: "text", title: block.heading, text, warning: block.style === "warning" || undefined }
         : null;
     }
+    // 342: as `PeerWebDetails` words a button only the app can answer
+    if (settings.button?.action === "request") {
+      return settings.button.recipe
+        ? { kind: "rows", rows: [{ title: settings.button.label, value: "Works in the app" }] }
+        : null;
+    }
     return block.part === "allTags" ? { kind: "allTags" } : null;
   };
   const sections = layer.layout
@@ -2919,6 +2933,8 @@ const LAYOUT_CHOICES = {
     { id: "call", title: "Call", detail: "Number" },
     { id: "email", title: "Email", detail: "Address" },
   ],
+  // 342 told apart, as the page of a phone before 563 would send it without a recipe
+  requestKind: [{ id: "request", title: "Send requests", detail: "Requests" }],
   buttonLooks: [
     { id: "filled", title: "Filled" },
     { id: "tinted", title: "Tinted" },
@@ -3020,17 +3036,25 @@ function settleLayout(layer, query, held) {
     const item = layer.actions?.items.find((one) => one.id === query.get("button"));
     const button = item?.button ?? held()?.settings?.button;
     if (!button) return false;
+    // 342: a phone before maps-core 563 takes a kind it does not list for a link
+    const kinds = [...LAYOUT_CHOICES.buttonKinds, ...(layer.olderButtons ? [] : LAYOUT_CHOICES.requestKind)];
+    const kind = kinds.find((one) => one.id === query.get("action")) ?? kinds[0];
+    if (kind.id === "request" && query.get("recipe")) {
+      const written = writtenRecipe(query.get("recipe"));
+      if (!written) return refusal(400, "");
+      button.recipe = written;
+    }
     Object.assign(button, {
       label: query.get("label"),
       symbol: query.get("symbol") || null,
       look: query.get("look"),
-      action: query.get("action"),
+      action: kind.id,
       template: query.get("template") || null,
       subject: query.get("subject") || null,
       body: query.get("body") || null,
       hides: on("hides"),
     });
-    if (item) Object.assign(item, { name: button.label });
+    if (item) Object.assign(item, { name: button.label, note: kind.title });
   } else if (op === "showWhen") {
     // 260: the rules are sent whole; an empty mode takes them away.
     const item = query.has("button") ? layer.actions?.items.find((one) => one.id === query.get("button")) : null;
@@ -3166,6 +3190,22 @@ function translate(layer, query, held) {
 }
 
 const NO_LANGUAGE = "The app has no such language";
+
+// 342: a recipe as `DetailRequest.written` lists it, keys sorted; null where it cannot run.
+function writtenRecipe(text) {
+  const sorted = (value) =>
+    Array.isArray(value)
+      ? value.map(sorted)
+      : value && typeof value === "object"
+        ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])]))
+        : value;
+  try {
+    const recipe = JSON.parse(text);
+    return recipe.steps?.length && recipe.steps.every((step) => step.url) ? JSON.stringify(sorted(recipe), null, 2) : null;
+  } catch {
+    return null;
+  }
+}
 
 // 80: the icon is judged before the handle, as the phone judges it.
 function refusedSymbol(held, query) {
@@ -5949,6 +5989,43 @@ function testControl(route, query, response) {
         ],
       });
       break;
+    case "/__test/request-button": {
+      // 342: a button that sends requests, among the action buttons and below the rows
+      const layer = phone.maps[0].layers.find((one) => one.layout);
+      const recipe = writtenRecipe(
+        JSON.stringify({
+          lookups: [{ url: "https://geo.example.org/{lat}", key: "area", path: "a.b" }],
+          steps: [
+            { url: "https://forms.example.org/start" },
+            { method: "POST", url: "https://forms.example.org/pick", form: { name: "{line}" }, carry: ["*"] },
+          ],
+        }),
+      );
+      const made = (id, label) => ({
+        id,
+        label,
+        look: "tinted",
+        action: "request",
+        hides: false,
+        ...(query.has("older") ? {} : { recipe }),
+      });
+      layer.olderButtons = query.has("older");
+      layer.actions = {
+        labels: "iconAndLabel",
+        highlightsFirst: false,
+        items: [
+          { id: "q1", name: "Who owns it", note: "Send requests", isOn: true, button: made("q1", "Who owns it") },
+        ],
+      };
+      layer.layout[0].blocks.push({
+        handle: "q2",
+        kind: "button",
+        name: "Order a copy",
+        counts: true,
+        settings: { button: made("q2", "Order a copy") },
+      });
+      break;
+    }
     case "/__test/details-place-copy": {
       // 288: the laid out layer takes a place card and has two layers from its source
       const layer = phone.maps[0].layers.find((one) => one.layout);

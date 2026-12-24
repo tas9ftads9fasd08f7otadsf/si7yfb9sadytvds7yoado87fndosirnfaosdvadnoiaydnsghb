@@ -640,6 +640,8 @@ export interface LayoutButton {
   subject?: string | null;
   body?: string | null;
   hides: boolean;
+  /** 342 A request button's recipe as map JSON; none from a phone that cannot change one. */
+  recipe?: string | null;
   labelTranslations?: Translated;
   /** 260 */
   showWhen?: ShowWhen | null;
