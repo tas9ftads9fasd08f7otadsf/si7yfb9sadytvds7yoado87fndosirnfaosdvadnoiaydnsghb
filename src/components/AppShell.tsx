@@ -14,6 +14,7 @@ import {
   useViewer,
 } from "@/store/viewer";
 import { AddLayerModal } from "./edit/AddLayerModal";
+import { Arrivals } from "./edit/Arrivals";
 import { DataPage } from "./DataPage";
 import { AssetsScreen } from "./edit/AssetsScreen";
 import { DetailsScreen } from "./edit/DetailsScreen";
@@ -121,6 +122,7 @@ export function AppShell() {
       <SettingsPage />
       <NewMapModal />
       <AddLayerModal />
+      <Arrivals />
       <LoadingBar />
       <RegionOffer />
       <UndrawnNote />

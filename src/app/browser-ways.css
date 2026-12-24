@@ -1,0 +1,80 @@
+/* 344 A layer row's menu, and what a file dragged over the page is told. */
+.context-menu {
+  position: fixed;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+}
+.context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.context-menu button:is(:hover, :focus-visible):enabled {
+  background: var(--inset);
+}
+.context-menu button:disabled {
+  opacity: 0.4;
+}
+.context-menu button.danger {
+  color: var(--danger);
+}
+#dropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 13;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 12px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed var(--accent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+  pointer-events: none;
+}
+#dropOverlay.refused {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+#dropOverlay > div {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 420px;
+  padding: 20px 28px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  text-align: center;
+}
+#dropOverlay .sym {
+  font-size: 28px;
+  color: var(--accent);
+}
+#dropOverlay.refused .sym {
+  color: var(--danger);
+}
+#dropOverlay small {
+  color: var(--sub);
+}
