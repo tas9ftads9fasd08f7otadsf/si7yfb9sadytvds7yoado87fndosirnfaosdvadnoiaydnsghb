@@ -90,3 +90,19 @@ test("the answer's pages are offered only when the phone sends the answer", asyn
   await expect(page.locator("#apiItemsPath")).toHaveValue("vehicles");
   await expect(page.locator("#apiExplorer")).toHaveCount(0);
 });
+
+// 339: the key that places the points is picked under Required data, and the first is shown.
+test("the key placing the points is picked and the first point is shown", async ({ page, request }) => {
+  await readCoffeeTrip(page);
+  await page.locator("#apiItemsPath").selectOption("cafes");
+  await page.locator("#apiExplore").click();
+  await page.locator("#apiCoordinatesKey").selectOption("latLng");
+  await expect(page.locator("#apiCoordinatesValue")).toHaveText("47.49000, 19.05000");
+  await expect(page.locator("#apiCoordinatesPreview canvas")).toBeVisible();
+  await expect(page.locator("#apiCoordinatesPreview .maplibregl-marker")).toBeVisible();
+  await page.locator("#apiPointsDone").click();
+  await expect(page.locator("#apiSaid")).toHaveText("Answered · 3 points");
+  await page.locator("#addAPI").click();
+  const [added] = await phone(request, "api-adds");
+  expect(added.reading).toMatchObject({ spelling: "position", positionKey: "latLng", positionOrder: "latitudeFirst" });
+});
