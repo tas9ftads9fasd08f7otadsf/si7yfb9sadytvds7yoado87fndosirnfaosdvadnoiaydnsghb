@@ -50,6 +50,10 @@ workflow runs it after `npm run build:core`; `npm test` skips it while no module
 out, and fail on any console error, thrown error or refused request, so neither a pull request nor a release
 passes CI with one. The one exception is Apple's 421 to a signed-out visitor's sign-in check (`users/caller`).
 
+`e2e/accessibility.spec.mjs` reads every screen and window with axe, light and dark, at a computer's size
+and a phone's, and fails on what axe calls serious or critical; `e2e/keyboard.spec.mjs` tabs through them.
+The palette's contrast is held by `src/app/contrast.test.ts`.
+
 `npm run real-region` downloads Bratislavský kraj from maptiles' `maps.json` into `e2e/real/`, and
 `npm run phone:real` then opens the Riki Maps map over it first, drawn as the app draws it.
 
