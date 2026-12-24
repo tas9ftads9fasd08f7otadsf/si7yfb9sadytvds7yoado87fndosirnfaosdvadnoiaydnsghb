@@ -17,7 +17,10 @@ const isObject = (value: unknown): value is Held =>
 const isText = (value: unknown) => typeof value === "string";
 const maybe = (value: unknown, holds: (value: unknown) => boolean) => value == null || holds(value);
 const isListOf = (holds: (value: unknown) => boolean) => (value: unknown) => Array.isArray(value) && value.every(holds);
-const hasTexts = (...keys: string[]) => (value: unknown) => isObject(value) && keys.every((key) => isText(value[key]));
+const hasTexts =
+  (...keys: string[]) =>
+  (value: unknown) =>
+    isObject(value) && keys.every((key) => isText(value[key]));
 const isTexts = (value: unknown) => isObject(value) && Object.values(value).every(isText);
 
 const isStep = (step: unknown) =>

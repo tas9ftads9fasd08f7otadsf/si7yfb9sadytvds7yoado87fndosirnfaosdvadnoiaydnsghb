@@ -8,19 +8,32 @@ const written = (recipe: unknown) => JSON.stringify(recipe);
 describe("a request recipe", () => {
   it.each([
     ["one step", { steps: [step] }],
-    ["every field", {
-      lookups: [{ url: "https://g.org/{lat}", key: "area", path: "a.0.b" }],
-      steps: [{
-        ...step, method: "post", headers: { "X-Ä": "{name}" }, form: { q: "Ľ" }, body: "{}", carry: ["*"],
-        take: [{ key: "t", from: "input", path: "t" }],
-      }],
-      asPDF: true,
-    }],
+    [
+      "every field",
+      {
+        lookups: [{ url: "https://g.org/{lat}", key: "area", path: "a.0.b" }],
+        steps: [
+          {
+            ...step,
+            method: "post",
+            headers: { "X-Ä": "{name}" },
+            form: { q: "Ľ" },
+            body: "{}",
+            carry: ["*"],
+            take: [{ key: "t", from: "input", path: "t" }],
+          },
+        ],
+        asPDF: true,
+      },
+    ],
     ["nulls where the phone takes none", { lookups: null, asPDF: null, steps: [{ ...step, method: null }] }],
-    ["twenty steps and six lookups", {
-      steps: Array(20).fill(step),
-      lookups: Array(6).fill({ url: "u", key: "k", path: "p" }),
-    }],
+    [
+      "twenty steps and six lookups",
+      {
+        steps: Array(20).fill(step),
+        lookups: Array(6).fill({ url: "u", key: "k", path: "p" }),
+      },
+    ],
     ["a field of a newer app", { steps: [{ ...step, waits: 2 }], someday: 1 }],
   ])("reads %s", (_, recipe) => {
     expect(readRecipe(written(recipe))).toEqual(recipe);

@@ -312,7 +312,11 @@ function RecipeFields({
         autoCapitalize="off"
         onCommit={take}
       />
-      {read ? null : <small className="warning" role="alert">{words.requestProblem}</small>}
+      {read ? null : (
+        <small className="warning" role="alert">
+          {words.requestProblem}
+        </small>
+      )}
       <Check
         label={words.requestPDF ?? ""}
         isOn={read?.asPDF === true}

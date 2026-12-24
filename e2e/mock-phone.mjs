@@ -3197,11 +3197,17 @@ function writtenRecipe(text) {
     Array.isArray(value)
       ? value.map(sorted)
       : value && typeof value === "object"
-        ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])]))
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map((key) => [key, sorted(value[key])]),
+          )
         : value;
   try {
     const recipe = JSON.parse(text);
-    return recipe.steps?.length && recipe.steps.every((step) => step.url) ? JSON.stringify(sorted(recipe), null, 2) : null;
+    return recipe.steps?.length && recipe.steps.every((step) => step.url)
+      ? JSON.stringify(sorted(recipe), null, 2)
+      : null;
   } catch {
     return null;
   }

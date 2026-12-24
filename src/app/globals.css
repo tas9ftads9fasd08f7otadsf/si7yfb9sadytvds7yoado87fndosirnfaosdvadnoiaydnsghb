@@ -1563,7 +1563,10 @@ label.action {
   align-self: flex-start;
 }
 .button-fields textarea.recipe {
-  font: 12px/1.45 ui-monospace, Menlo, monospace;
+  font:
+    12px/1.45 ui-monospace,
+    Menlo,
+    monospace;
   white-space: pre;
   overflow: auto;
   resize: vertical;
