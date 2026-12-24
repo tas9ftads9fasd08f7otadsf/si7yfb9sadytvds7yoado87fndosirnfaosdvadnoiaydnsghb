@@ -39,7 +39,7 @@ test("the avalanche layer's continents are ticked, down to the last one", async 
   const sent = await phone(request, "continent-edits");
   expect(sent.map((one) => [one.layer, one.avalancheContinent, one.ticked])).toEqual([
     [bulletin, "asia", "0"],
-    [bulletin, "northAmerica", "0"],
+    [bulletin, "north-america", "0"],
     [bulletin, "europe", "0"],
     [bulletin, "asia", "1"],
   ]);

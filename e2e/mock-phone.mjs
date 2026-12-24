@@ -1406,7 +1406,7 @@ const API_RATES = [
 const CONTINENTS = [
   ["europe", "Europe", 4],
   ["asia", "Asia", 1],
-  ["northAmerica", "North America", 2],
+  ["north-america", "North America", 2],
 ];
 const CONTINENTS_OFFLINE = "The continents could not be read. Try again when online.";
 const readsContinent = (layer, id) => !layer.continents?.length || layer.continents.includes(id);
