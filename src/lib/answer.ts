@@ -109,7 +109,20 @@ export function pointLists(answer: unknown, under = "", depth = 0): AnswerNode[]
     : [];
 }
 
-const isScalars = (value: unknown) => Array.isArray(value) && value.every((each) => isScalar(each));
+const isScalars = (value: unknown): value is unknown[] => Array.isArray(value) && value.every((each) => isScalar(each));
+
+/** A number as the phone reads one, from a comma decimal too; NaN for anything else. */
+export function numberOf(value: unknown): number {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && value.trim() ? Number(value.trim().replaceAll(",", ".")) : Number.NaN;
+}
+
+/** AFKK: a list of two or three numbers, whose numbers can be picked apart; the app's `APIValue.coordinates`. */
+export function coordinateParts(value: unknown): unknown[] | null {
+  return isScalars(value) && value.length >= 2 && value.length <= 3 && value.every((each) => Number.isFinite(numberOf(each)))
+    ? value
+    : null;
+}
 
 function scalarsIn(value: unknown, depth: number, lists: boolean, prefix = ""): [string, unknown][] {
   if (depth <= 0 || !isObject(value)) return [];
@@ -118,7 +131,10 @@ function scalarsIn(value: unknown, depth: number, lists: boolean, prefix = ""): 
     const path = join(prefix, key);
     if (isScalar(part) || part === null) return [[path, part] as [string, unknown]];
     // a list of plain values, tags say, is a key a rule can look into though a tap cannot show it
-    if (lists && isScalars(part)) return [[path, (part as unknown[]).join(", ")] as [string, unknown]];
+    if (lists && isScalars(part)) {
+      const each = (coordinateParts(part) ?? []).map((one, index) => [join(path, String(index)), one] as [string, unknown]);
+      return [[path, part.join(", ")] as [string, unknown], ...each];
+    }
     return scalarsIn(part, depth - 1, lists, path);
   });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerChildren, answerItems, answerKeys, answerNode, answerRoot, answerTrail, answerUp, itemValue,
+import { answerChildren, answerItems, answerKeys, answerNode, answerRoot, answerTrail, answerUp, coordinateParts, itemValue, numberOf,
   pointLists } from "./answer";
 import { COFFEE_TRIP } from "./coffee-trip.fixture";
 
@@ -92,5 +92,40 @@ describe("the answer as a tree", () => {
     expect(itemValue(COFFEE_TRIP.cafes[0], "name.x")).toBeUndefined();
     expect(answerItems(COFFEE_TRIP, "cafes")).toHaveLength(3);
     expect(answerItems(COFFEE_TRIP, "trip")).toHaveLength(1);
+  });
+});
+
+describe("coordinate parts", () => {
+  // 339 a list of two or three numbers is a key whole and by its parts
+  it("picks a pair's numbers apart where lists are asked for", () => {
+    const answer = { list: [{ latLng: ["47,49", "19.05"], tags: ["a", "b"] }] };
+    const found = answerKeys(answer, "list", true);
+    expect(found.map((key) => key.path)).toEqual(["latLng", "latLng.0", "latLng.1", "tags"]);
+    expect(found.find((key) => key.path === "latLng.0")).toMatchObject({ sample: "47,49", count: 1 });
+    expect(answerKeys(answer, "list").map((key) => key.path)).toEqual([]);
+    expect(itemValue(answer.list[0], "latLng.1")).toBe("19.05");
+  });
+
+  // 339 the edges of what counts as a pair
+  it.each([
+    [[1, 2], 2],
+    [[1, 2, 3], 3],
+    [["47,5", " 19 "], 2],
+    [[1], null],
+    [[1, 2, 3, 4], null],
+    [[], null],
+    [["1", ""], null],
+    [["a", "b"], null],
+    [[true, 1], null],
+    [[1, null], null],
+    ["47, 19", null],
+    [{ 0: 1, 1: 2 }, null],
+  ])("reads the parts of %j", (value, length) => {
+    expect(coordinateParts(value)?.length ?? null).toBe(length);
+  });
+
+  // 339 only a finite number placed in a text or a number is one
+  it("reads a number", () => {
+    expect([numberOf("-3,5"), numberOf(0), numberOf("  ")]).toEqual([-3.5, 0, Number.NaN]);
   });
 });
