@@ -28,6 +28,7 @@ async function realCore() {
     hasPeople: typeof exports.riki_people === "function",
     hasSwitches: typeof exports.riki_switches === "function",
     hasExport: typeof exports.riki_export === "function",
+    hasServers: typeof exports.riki_servers === "function",
   };
 }
 
@@ -195,6 +196,74 @@ describe.skipIf(!ASKED && !existsSync(MODULE))("the real riki-core.wasm on recor
     expect(String(mapson.$schema)).toMatch(/mapson\.schema\.json$/);
     expect(String(mapson._signature)).toMatch(/^[A-Za-z0-9+/]{43}=$/);
     expect(core.exportMap(read, "nothing")).toMatchObject({ refused: "noSuchMap", status: 404 });
+  });
+
+  // 346 maps-core 565's server calls over rows as the site reads them
+  it("lists, imports, changes and exports servers, or says not ready in a module from before maps-core 565", async () => {
+    const { core, hasServers } = await realCore();
+    const read = await rows();
+    if (!hasServers) {
+      expect(core.hasServers).toBe(false);
+      expect(() => core.servers({ rows: read })).toThrow(CoreNotReady);
+      return;
+    }
+    const listed = core.servers({ rows: read });
+    expect(listed).toMatchObject({ database: "private", write: [], remove: [] });
+    // A server as `MapServer` decodes it: every field without an optional is named.
+    const hills = {
+      id: "6F1E2A10-0000-4000-8000-0000000000AA",
+      name: "Hills",
+      kind: "tiles",
+      url: "https://tiles.example/{z}/{x}/{y}.png",
+      headerNames: [],
+      symbol: "server.rack",
+      format: "raster",
+      maxZoom: 16,
+      attribution: "",
+      allowsOffline: true,
+      layers: [],
+      facts: [],
+      addedAt: 1789000000,
+    };
+    const text = JSON.stringify({ _dates: "unix", _schemaVersion: 1, servers: [hills] });
+    const imported = core.importServers(read, text);
+    if ("refused" in imported) throw new Error(`riki_server_file refused ${imported.refused} ${imported.said}`);
+    expect(imported.write.map((each) => each.entity)).toEqual(["ServerRecord"]);
+    const { database, zone } = imported;
+    const held: CoreRow[] = [...read, ...imported.write.map((each) => ({ ...each, database, zone, tag: "t1" }))];
+    const id = imported.servers.find((each) => each.name === "Hills")!.id;
+    const edited = core.servers({ rows: held, action: "edit", server: id, query: { name: "Peaks" } });
+    expect(edited).toMatchObject({ write: [{ entity: "ServerRecord" }], remove: [] });
+    const gone = core.servers({ rows: held, action: "delete", server: id });
+    expect(gone).toMatchObject({ remove: [imported.write[0]!.id] });
+    expect(core.servers({ rows: read, action: "delete", server: id })).toMatchObject({ refused: "noSuchServer" });
+    // The server's one layer, its page and its way into a map; `layers: []` is a tile server's own address.
+    const grown = core.servers({
+      rows: held,
+      action: "add-layer",
+      server: id,
+      query: { name: "Sat", address: "https://tiles.example/sat/{z}/{x}/{y}.png" },
+    });
+    if ("refused" in grown) throw new Error(`add-layer refused ${grown.refused} ${grown.said}`);
+    const layered = held.map((row) => ({
+      ...row,
+      fields: { ...row.fields, ...grown.write.find((each) => each.id === row.id)?.fields },
+    }));
+    const listedRow = grown.servers.find((each) => each.id === id)!.rows.at(-1)!;
+    const layer = String(listedRow.pick!.layer);
+    expect(core.serverLayer(layered, id, layer)).toMatchObject({ serverName: "Hills" });
+    const taken = core.serverLayers(layered, TATRAS, [listedRow.pick!]);
+    if ("refused" in taken) throw new Error(`riki_server_layers refused ${taken.refused} ${taken.said}`);
+    const added = core.apply({ rows: layered, id: TATRAS, styleID: null, layers: taken.layers, author: "Eva" });
+    if ("refused" in added) throw new Error(`riki_apply refused ${added.refused}`);
+    expect(added.history).toBeTruthy();
+    expect(core.serverLayers(layered, "nothing", [])).toMatchObject({ refused: "noSuchMap" });
+    const trimmed = core.servers({ rows: layered, action: "remove-layer", server: id, query: { layer } });
+    expect(trimmed).toMatchObject({ write: [{ entity: "ServerRecord" }] });
+    const file = core.serverFile(held, id);
+    if ("refused" in file) throw new Error(`riki_server_file refused ${file.refused}`);
+    expect(file.text).toContain("Hills");
+    expect(core.importServers(read, "not a list")).toMatchObject({ refused: "notServers" });
   });
 
   // 195 the module anyone can download spelled out the app's field names (rikimaps 3731)

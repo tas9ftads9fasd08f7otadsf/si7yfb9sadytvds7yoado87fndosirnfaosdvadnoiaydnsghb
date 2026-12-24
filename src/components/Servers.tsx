@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NO_COOKIES } from "@/lib/api";
 import type { ServerLayerKey } from "@/lib/route";
 import type { CookiePreflight, Server, ServerForm, ServerLayerPage, ServerList, ServerRow } from "@/lib/types";
@@ -13,8 +13,10 @@ import {
   duplicateServer,
   editServer,
   exportServer,
+  importServers,
   loadServerLayer,
   loadServers,
+  offers,
   openServer,
   openServerLayer,
   removeServerLayer,
@@ -37,7 +39,19 @@ export function ServerCards() {
   useEffect(() => {
     if (canEdit && !servers) void loadServers();
   }, [canEdit, servers]);
-  if (!canEdit || !servers?.length) return null;
+  if (!canEdit || !servers) return null;
+  if (!servers.length) {
+    // 346 Where no server can be typed in by address, an empty list offers a file instead
+    return offers("serverReading") || !offers("servers") ? null : (
+      <div id="serverCards">
+        <h2 className="title">{words.servers}</h2>
+        <div className="foot-note">{words.noServers}</div>
+        <div className="list">
+          <ServerImport id="serverCardsImport" />
+        </div>
+      </div>
+    );
+  }
   return (
     <div id="serverCards">
       <h2 className="title">{words.servers}</h2>
@@ -62,6 +76,32 @@ export function ServerCards() {
         ))}
       </div>
     </div>
+  );
+}
+
+/** 346 A .servson file picked into the account's servers. */
+export function ServerImport({ id }: { id: string }) {
+  const words = useViewer((state) => state.words);
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className="row add" id={id} onClick={() => file.current?.click()}>
+        <Sym name="square.and.arrow.down" />
+        {words.importServers}
+      </button>
+      <input
+        ref={file}
+        id={`${id}File`}
+        type="file"
+        accept=".servson,application/json"
+        hidden
+        onChange={(event) => {
+          const chosen = event.target.files?.[0];
+          event.target.value = "";
+          if (chosen) void importServers(chosen);
+        }}
+      />
+    </>
   );
 }
 
@@ -208,7 +248,7 @@ function ServerLayerView({ server, keyed }: { server: Server; keyed: ServerLayer
               </div>
             </>
           ) : null}
-          {server.kindID === "api" ? (
+          {server.kindID === "api" && offers("serverReading") ? (
             <div id="serverLayerConnection">
               <ServerFormCard key={JSON.stringify(draftOf(server))} server={server} />
             </div>
@@ -231,7 +271,7 @@ function ServerLayerView({ server, keyed }: { server: Server; keyed: ServerLayer
                   {page.versionNote}
                 </div>
               ) : null}
-              <ServerLookEditor server={server.id} keyed={keyed} />
+              {offers("serverReading") ? <ServerLookEditor server={server.id} keyed={keyed} /> : null}
             </>
           ) : null}
           {page.maps.length ? (
@@ -679,7 +719,7 @@ function GeneralPart({ server }: { server: Server }) {
     <div id="serverGeneral">
       <LookCard server={server} />
       {/* 214 TestFlight APCz: an API's connection is its layers', as its addresses are */}
-      {server.kindID === "api" ? null : server.kindID ? (
+      {server.kindID === "api" ? null : server.kindID && offers("serverReading") ? (
         <ServerFormCard key={JSON.stringify(draftOf(server))} server={server} />
       ) : (
         <>

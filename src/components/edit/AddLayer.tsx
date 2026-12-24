@@ -753,15 +753,17 @@ function Servers() {
       </div>
       <div className="title-row">
         <h2 className="title">{words.yourServers}</h2>
-        <button
-          type="button"
-          className="text-button"
-          id="serverNew"
-          onClick={() => document.getElementById("serverAddress")?.focus()}
-        >
-          <Sym name="plus" />
-          {words.newServer}
-        </button>
+        {offers("serverReading") ? (
+          <button
+            type="button"
+            className="text-button"
+            id="serverNew"
+            onClick={() => document.getElementById("serverAddress")?.focus()}
+          >
+            <Sym name="plus" />
+            {words.newServer}
+          </button>
+        ) : null}
       </div>
       {servers.servers.length === 0 ? (
         <div className="foot-note">{words.noServers}</div>
@@ -970,7 +972,7 @@ function ServersPart() {
   ) : (
     <>
       <Servers />
-      <NewServer />
+      {offers("serverReading") ? <NewServer /> : null}
     </>
   );
 }

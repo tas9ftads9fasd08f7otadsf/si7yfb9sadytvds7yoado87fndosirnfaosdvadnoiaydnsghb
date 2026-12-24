@@ -65,6 +65,10 @@ describe("the core's wrapper", () => {
       riki_delete: respond,
       riki_new_map: respond,
       riki_import: respond,
+      riki_servers: respond,
+      riki_server_layer: respond,
+      riki_server_layers: respond,
+      riki_server_file: respond,
     };
   }
 
@@ -250,6 +254,36 @@ describe("the core's wrapper", () => {
     expect(coreOf(exports).duplicate([], "M")).toEqual({ rows: [], id: "M" });
     const without: CoreExports = { ...exports, riki_duplicate: undefined };
     expect(() => coreOf(without).duplicate([], "M")).toThrow(CoreNotReady);
+  });
+
+  // 346
+  it("sends the four server calls as maps-core 565 reads them", () => {
+    const core = coreOf(echo());
+    expect(core.hasServers).toBe(true);
+    const ask = { rows: [], action: "delete" as const, server: "S" };
+    expect(core.servers(ask)).toEqual(ask);
+    expect(core.serverLayer([], "S", "0", "svc")).toEqual({ rows: [], server: "S", layer: "0", service: "svc" });
+    expect(core.serverLayers([], "M", [{ layer: "0" }])).toEqual({ rows: [], id: "M", picks: [{ layer: "0" }] });
+    expect(core.serverFile([])).toEqual({ rows: [] });
+    expect(core.serverFile([], "S")).toEqual({ rows: [], server: "S" });
+    expect(core.importServers([], "{}")).toEqual({ rows: [], text: "{}" });
+  });
+
+  // 346
+  it("says not ready for the server calls of a module from before maps-core 565", () => {
+    const none = {
+      riki_servers: undefined,
+      riki_server_layer: undefined,
+      riki_server_layers: undefined,
+      riki_server_file: undefined,
+    };
+    const core = coreOf({ ...echo(), ...none });
+    expect(core.hasServers).toBe(false);
+    expect(() => core.servers({ rows: [] })).toThrow(CoreNotReady);
+    expect(() => core.serverLayer([], "S", "0")).toThrow(CoreNotReady);
+    expect(() => core.serverLayers([], "M", [])).toThrow(CoreNotReady);
+    expect(() => core.serverFile([])).toThrow(CoreNotReady);
+    expect(() => core.importServers([], "")).toThrow(CoreNotReady);
   });
 
   it("loads a module through the WASI shim and answers what it recorded", async () => {
