@@ -5642,3 +5642,25 @@ body.side-hidden #splitOverlay {
   border-radius: 18px;
   padding: 0 10px;
 }
+
+#apiCoordinatesPreview {
+  position: relative;
+  margin: 8px;
+}
+#apiCoordinatesPreview > div:first-child {
+  height: 150px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+#apiCoordinatesPreview figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font: 12px ui-monospace, monospace;
+  white-space: nowrap;
+}
