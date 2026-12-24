@@ -153,7 +153,7 @@ export function SavedPage() {
               {words.nothingMatches}
             </div>
           ) : (
-            <div className="group" role="list" aria-label={words.savedTitle}>
+            <div className="group" role="group" aria-label={words.savedTitle}>
               {rows.map((row) => (
                 <SavedLine
                   key={row.id}

@@ -129,6 +129,29 @@ describe("Gate", () => {
     expect(container.querySelector(".app-name")?.textContent).toBe("Riki Maps");
     expect(container.querySelector("#gateMark .spinner")).not.toBeNull();
   });
+
+  // 340 bug: Tab and a screen reader walked from the gate into the page behind it
+  it("makes the page behind it inert until the browser is let in", () => {
+    act(() => useViewer.setState({ standing: "waiting" }));
+    render(
+      <>
+        <nav data-testid="rail" />
+        <Gate />
+      </>,
+    );
+    const isInert = () => screen.getByTestId("rail").hasAttribute("inert");
+    expect(isInert()).toBe(true);
+    expect(document.querySelector("#gate")?.hasAttribute("inert")).toBe(false);
+    act(() => useViewer.setState({ standing: "admitted" }));
+    expect(isInert()).toBe(false);
+    act(() => useViewer.setState({ standing: "removed" }));
+    expect(isInert()).toBe(true);
+    // a phone out of reach shuts the gate only before anyone was let in
+    act(() => useViewer.setState({ standing: null, connected: false }));
+    expect(isInert()).toBe(true);
+    act(() => useViewer.setState({ connected: null }));
+    expect(isInert()).toBe(false);
+  });
 });
 
 describe("Boot", () => {

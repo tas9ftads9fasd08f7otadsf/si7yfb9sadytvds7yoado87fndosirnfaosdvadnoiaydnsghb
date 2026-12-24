@@ -107,12 +107,7 @@ function RowLine({ row, server }: { row: ServerRow; server: Server }) {
       data-layer={row.pick?.layer}
     >
       {row.kind === "layer" && row.pick ? (
-        <button
-          type="button"
-          className="open"
-          aria-label={row.title}
-          onClick={() => openServerLayer(server.id, keyOf(row))}
-        >
+        <button type="button" className="open" onClick={() => openServerLayer(server.id, keyOf(row))}>
           <span className="words">
             {row.title}
             {row.subtitle ? <small>{row.subtitle}</small> : null}

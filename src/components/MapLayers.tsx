@@ -16,6 +16,7 @@ import {
   toggleAddingPackages,
   useViewer,
 } from "@/store/viewer";
+import { foldsOnEscape } from "./ui/fold";
 import { MarkTile } from "./ui/MarkTile";
 import { Switch } from "./ui/Switch";
 import { Sym } from "./ui/Sym";
@@ -41,7 +42,7 @@ export function StylePicker({ id, onAll }: { id: string; onAll?: () => void }) {
   }, [isOpen]);
   if (styles.length < 2) return null;
   return (
-    <div className="style-picker" ref={box}>
+    <div className="style-picker" ref={box} onKeyDown={foldsOnEscape(isOpen, () => setOpen(false))}>
       <span className="group-title split">
         <span id={`${id}Title`}>{words.style}</span>
         {onAll ? (
@@ -58,12 +59,6 @@ export function StylePicker({ id, onAll }: { id: string; onAll?: () => void }) {
         aria-expanded={isOpen}
         aria-labelledby={`${id}Title ${id}`}
         onClick={() => setOpen(!isOpen)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && isOpen) {
-            event.preventDefault();
-            setOpen(false);
-          }
-        }}
       >
         <span className="name">{name}</span>
         <Sym name={isOpen ? "chevron.up" : "chevron.down"} />
@@ -79,6 +74,7 @@ export function StylePicker({ id, onAll }: { id: string; onAll?: () => void }) {
               onClick={() => {
                 pickStyle(style.id);
                 setOpen(false);
+                box.current?.querySelector<HTMLElement>(".picker")?.focus();
               }}
             >
               {style.name}
@@ -161,7 +157,7 @@ export function LayerSwitcher() {
   const covered = useViewer((state) => ["details", "assets", "data", "settings", "maps"].includes(state.route.screen));
   if (!shown || editing || covered || (!canEdit && styleCount < 2)) return null;
   return (
-    <div id="switcher" ref={box}>
+    <div id="switcher" ref={box} onKeyDown={foldsOnEscape(isOpen, () => showSwitcher(false))}>
       <button
         type="button"
         id="switcherButton"

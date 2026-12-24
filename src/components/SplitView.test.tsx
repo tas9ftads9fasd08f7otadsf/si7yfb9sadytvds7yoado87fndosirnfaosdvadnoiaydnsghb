@@ -52,6 +52,18 @@ describe("SplitView", () => {
     expect(useViewer.getState().split.mapID).toBe("a");
   });
 
+  // 340 bug: the list was itself the dialog, so its items belonged to no list, and Escape left it open
+  it("lists the right map's layers as a list, shut by Escape", () => {
+    useViewer.setState({ split: shown });
+    render(<SplitOverlay />);
+    const opener = screen.getByRole("button", { name: "Layers" });
+    fireEvent.click(opener);
+    expect(screen.getByRole("dialog", { name: "Layers" }).querySelector("ul > li")).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "Roads" }), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   // 320 the border moves by arrow keys and stays off the map's edges
   it("moves the border by keys", () => {
     useViewer.setState({ split: { ...shown, at: 0.5 } });
