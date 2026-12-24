@@ -21,6 +21,8 @@ test("Add layer's tile address shows none of the packages, files, API layers or 
   await mockCloud(page, { signedIn: true });
   await mockServiceHosts(page);
   await openAdd(page);
+  // 346 the account's servers are a source of their own since riki_servers
+  await expect(page.locator("#addFrom-server")).toBeVisible();
   for (const id of [
     "#packages",
     "#addPackages",

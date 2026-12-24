@@ -103,6 +103,8 @@ export type Feature =
   /** 241 WMS and WMTS rows of their own, read by the kind the row names. */
   | "readService"
   | "servers"
+  /** 346 Reading a server's address: the phone, as a browser has no keychain or network leave. */
+  | "serverReading"
   | "fromMaps"
   | "coverage"
   | "pairing"

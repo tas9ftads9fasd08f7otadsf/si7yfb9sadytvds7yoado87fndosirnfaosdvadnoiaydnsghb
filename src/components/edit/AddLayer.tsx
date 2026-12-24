@@ -753,15 +753,17 @@ function Servers() {
       </div>
       <div className="title-row">
         <h2 className="title">{words.yourServers}</h2>
-        <button
-          type="button"
-          className="text-button"
-          id="serverNew"
-          onClick={() => document.getElementById("serverAddress")?.focus()}
-        >
-          <Sym name="plus" />
-          {words.newServer}
-        </button>
+        {offers("serverReading") ? (
+          <button
+            type="button"
+            className="text-button"
+            id="serverNew"
+            onClick={() => document.getElementById("serverAddress")?.focus()}
+          >
+            <Sym name="plus" />
+            {words.newServer}
+          </button>
+        ) : null}
       </div>
       {servers.servers.length === 0 ? (
         <div className="foot-note">{words.noServers}</div>
@@ -910,7 +912,17 @@ function FromMaps() {
 }
 
 export type AddSource =
-  "builtin" | "tile" | "wms" | "wmts" | "file" | "api" | "stations" | "geojson" | "archive" | "server" | "copy";
+  | "builtin"
+  | "tile"
+  | "wms"
+  | "wmts"
+  | "file"
+  | "api"
+  | "stations"
+  | "geojson"
+  | "archive"
+  | "server"
+  | "copy";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
@@ -970,7 +982,7 @@ function ServersPart() {
   ) : (
     <>
       <Servers />
-      <NewServer />
+      {offers("serverReading") ? <NewServer /> : null}
     </>
   );
 }
