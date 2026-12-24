@@ -1,0 +1,223 @@
+/* 345 The hues pass the colour-blind and contrast checks on `--fill`, in light and in dark. */
+.station-charts {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .station-charts {
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+  }
+}
+:root[data-theme="dark"] .station-charts {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}
+.station-spans {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--hover);
+}
+.station-spans button {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.station-spans button[aria-pressed="true"] {
+  background: var(--card);
+  font-weight: 600;
+}
+.station-plots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.station-chart {
+  margin: 0;
+}
+.station-chart figcaption,
+.station-bounds {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.feature .station-chart b {
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 600;
+}
+.station-bounds {
+  font-size: 11px;
+}
+.station-plot {
+  position: relative;
+  height: 64px;
+  margin: 4px 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+.station-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.station-plot .line {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.station-plot .dashed {
+  stroke-dasharray: 4 4;
+}
+.station-plot .bars {
+  opacity: 0.55;
+}
+.station-plot i,
+.station-legend i {
+  width: 7px;
+  height: 9px;
+  background: var(--secondary);
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+}
+.station-plot i {
+  position: absolute;
+  top: 1px;
+}
+.station-rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--secondary);
+}
+.station-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--secondary);
+}
+.station-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.station-legend .key {
+  width: 12px;
+  border-top: 2px solid;
+}
+.station-legend .key.dashed {
+  border-top-style: dashed;
+}
+.station-scrub {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.station-season {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--hover);
+  color: var(--link);
+  cursor: pointer;
+}
+.station-loading,
+.station-empty,
+.station-failed {
+  margin: 0;
+  min-height: 64px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--secondary);
+}
+.station-charts img {
+  width: 100%;
+  min-height: 120px;
+  border-radius: 7px;
+}
+.station-tables summary {
+  font-size: 12px;
+  color: var(--link);
+  cursor: pointer;
+}
+.station-table {
+  max-height: 260px;
+  margin-top: 8px;
+  overflow: auto;
+}
+.station-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.station-table caption {
+  text-align: left;
+  font-weight: 600;
+}
+.station-table th,
+.station-table td {
+  padding: 3px 6px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.station-table th {
+  font-weight: 400;
+  color: var(--secondary);
+}
+.station-table th:first-child {
+  text-align: left;
+}

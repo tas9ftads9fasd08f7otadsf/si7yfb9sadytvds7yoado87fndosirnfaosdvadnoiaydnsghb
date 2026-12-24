@@ -700,6 +700,14 @@ export const ENGLISH = {
   stationsNotNetwork: "This address does not answer as a weather station network.",
   stationsNote:
     "This address answers as a weather station network. Each station shows this value; a grey one lacks it or has sent nothing for 3 hours.",
+  // 345 a station's charts under its weather card
+  stationCharts: "Charts",
+  stationChartsFailed: "The station's service did not answer.",
+  stationChartsRetry: "Try again",
+  stationChartsEmpty: "Nothing was measured in this time.",
+  stationChartsSum: "Sum",
+  stationChartsTime: "Time",
+  stationChartsTable: "As a table",
   stationsSnowDepth: "Snow depth",
   stationsTemperature: "Temperature",
   stationsNewSnow: "New snow, 24 h",

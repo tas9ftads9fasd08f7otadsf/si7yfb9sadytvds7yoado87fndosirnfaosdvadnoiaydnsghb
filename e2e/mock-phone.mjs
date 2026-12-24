@@ -7,6 +7,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { PAGE_SEGMENTS } from "../src/lib/segments.ts";
+import { stationChartsAnswer, stationProperties, stationSheet } from "./station-phone.mjs";
 import { readRealMap, realStyle, serveReal } from "./real-map.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -165,6 +166,8 @@ let phone = {
   liveWindow: 120,
   liveAnsweredAt: null,
   rowsOnly: false,
+  station: null,
+  stationAsks: [],
   searchAsks: [],
   searchMissing: false,
   apiAdds: [],
@@ -384,6 +387,8 @@ function reset() {
     liveWindow: 120,
     liveAnsweredAt: null,
     rowsOnly: false,
+    station: null,
+    stationAsks: [],
     searchAsks: [],
     searchMissing: false,
     apiAdds: [],
@@ -5003,6 +5008,9 @@ async function answer(request, response) {
     // 21: as `PeerWebDetails` answers: the layer's layout filled from the feature, or nothing.
     const values = JSON.parse(url.searchParams.get("values") || "{}");
     phone.detailsAsked.push({ layer: url.searchParams.get("layer"), values });
+    if (phone.station && (url.searchParams.get("layer") || "").toUpperCase() === SEARCHED_TRAINS) {
+      return json(response, stationSheet(SEARCHED_TRAINS, phone.station));
+    }
     if ((url.searchParams.get("layer") || "").toUpperCase() === "6F1E2A10-0000-4000-8000-0000000000E1") {
       return json(response, trainSheet(values));
     }
@@ -5026,6 +5034,15 @@ async function answer(request, response) {
         { title: "Source", blocks: [{ kind: "allTags" }] },
       ],
     });
+  }
+  if (method === "GET" && parts[4] === "station-charts" && parts.length === 5) {
+    // 345: any browser the phone let in; `PeerWebStationChartsRoute`
+    phone.stationAsks.push(Object.fromEntries(url.searchParams));
+    const said = stationChartsAnswer(url.searchParams, SEARCHED_TRAINS, phone.station);
+    if (said.json) return json(response, said.json);
+    if (!said.png) return send(response, said.status, said.text ?? "");
+    response.writeHead(200, { "Content-Type": "image/png" });
+    return response.end(said.png);
   }
   if (method === "GET" && parts[4] === "identify" && parts.length === 5) {
     // 3001: as `PeerWebIdentify` answers: every feature of the first layer whose server knows one.
@@ -5523,7 +5540,9 @@ function live(each, layerID, query, response) {
       features: [
         {
           type: "Feature",
-          properties: { Nazov: "Os 4314", Line: "4314", Delay: String(phone.trainDelay) },
+          properties: phone.station
+            ? stationProperties
+            : { Nazov: "Os 4314", Line: "4314", Delay: String(phone.trainDelay) },
           geometry: { type: "Point", coordinates: point },
         },
       ],
@@ -6190,6 +6209,11 @@ function testControl(route, query, response) {
     case "/__test/live-window":
       phone.liveWindow = Number(query.get("seconds"));
       break;
+    case "/__test/station":
+      phone.station = query.get("state");
+      break;
+    case "/__test/station-asked":
+      return json(response, phone.stationAsks);
     case "/__test/rows-only":
       phone.rowsOnly = true;
       break;

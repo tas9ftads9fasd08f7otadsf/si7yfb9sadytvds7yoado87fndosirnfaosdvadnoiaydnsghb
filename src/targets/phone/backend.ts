@@ -11,6 +11,7 @@ import type {
   Portable,
   SavedImportAsk,
   SessionAnswer,
+  StationChartsOffer,
 } from "@/lib/types";
 import { EDIT_CHECK, PAIR, ROOT, SESSION, WORDS_PATH, readJSON, readJSONIfAny, savedName } from "./phone";
 
@@ -20,6 +21,9 @@ async function answered<T>(answer: Response, read: (answer: Response) => Promise
   if (!answer.ok) return { ok: false, status: answer.status, said: await answer.text() };
   return { ok: true, value: await read(answer) };
 }
+
+const stationChartsPath = (mapID: string, offer: StationChartsOffer, asked: Record<string, string>) =>
+  `${ROOT}/maps/${mapID}/station-charts?${new URLSearchParams({ layer: offer.layer, station: offer.station, ...asked })}`;
 
 const json = <T>(answer: Response) => answer.json() as Promise<T>;
 
@@ -453,6 +457,12 @@ export const backend: Backend = {
     if (preview) query.set("preview", "1");
     return readJSONIfAny(`${ROOT}/maps/${mapID}/details?${query}`);
   },
+
+  // 345
+  stationCharts: (mapID, offer, span) => readJSON(stationChartsPath(mapID, offer, { span })),
+  stationSeasonSize: async (mapID, offer) =>
+    (await readJSON<{ size?: string | null }>(stationChartsPath(mapID, offer, { size: "1" }))).size ?? null,
+  stationPictureURL: (mapID, offer, span) => stationChartsPath(mapID, offer, { picture: span }),
 
   async search(mapID, text, near) {
     const query = new URLSearchParams({ q: text });
