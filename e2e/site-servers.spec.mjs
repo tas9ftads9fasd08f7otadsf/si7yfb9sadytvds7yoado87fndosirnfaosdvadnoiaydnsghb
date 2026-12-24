@@ -158,8 +158,9 @@ test("a .servson picked in Add layer goes to the core with the account's rows", 
   await open(page);
   await openAddServers(page);
   const text = '{"servers":[{"name":"Imported"}]}';
-  await page.locator("#serversFile").setInputFiles({ name: "a.servson", mimeType: "application/json",
-    buffer: Buffer.from(text) });
+  await page
+    .locator("#serversFile")
+    .setInputFiles({ name: "a.servson", mimeType: "application/json", buffer: Buffer.from(text) });
   await expect.poll(async () => (await calls()).length).toBe(1);
   const [{ request }] = await calls();
   expect(request.text).toBe(text);
@@ -189,7 +190,10 @@ test("a layer the core will not take says why, and nothing is saved", async ({ p
   const said = "Add this API layer in the app first.";
   const { cloud } = await open(page, { answers: { riki_server_layers: { refused: "notTaken", status: 409, said } } });
   await openAddServers(page);
-  await page.locator("#addLayerPart").getByRole("button", { name: /^Shops/ }).click();
+  await page
+    .locator("#addLayerPart")
+    .getByRole("button", { name: /^Shops/ })
+    .click();
   await page.locator("#addServerLayers").click();
   await expect(page.locator("#notice")).toHaveText(said);
   expect(modifies(cloud)).toHaveLength(0);

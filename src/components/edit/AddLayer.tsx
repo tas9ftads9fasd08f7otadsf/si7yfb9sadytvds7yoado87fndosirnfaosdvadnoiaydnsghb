@@ -912,7 +912,17 @@ function FromMaps() {
 }
 
 export type AddSource =
-  "builtin" | "tile" | "wms" | "wmts" | "file" | "api" | "stations" | "geojson" | "archive" | "server" | "copy";
+  | "builtin"
+  | "tile"
+  | "wms"
+  | "wmts"
+  | "file"
+  | "api"
+  | "stations"
+  | "geojson"
+  | "archive"
+  | "server"
+  | "copy";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";

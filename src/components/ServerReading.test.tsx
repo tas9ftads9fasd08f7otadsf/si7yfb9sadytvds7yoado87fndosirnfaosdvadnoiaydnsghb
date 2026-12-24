@@ -22,19 +22,33 @@ vi.mock("@backend", async (original) => {
 });
 
 const tiles: Server = {
-  id: "t", name: "Tiles", line: "Tile server", kind: "Tile server", kindID: "tiles",
-  address: "https://tiles.example.org/{z}/{x}/{y}.png", takesLayers: true,
+  id: "t",
+  name: "Tiles",
+  line: "Tile server",
+  kind: "Tile server",
+  kindID: "tiles",
+  address: "https://tiles.example.org/{z}/{x}/{y}.png",
+  takesLayers: true,
   rows: [{ kind: "layer", title: "Base", depth: 0, pick: { layer: "0" } }],
 };
 const api: Server = {
-  id: "a", name: "Shops", line: "API", kind: "API", kindID: "api", address: "https://api.example.org/shops.json",
+  id: "a",
+  name: "Shops",
+  line: "API",
+  kind: "API",
+  kindID: "api",
+  address: "https://api.example.org/shops.json",
   takesLayers: true,
   rows: [{ kind: "layer", title: "Shops", depth: 0, pick: { layer: "s" } }],
 };
 const listing: ServerList = { servers: [tiles, api] };
 const layerPage: LayerPageRead = {
-  name: "Shops", serverName: "Shops", address: "https://api.example.org/shops.json",
-  look: [{ part: "styling", title: "Styling" }], maps: [], footnote: "Kept here",
+  name: "Shops",
+  serverName: "Shops",
+  address: "https://api.example.org/shops.json",
+  look: [{ part: "styling", title: "Styling" }],
+  maps: [],
+  footnote: "Kept here",
 };
 
 // 346 what reading an address takes is offered only where the target reads one
@@ -42,8 +56,12 @@ describe.each([{ reads: true }, { reads: false }])("server pages, reading an add
   beforeEach(() => {
     resetViewer();
     fake.reads = reads;
-    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-      new Response(JSON.stringify(String(url).includes("/servers") ? listing : layerPage))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (url: string) => new Response(JSON.stringify(String(url).includes("/servers") ? listing : layerPage)),
+      ),
+    );
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -73,8 +91,14 @@ describe.each([{ reads: true }, { reads: false }])("server pages, reading an add
   // 346 an API layer's page keeps its address; its connection and look editor need reading
   it("shows an API layer's page", async () => {
     seed({ serverID: "a", route: { screen: "servers", server: "a", part: "layers", layer: { layer: "s" } } });
-    const fetcher = vi.fn(async (url: string) => new Response(JSON.stringify(
-      String(url).includes("server-look") ? { layer: "s", name: "Shops", kind: "API", sections: [] } : layerPage)));
+    const fetcher = vi.fn(
+      async (url: string) =>
+        new Response(
+          JSON.stringify(
+            String(url).includes("server-look") ? { layer: "s", name: "Shops", kind: "API", sections: [] } : layerPage,
+          ),
+        ),
+    );
     vi.stubGlobal("fetch", fetcher);
     render(<ServerPage />);
     await screen.findByText("Kept here");
