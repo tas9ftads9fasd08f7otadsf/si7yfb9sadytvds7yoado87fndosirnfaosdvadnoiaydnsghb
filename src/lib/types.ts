@@ -437,6 +437,7 @@ export interface OptionSection {
     | "signKey"
     | "links"
     | "valueColours"
+    | "ticks"
     | "coverage";
   title?: string;
   /** 168: the part of a point layer's look it belongs to. */
