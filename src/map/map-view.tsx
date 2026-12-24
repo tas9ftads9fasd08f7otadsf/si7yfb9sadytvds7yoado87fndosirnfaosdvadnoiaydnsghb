@@ -634,7 +634,29 @@ export function createMapView(container: HTMLElement): MapControl {
     }
   }
 
+  function pointPreview(box: HTMLElement, at: { lat: number; lon: number }) {
+    const small = new maplibregl.Map({
+      container: box,
+      style: map.getStyle() ?? { version: 8, sources: {}, layers: [] },
+      center: [at.lon, at.lat],
+      zoom: 14,
+      interactive: false,
+      attributionControl: false,
+      validateStyle: false,
+      transformRequest: (url) => {
+        const headers = requestHeaders(url);
+        return headers ? { url, headers } : { url };
+      },
+    });
+    small.on("styleimagemissing", (event) => {
+      if (!small.hasImage(event.id)) void drawIcon(event.id, small);
+    });
+    new maplibregl.Marker().setLngLat([at.lon, at.lat]).addTo(small);
+    return () => small.remove();
+  }
+
   return {
+    pointPreview,
     drawSplit: () => void drawSplit(),
     placeSplit,
     namedFeatures,
