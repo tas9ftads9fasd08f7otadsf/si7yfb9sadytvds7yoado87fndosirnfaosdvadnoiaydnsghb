@@ -54,19 +54,20 @@ test("a token the server forgot is dropped and the zone is read again from the s
   cloud.change("own-tatras", { CD_name: { value: "High Tatras 2", type: "STRING" } });
   await cloud.push();
   await expect(page.locator("#notice")).toHaveText("High Tatras was changed on another device");
-  // 87 the notice can come before the read from the start has reached the mock, so the requests are waited for
-  // 116 the private database has a share zone beside the mirror zone, so only the mirror zone's reads count
-  const tokens = () =>
-    cloud.asked
-      .filter(
-        (each) =>
-          each.endpoint === "changes/zone" &&
-          each.database === "private" &&
-          each.body.zones[0].zoneID.zoneName === "com.apple.coredata.cloudkit.zone",
-      )
-      .map((each) => each.body.zones[0].syncToken ?? null);
-  // 351 a later read may follow, so the read from the start is found wherever it is
-  const readAgain = () => tokens().some((token, at, all) => at > 0 && token === null && all[at - 1] && all[at + 1]);
+  // 87 the notice can come before the read from the start has reached the mock, so it is waited for
+  // 352 the expiry meets whichever zone reads first, so each zone's reads are looked at apart
+  const readAgain = () => {
+    const held = new Set();
+    return cloud.asked
+      .filter((each) => each.endpoint === "changes/zone")
+      .some((each) =>
+        each.body.zones.some(({ zoneID, syncToken }) => {
+          const zone = `${each.database}/${zoneID.zoneName}`;
+          if (syncToken) held.add(zone);
+          return !syncToken && held.has(zone);
+        }),
+      );
+  };
   await expect.poll(readAgain).toBe(true);
 });
 

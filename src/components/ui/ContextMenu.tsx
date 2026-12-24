@@ -95,23 +95,18 @@ export function ContextMenu({
     const away = (event: Event) => {
       if (!box.current?.contains(event.target as Node)) onClose();
     };
-    // A scroll made before the menu opened is told after it, so only a moved row closes it.
-    const place = () => open.opener?.getBoundingClientRect();
-    const opened = place();
-    const scrolled = (event: Event) => {
-      const now = place();
-      if (opened && now && now.top === opened.top && now.left === opened.left) return;
-      away(event);
-    };
     document.addEventListener("pointerdown", away, true);
-    document.addEventListener("scroll", scrolled, true);
+    // The page's own scrolls and shifts are not the person leaving: a wheel or a swipe is.
+    document.addEventListener("wheel", away, true);
+    document.addEventListener("touchmove", away, true);
     window.addEventListener("resize", onClose);
     return () => {
       document.removeEventListener("pointerdown", away, true);
-      document.removeEventListener("scroll", scrolled, true);
+      document.removeEventListener("wheel", away, true);
+      document.removeEventListener("touchmove", away, true);
       window.removeEventListener("resize", onClose);
     };
-  }, [open, onClose]);
+  }, [onClose]);
   const leave = () => {
     open.opener?.focus();
     onClose();
