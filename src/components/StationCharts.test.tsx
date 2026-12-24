@@ -76,7 +76,7 @@ describe("a station's charts", () => {
       "precipitation",
     ]);
     expect(screen.getByRole("img", { name: "Temperature: 2°, Dew point -1°; -4° – 2°" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Precipitation: 1 mm; Sum 1.5 mm" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Precipitation: 1 mm, Sum 1.5 mm" })).toBeTruthy();
     expect(container.querySelector(".station-rule")).toBeNull();
   });
 
@@ -87,7 +87,7 @@ describe("a station's charts", () => {
     expect([slider.getAttribute("max"), (slider as HTMLInputElement).value]).toEqual(["10", "10"]);
     fireEvent.change(slider, { target: { value: "0" } });
     expect(screen.getByRole("img", { name: "Temperature: -4°; -4° – 2°" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Precipitation: 0.5 mm; Sum 1.5 mm" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Precipitation: 0.5 mm, Sum 0.5 mm" })).toBeTruthy();
     expect(container.querySelectorAll(".station-rule")).toHaveLength(2);
   });
 

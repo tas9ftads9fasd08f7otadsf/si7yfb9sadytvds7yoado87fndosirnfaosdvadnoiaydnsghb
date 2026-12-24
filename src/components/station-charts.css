@@ -80,14 +80,15 @@
   color: var(--secondary);
   font-variant-numeric: tabular-nums;
 }
-.station-chart b {
+.feature .station-chart b {
+  margin: 0;
+  padding: 0;
   color: var(--text);
+  font-size: inherit;
+  font-weight: 600;
 }
 .station-bounds {
   font-size: 11px;
-}
-.station-bounds span:only-child {
-  margin-left: auto;
 }
 .station-plot {
   position: relative;

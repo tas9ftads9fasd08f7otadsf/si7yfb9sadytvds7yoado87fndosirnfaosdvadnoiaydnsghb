@@ -112,15 +112,18 @@ function Plot({
     const value = valueAt(line, bucket);
     return { title: line.title, quantity: line.quantity, said: value === null ? null : chartValue(line, value) };
   });
-  const total = chart.running?.at(-1);
+  if (chart.running) {
+    const heard = chart.lines[0]!.at.filter((at) => at <= bucket).length;
+    const sum = heard ? chart.running[heard - 1]! : 0;
+    read.push({ title: words.stationChartsSum, quantity: "", said: chartValue(chart.lines[0]!, sum) });
+  }
   const bounds =
     chart.low != null && chart.high != null
       ? [chart.low, chart.high].map((value) => chartValue(chart.lines[0]!, value))
       : [];
-  if (total != null) bounds.push(`${words.stationChartsSum} ${chartValue(chart.lines[0]!, total)}`);
   const alternative = [
     read.flatMap(({ title, said }) => (said ? [title === chart.title ? said : `${title} ${said}`] : [])).join(", "),
-    chart.low != null ? bounds.join(" – ") : bounds.join(""),
+    bounds.join(" – "),
   ];
   return (
     <figure className="station-chart" data-chart={chart.kind}>
