@@ -270,16 +270,10 @@ describe("the core's wrapper", () => {
       kind: "direct",
       probe: "https://cors.example/0/0/0.png",
     });
-    expect(
-      core.addTiles({
-        rows: [],
-        mapID: "x",
-        styleID: null,
-        author: null,
-        origin: "web",
-        add: { kind: "tiles", address: "https://cors.example/{z}/{x}/{y}.png", replies: [] },
-      }),
-    ).toMatchObject({ write: [{ id: "own-tatras-layer-2" }], history: { id: "change-web-2" } });
+    expect(core.readTiles({ address: "https://cors.example/{z}/{x}/{y}.png", answers: [] })).toMatchObject({
+      kind: "layer",
+      layer: { id: "L2", name: "Tiles" },
+    });
     expect(await loadCore(fetcher as typeof fetch, "/editor")).toBe(core);
   });
 

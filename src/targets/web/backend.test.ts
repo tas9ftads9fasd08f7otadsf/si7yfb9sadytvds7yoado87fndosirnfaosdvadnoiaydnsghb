@@ -39,6 +39,8 @@ import {
   type PeopleRead,
   type ReadAsk,
   type Shelved,
+  type TilesAsk,
+  type TilesRead,
 } from "./core";
 import { queryOf } from "@/lib/edit";
 import { createBackend } from "./backend";
@@ -91,6 +93,7 @@ interface Options {
   /** 86 What the core reads an address as, by round; the recorded answer by default. */
   reads?: (ask: ReadAsk) => AddressRead;
   adds?: (ask: AddAsk) => Added;
+  tiles?: (ask: TilesAsk) => TilesRead;
   /** 86 What the browser's fetch answers for an address the core asked for. */
   fetching?: (address: string) => Response;
   /** The style the core builds. */
@@ -264,7 +267,7 @@ function stack(options: Options = {}) {
     apply: vi.fn((ask) => options.apply?.(ask) ?? (account.core.riki_apply as unknown as Applied)),
     readAddress: (ask) => options.reads?.(ask) ?? (account.core.riki_read_address as unknown as AddressRead),
     addLayer: vi.fn((ask) => options.adds?.(ask) ?? (account.core.riki_add_layer as unknown as Added)),
-    addTiles: vi.fn(() => account.core.riki_add_layer as unknown as Applied),
+    readTiles: vi.fn((ask) => options.tiles?.(ask) ?? (account.core.riki_read_tiles as unknown as TilesRead)),
     changes: () => options.changes?.() ?? [],
     people: vi.fn(() => options.people?.() ?? (account.core.riki_people as unknown as PeopleRead)),
     switches: vi.fn(() => options.switches?.() ?? (account.core.riki_switches as unknown as MapSwitches)),
@@ -1585,19 +1588,17 @@ describe("WebBackend's added layers", () => {
 
   // 86 the core reads the address and builds the rows; the site only fetches and writes them
   it("reads a tile template as the core says and writes the rows the core adds, with their history row", async () => {
-    const { backend, core, saves } = stack({ reach: hosts() });
+    const { backend, core, saves } = stack({
+      reach: hosts(),
+      apply: () => account.core.riki_add_layer as unknown as Applied,
+    });
     expect(await backend.readAddress(template)).toEqual({
       ok: true,
       value: { kind: "direct", probe: "https://cors.example/0/0/0.png" },
     });
     expect(await backend.addTiles(TATRAS, template)).toEqual({ ok: true, value: account.core.riki_map });
-    const ask = vi.mocked(core.addTiles).mock.calls[0]![0];
-    expect(ask).toMatchObject({
-      mapID: TATRAS,
-      add: { kind: "tiles", address: template, replies: [] },
-      author: "Riki Tester",
-      origin: "web",
-    });
+    const ask = vi.mocked(core.apply).mock.calls[0]![0];
+    expect(ask).toMatchObject({ id: TATRAS, layers: [{ id: "L2", name: "Tiles" }], author: "Riki Tester" });
     const [records, where] = saves.mock.calls[0]!;
     expect(where).toEqual({ zoneID: { zoneName: "com.apple.coredata.cloudkit.zone" }, atomic: true });
     expect((records as { recordName: string; recordChangeTag?: string }[]).map((record) => record.recordName)).toEqual([
@@ -1605,6 +1606,84 @@ describe("WebBackend's added layers", () => {
       "change-web-2",
     ]);
     expect((records as { recordChangeTag?: string }[])[0]!.recordChangeTag).toBeUndefined();
+  });
+
+  // 338 bug: the site sent riki_add_layer a tile address, which the real core refuses as badRows
+  it("fetches each tile the core names and asks again with all of them, then adds the layer", async () => {
+    const asks: TilesAsk[] = [];
+    const tile = (z: number) => ({ z, x: 0, y: 0, url: `https://cors.example/${z}/0/0.png` });
+    const { backend, core } = stack({
+      reach: hosts(),
+      fetching: (url) => {
+        if (url.includes("/9/")) throw new TypeError("no answer");
+        return new Response("png", { status: 200, headers: { "content-type": "image/png" } });
+      },
+      tiles: (ask) => {
+        asks.push(structuredClone(ask));
+        if (ask.answers.length === 0) return { kind: "fetch", tile: tile(0) };
+        if (ask.answers.length === 1) return { kind: "fetch", tile: tile(9) };
+        return { kind: "layer", layer: { id: "L9" } };
+      },
+    });
+    expect(await backend.addTiles(TATRAS, template, [20.1, 49.2])).toMatchObject({ ok: true });
+    expect(asks.map((ask) => ask.answers.length)).toEqual([0, 1, 2]);
+    expect(asks[2]).toEqual({
+      address: template,
+      near: [20.1, 49.2],
+      answers: [
+        { z: 0, x: 0, y: 0, status: 200, contentType: "image/png", data: btoa("png") },
+        { z: 9, x: 0, y: 0 },
+      ],
+    });
+    expect(vi.mocked(core.apply).mock.calls[0]![0].layers).toEqual([{ id: "L9" }]);
+  });
+
+  // 338
+  it("hands the core a TileJSON's text once, and gives up where it is not there or asked for again", async () => {
+    const url = "https://cors.example/tiles.json";
+    const asks: TilesAsk[] = [];
+    const read = (status: number, again: boolean) =>
+      stack({
+        reach: hosts(),
+        fetching: () => new Response("{}", { status }),
+        tiles: (ask) => {
+          asks.push(structuredClone(ask));
+          return ask.document === undefined || again
+            ? { kind: "document", url }
+            : { kind: "layer", layer: { id: "J" } };
+        },
+      });
+    expect(await read(200, false).backend.addTiles(TATRAS, url)).toMatchObject({ ok: true });
+    expect(asks.map((ask) => ask.document)).toEqual([undefined, "{}"]);
+    for (const { backend, saves } of [read(404, false), read(200, true)]) {
+      expect(await backend.addTiles(TATRAS, url)).toMatchObject({
+        ok: false,
+        said: "The site could not read that address.",
+      });
+      expect(saves).not.toHaveBeenCalled();
+    }
+  });
+
+  // 338
+  it("adds nothing where the core refuses, the host refuses browsers, or the tiles never end", async () => {
+    const fetch: TilesRead = { kind: "fetch", tile: { z: 0, x: 0, y: 0, url: "https://closed.example/0/0/0.png" } };
+    const cases: [TilesRead, Reach, string][] = [
+      [
+        { refused: "unreadable", status: 409, said: "No response from the server" },
+        hosts(),
+        "No response from the server",
+      ],
+      [{ refused: "archive", status: 409 }, hosts(), "archive"],
+      [fetch, hosts(["https://closed.example"]), "This service doesn't answer browsers. Add it in the app."],
+      [fetch, hosts(), "The site could not read that address."],
+    ];
+    for (const [answer, reach, said] of cases) {
+      const { backend, core, saves } = stack({ reach, fetching: () => new Response("x"), tiles: () => answer });
+      expect(await backend.addTiles(TATRAS, template)).toMatchObject({ ok: false, said });
+      expect(vi.mocked(core.readTiles).mock.calls.length).toBeLessThanOrEqual(40);
+      expect(core.apply).not.toHaveBeenCalled();
+      expect(saves).not.toHaveBeenCalled();
+    }
   });
 
   // 165 riki_read_address names the capabilities; the browser fetches them once and hands the core their text

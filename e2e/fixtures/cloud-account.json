@@ -214,6 +214,9 @@
     "riki_read_address": {
       "kind": "direct", "probe": "https://cors.example/0/0/0.png"
     },
+    "riki_read_tiles": {
+      "kind": "layer", "layer": { "id": "L2", "name": "Tiles" }, "summary": "Tiles reachable · 256 px"
+    },
     "riki_add_layer": {
       "layers": [{ "id": "L2", "name": "Tiles" }],
       "map": {

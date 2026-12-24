@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import recorded from "../../../e2e/fixtures/recorded-records.json";
 import { CoreNotReady } from "@/backend/types";
 import type { CKRecord } from "./cloud";
-import { CORE_ARGS, NoSuchMap, coreOf, type CoreExports } from "./core";
+import { CORE_ARGS, NoSuchMap, coreOf, type CoreExports, type TilesAsk } from "./core";
 import { SHARE_TYPE, rowOf, shareRowOf, type CoreRow } from "./records";
 
 /** 159 The module `RIKI_CORE_WASM` names, which must be there, else the one `npm run build:core` made, if any. */
@@ -132,6 +132,50 @@ describe.skipIf(!ASKED && !existsSync(MODULE))("the real riki-core.wasm on recor
     });
     expect(core.switches(read, DOPRAVA)).toMatchObject({ ownsSettings: false });
     expect(core.switches(read, "nothing")).toMatchObject({ refused: "noSuchMap" });
+  });
+
+  // 338 bug: a tile address went to riki_add_layer, which refused it as badRows, so none was ever added
+  it("reads a tile address by the tiles it names and adds the layer they make", async () => {
+    const { core } = await realCore();
+    const read = await rows();
+    const address = "https://tiles.example/{z}/{x}/{y}.png";
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const ask: TilesAsk = { address, near: [20.1, 49.2], answers: [] };
+    let answer = core.readTiles(ask);
+    for (let asked = 0; asked < 40 && "kind" in answer && answer.kind === "fetch"; asked += 1) {
+      const { url, ...tile } = answer.tile;
+      expect(url).toBe(`https://tiles.example/${tile.z}/${tile.x}/${tile.y}.png`);
+      ask.answers.push(tile.z <= 16 ? { ...tile, status: 200, contentType: "image/png", data: png } : tile);
+      answer = core.readTiles(ask);
+    }
+    expect(answer).toMatchObject({ kind: "layer", layer: { source: { url: { template: address, maxZoom: 16 } } } });
+    const layer = (answer as { layer: unknown }).layer;
+    const added = core.apply({ rows: read, id: TATRAS, styleID: null, layers: [layer], author: "Eva" });
+    if ("refused" in added) throw new Error(`riki_apply refused ${added.refused}`);
+    expect(added.map.stack?.map((each) => each.name)).toContain("tiles.example");
+    expect(added.history).toBeTruthy();
+  });
+
+  // 338
+  it("names a TileJSON to fetch, and refuses a host that gives nothing and a PMTiles archive", async () => {
+    const { core } = await realCore();
+    const url = "https://tiles.example/tiles.json";
+    expect(core.readTiles({ address: url, answers: [] })).toEqual({ kind: "document", url });
+    const document = JSON.stringify({ tilejson: "3.0.0", name: "Hills", tiles: ["https://t.example/{z}/{x}/{y}.png"] });
+    expect(core.readTiles({ address: url, answers: [], document })).toMatchObject({
+      kind: "layer",
+      layer: { name: "Hills" },
+    });
+    const silent: TilesAsk = { address: "https://tiles.example/{z}/{x}/{y}.png", near: [20, 49], answers: [] };
+    for (let answer = core.readTiles(silent); "kind" in answer && answer.kind === "fetch"; ) {
+      const { url: _, ...tile } = answer.tile;
+      silent.answers.push(tile);
+      answer = core.readTiles(silent);
+    }
+    expect(core.readTiles(silent)).toMatchObject({ refused: "unreadable", status: 409 });
+    expect(core.readTiles({ address: "https://tiles.example/a.pmtiles", answers: [] })).toMatchObject({
+      refused: "archive",
+    });
   });
 
   // 176 riki_export: the file is the map the rows hold, signed and in the schema it names

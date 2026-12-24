@@ -35,8 +35,9 @@ test("Add layer's tile address shows none of the packages, files, API layers or 
 });
 
 test("a tile template on a host that answers browsers is read and added by the core's rows", async ({ page }) => {
-  const calls = await recordCoreCalls(page, ["riki_read_address", "riki_add_layer"]);
-  const cloud = await mockCloud(page, { signedIn: true });
+  const { core } = await loadAccount();
+  const calls = await recordCoreCalls(page, ["riki_read_address", "riki_read_tiles", "riki_apply"]);
+  const cloud = await mockCloud(page, { signedIn: true, answers: { ...core, riki_apply: core.riki_add_layer } });
   const hosts = await mockServiceHosts(page);
   await openAdd(page);
   await page.locator("#tileAddress").fill(`${CORS_HOST}/{z}/{x}/{y}.png`);
@@ -48,17 +49,17 @@ test("a tile template on a host that answers browsers is read and added by the c
     ["create", "change-web-2"],
   ]);
   expect(cloud.record("own-tatras-layer-2").fields.CD_layerJSON.value).toContain("Tiles");
-  const [read, add] = await calls();
+  const [read, tiles, add] = await calls();
   // 165 the core reads an address with no network; a tile address needs nothing fetched first
   expect(read).toEqual({ call: "riki_read_address", request: { address: `${CORS_HOST}/{z}/{x}/{y}.png` } });
+  // 338 the core reads the address by its tiles, near where the map looks, and riki_apply writes the layer
+  expect(tiles).toMatchObject({
+    call: "riki_read_tiles",
+    request: { address: `${CORS_HOST}/{z}/{x}/{y}.png`, near: [expect.any(Number), expect.any(Number)], answers: [] },
+  });
   expect(add).toMatchObject({
-    call: "riki_add_layer",
-    request: {
-      mapID: MAP,
-      author: "Riki Tester",
-      origin: "web",
-      add: { kind: "tiles", address: `${CORS_HOST}/{z}/{x}/{y}.png` },
-    },
+    call: "riki_apply",
+    request: { id: MAP, author: "Riki Tester", layers: [{ id: "L2", name: "Tiles" }] },
   });
   expect(add.request.rows.map((row) => row.entity)).toContain("SharedMapLayer");
   expect(hosts.asked("cors")).toContain("/0/0/0.png");
@@ -66,7 +67,7 @@ test("a tile template on a host that answers browsers is read and added by the c
 
 test("a tile template on a host that refuses browsers is not added, and the notice says so", async ({ page }) => {
   const { core } = await loadAccount();
-  const calls = await recordCoreCalls(page, ["riki_add_layer"]);
+  const calls = await recordCoreCalls(page, ["riki_apply"]);
   const cloud = await mockCloud(page, {
     signedIn: true,
     answers: { ...core, riki_read_address: { kind: "direct", probe: `${CLOSED_HOST}/0/0/0.png` } },
