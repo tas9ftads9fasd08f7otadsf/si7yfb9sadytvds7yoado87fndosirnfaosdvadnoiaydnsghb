@@ -85,6 +85,24 @@ test("a filter keeps some points and reaches the phone", async ({ page, request 
   expect(added.reading.filter).toEqual([{ key: "tags", op: "contains", value: "wifi" }]);
 });
 
+// 373: a second choice made while the phone still answers the first one lost it.
+test("two quick choices are both kept on a phone that answers late", async ({ page }) => {
+  await readCoffeeTrip(page);
+  await page.route("**/read-api?*", async (route) => {
+    await new Promise((later) => setTimeout(later, 1500));
+    await route.continue();
+  });
+  await page.locator("#apiItemsPath").selectOption("cafes");
+  await page.locator("#apiExplore").click();
+  await page.locator("#apiTree [data-node='cafes'] button").click();
+  await page.getByLabel("Use as · latLng").selectOption("place");
+  await page.getByLabel("Use as · name").selectOption("name");
+  await expect(page.getByLabel("Use as · latLng")).toHaveValue("place");
+  await page.locator("#apiPointsDone").click();
+  await expect(page.locator("#apiSaid")).toHaveText("Answered · 3 points");
+  await expect(page.locator("#apiName")).toHaveValue("name");
+});
+
 // 171: a phone from before this item sends no answer, so the form offers no way into it.
 test("the answer's pages are offered only when the phone sends the answer", async ({ page }) => {
   await openViewer(page, "/e/7q4-k29");
