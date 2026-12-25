@@ -49,6 +49,7 @@ import { filledIn } from "@/lib/words";
 import { Skeleton } from "../Overlays";
 import { formatBytes } from "./Offline";
 import { APILayer } from "./APILayer";
+import { AvalancheLayer } from "./AvalancheLayer";
 import { StationsLayer } from "./StationsLayer";
 import { ServerLayerPage } from "./ServerLayerPage";
 import { MarkTile } from "../ui/MarkTile";
@@ -904,6 +905,7 @@ function FromMaps() {
 
 export type AddSource =
   | "builtin"
+  | "avalanche"
   | "tile"
   | "wms"
   | "wmts"
@@ -919,9 +921,10 @@ export type AddSource =
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
 
 /** 97 The sources this phone or site adds from, in the order Add layer lists them. */
-export function addSources(): AddSource[] {
+export function addSources(offersAvalanche = false): AddSource[] {
   return [
     ...(offers("addPackages") ? ["builtin" as const] : []),
+    ...(offersAvalanche ? ["avalanche" as const] : []),
     "tile" as const,
     ...(offers("readService") ? ["wms" as const, "wmts" as const] : []),
     ...(offers("addFile") ? ["file" as const] : []),
@@ -983,6 +986,8 @@ export function AddLayer({ source }: { source: AddSource }) {
   switch (source) {
     case "builtin":
       return <Packages />;
+    case "avalanche":
+      return <AvalancheLayer />;
     case "tile":
       return (
         <>
