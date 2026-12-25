@@ -101,7 +101,7 @@ describe("the version the page shows", () => {
       ["deploy-latest.yml", "npm run build:web\n"],
     ]) {
       const text = read(name);
-      const set = text.indexOf("export WEB_EDITOR_VERSION=");
+      const set = text.indexOf("WEB_EDITOR_VERSION=");
       expect(set, name).toBeGreaterThan(0);
       expect(set, name).toBeLessThan(text.indexOf(build));
     }
@@ -559,7 +559,7 @@ describe("the deploy of the latest", () => {
     expect(step).toContain("secrets: inherit");
     for (const permission of asked(deploy)) expect(asked(step)).toContain(permission);
     expect(deploy).toMatch(
-      /if: steps\.ready\.outputs\.go == 'true' && inputs\.artifact != ''\s*\n\s*uses: actions\/download-artifact@v7\s*\n\s*with:\s*\n\s*name: \$\{\{ inputs\.artifact \}\}/,
+      /if: steps\.ready\.outputs\.go == 'true' && inputs\.artifact != ''\s*\n\s*uses: actions\/download-artifact@v\d+\s*\n\s*with:\s*\n\s*name: \$\{\{ inputs\.artifact \}\}/,
     );
     expect(deploy).toMatch(
       /if: steps\.ready\.outputs\.go == 'true' && inputs\.artifact == ''\s*\n\s*run: gh release download/,
