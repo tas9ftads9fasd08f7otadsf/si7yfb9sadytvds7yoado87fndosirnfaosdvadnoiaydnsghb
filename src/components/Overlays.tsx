@@ -191,6 +191,17 @@ export function Gate() {
   const unanswered = useViewer((state) => state.signInUnanswered);
   const [asking, setAsking] = useState(false);
   const removed = standing === "removed";
+  const isShut = standing != null ? standing !== "admitted" : connected === false;
+  // The page behind is dimmed for the eye; inert, no key or screen reader wanders into it either.
+  useEffect(() => {
+    if (!isShut) return;
+    const gate = document.getElementById("gate");
+    const behind = [...(gate?.parentElement?.children ?? [])].filter((each) => each !== gate);
+    for (const each of behind) each.setAttribute("inert", "");
+    return () => {
+      for (const each of behind) each.removeAttribute("inert");
+    };
+  }, [isShut]);
   const signIn = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (standing === "signedOut" && signIn.current) backend.mountAccount?.("in", signIn.current);

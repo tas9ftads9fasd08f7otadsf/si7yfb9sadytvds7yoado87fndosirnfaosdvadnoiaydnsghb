@@ -214,7 +214,7 @@
 }
 #assets .filters button[aria-pressed="true"] {
   background: var(--c-water);
-  color: #fff;
+  color: var(--on-accent);
 }
 #assets .asset-grid {
   display: grid;
