@@ -10,8 +10,10 @@ const SKI = "6F1E2A10-0000-4000-8000-0000000000F1";
 const RAIL = "6F1E2A10-0000-4000-8000-0000000000F2";
 const PACKAGES = '[data-origin="kind:Riki Maps package"]';
 
-const sent = (page) => page.waitForRequest((request) => request.url().includes("/edit?"))
-  .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const sent = (page) =>
+  page
+    .waitForRequest((request) => request.url().includes("/edit?"))
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 async function openGrouped(page) {
   await openViewer(page, "/e/7q4-k29");

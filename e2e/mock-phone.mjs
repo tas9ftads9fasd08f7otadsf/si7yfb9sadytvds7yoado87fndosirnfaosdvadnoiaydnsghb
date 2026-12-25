@@ -5039,7 +5039,9 @@ async function answer(request, response) {
     if (url.searchParams.has("z")) {
       // 367: a take of features is drawn by the phone as shapes, and ground that holds none is a 404
       if (["live", "features"].includes(url.searchParams.get("take"))) {
-        return Number(url.searchParams.get("z")) > 8 ? send(response, 404, "") : send(response, 200, SHAPES, "image/svg+xml");
+        return Number(url.searchParams.get("z")) > 8
+          ? send(response, 404, "")
+          : send(response, 200, SHAPES, "image/svg+xml");
       }
       return send(response, 200, PIXEL, "image/png");
     }

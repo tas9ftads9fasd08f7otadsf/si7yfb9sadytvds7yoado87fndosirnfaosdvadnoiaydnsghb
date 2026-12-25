@@ -19,8 +19,7 @@ export function DetailsScreen() {
   }, [layerID, loaded, mapID]);
   if (route.screen !== "details") return null;
   const section = found?.sections.find((each) => each.kind === "details");
-  const back = () =>
-    go({ screen: "edit", map: route.map, tab: "layers", layer: route.layer, part: "details" });
+  const back = () => go({ screen: "edit", map: route.map, tab: "layers", layer: route.layer, part: "details" });
   const id = found?.id ?? route.layer;
   return (
     <main id="details" aria-labelledby="detailsTitle">
@@ -28,12 +27,22 @@ export function DetailsScreen() {
         <button type="button" className="tool round" id="detailsBack" aria-label={words.edit} onClick={back}>
           <Sym name="chevron.backward" />
         </button>
-        <h1><span id="detailsTitle">{words.details}</span><small>{layer?.name ?? ""}</small></h1>
-        <button type="button" className="head-done" id="detailsDone" onClick={back}>{words.done}</button>
+        <h1>
+          <span id="detailsTitle">{words.details}</span>
+          <small>{layer?.name ?? ""}</small>
+        </h1>
+        <button type="button" className="head-done" id="detailsDone" onClick={back}>
+          {words.done}
+        </button>
       </div>
-      {section?.layout ? <DetailsLayoutPanel layout={section.layout}
-        scoped={(query) => section.layerScoped ? { layer: id, ...query } : query} />
-        : <div className="empty">{words.loading}</div>}
+      {section?.layout ? (
+        <DetailsLayoutPanel
+          layout={section.layout}
+          scoped={(query) => (section.layerScoped ? { layer: id, ...query } : query)}
+        />
+      ) : (
+        <div className="empty">{words.loading}</div>
+      )}
     </main>
   );
 }

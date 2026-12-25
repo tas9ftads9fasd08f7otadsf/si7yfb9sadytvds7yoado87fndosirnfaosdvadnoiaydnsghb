@@ -9,8 +9,7 @@ const LIST = `/maps/${TATRAS}/edit/layers`;
 const path = (page) => new URL(page.url()).pathname;
 const row = (page, id) => page.locator(`#editBody [data-layer='${id}']`);
 const isAt = (page, address) => expect.poll(() => path(page)).toBe(address);
-const opened = (page, id, name) =>
-  expect(row(page, id).locator("[role=tab][aria-selected=true]")).toHaveText(name);
+const opened = (page, id, name) => expect(row(page, id).locator("[role=tab][aria-selected=true]")).toHaveText(name);
 
 test.beforeEach(async ({ page, request }) => {
   await reset(request);

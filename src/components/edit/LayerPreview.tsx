@@ -40,11 +40,24 @@ export function frameOf(centre: Tile): { place: string; tile: Tile | null }[] {
 }
 
 const ARROWS: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
 };
 
-function TilePicture({ server, keyed, tile, take, onAnswer }: {
-  server: string; keyed: ServerLayerKey; tile: Tile; take?: string; onAnswer: (asked: string, isDrawn: boolean) => void;
+function TilePicture({
+  server,
+  keyed,
+  tile,
+  take,
+  onAnswer,
+}: {
+  server: string;
+  keyed: ServerLayerKey;
+  tile: Tile;
+  take?: string;
+  onAnswer: (asked: string, isDrawn: boolean) => void;
 }) {
   const [address, setAddress] = useState<string | null>(null);
   const { z, x, y } = tile;
@@ -64,8 +77,13 @@ function TilePicture({ server, keyed, tile, take, onAnswer }: {
       if (made) URL.revokeObjectURL(made);
     };
   }, [server, keyed, z, x, y, take, onAnswer]);
-  return <span className={address ? "tile drawn" : "tile"} data-tile={`${tile.z}/${tile.x}/${tile.y}`}
-    style={address ? { backgroundImage: `url(${JSON.stringify(address)})` } : undefined} />;
+  return (
+    <span
+      className={address ? "tile drawn" : "tile"}
+      data-tile={`${tile.z}/${tile.x}/${tile.y}`}
+      style={address ? { backgroundImage: `url(${JSON.stringify(address)})` } : undefined}
+    />
+  );
 }
 
 /**
@@ -81,7 +99,9 @@ export function LayerPreview({ server, keyed, take }: { server: string; keyed: S
   const [slid, setSlid] = useState({ x: 0, y: 0 });
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const onAnswer = useCallback(
-    (asked: string, isDrawn: boolean) => setAnswers((was) => ({ ...was, [asked]: isDrawn })), []);
+    (asked: string, isDrawn: boolean) => setAnswers((was) => ({ ...was, [asked]: isDrawn })),
+    [],
+  );
   const frame = useRef<HTMLDivElement>(null);
   const ask = async () => {
     setReading(true);
@@ -98,7 +118,9 @@ export function LayerPreview({ server, keyed, take }: { server: string; keyed: S
       setCentre(found.picture ? { z: found.picture.z, x: found.picture.x, y: found.picture.y } : null);
       setReading(false);
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [server, keyed]);
   const picture = read?.picture;
   const state = reading ? words.readingNow : read?.works ? words.readDone : words.noReply;
@@ -106,7 +128,7 @@ export function LayerPreview({ server, keyed, take }: { server: string; keyed: S
   const asked = frameTiles.flatMap(({ tile }) => (tile ? [askedAs(tile, take)] : []));
   const isEmpty = asked.length > 0 && asked.every((each) => answers[each] === false);
   const move = (dx: number, dy: number) => setCentre((was) => was && moved(was, dx, dy));
-  const zoom = (by: 1 | -1) => setCentre((was) => was && picture ? zoomed(was, by, picture) : was);
+  const zoom = (by: 1 | -1) => setCentre((was) => (was && picture ? zoomed(was, by, picture) : was));
   const letGo = () => {
     drag.current = null;
     setSlid({ x: 0, y: 0 });
@@ -115,58 +137,112 @@ export function LayerPreview({ server, keyed, take }: { server: string; keyed: S
     <div id="serverLayerPreview">
       {picture && centre ? (
         <>
-        <div className="preview-frame">
-          <div className="preview-tiles" role="application" aria-label={words.previewMoves} tabIndex={0} ref={frame}
-            style={slid.x || slid.y ? { translate: `${slid.x}px ${slid.y}px` } : undefined}
-            onKeyDown={(event) => {
-              if (event.ctrlKey || event.metaKey || event.altKey) return;
-              const step = ARROWS[event.key];
-              if (step) move(...step);
-              else if (event.key === "+" || event.key === "=") zoom(1);
-              else if (event.key === "-") zoom(-1);
-              else return;
-              event.preventDefault();
-            }}
-            onPointerDown={(event) => {
-              // the first finger moves it; a second beside it is no drag of its own
-              if (drag.current || event.button > 0) return;
-              drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
-              event.currentTarget.setPointerCapture?.(event.pointerId);
-            }}
-            onPointerMove={(event) => {
-              const from = drag.current;
-              if (from?.pointer === event.pointerId) setSlid({ x: event.clientX - from.x, y: event.clientY - from.y });
-            }}
-            onPointerCancel={(event) => { if (drag.current?.pointer === event.pointerId) letGo(); }}
-            onPointerUp={(event) => {
-              const from = drag.current;
-              if (from?.pointer !== event.pointerId) return;
-              letGo();
-              const side = (frame.current?.clientWidth || COLUMNS * 256) / COLUMNS;
-              const dx = Math.round((from.x - event.clientX) / side);
-              const dy = Math.round((from.y - event.clientY) / side);
-              if (dx || dy) move(dx, dy);
-            }}>
-            {frameTiles.map(({ place, tile }) => tile
-              ? <TilePicture key={`${take ?? ""}/${place}`} server={server} keyed={keyed} tile={tile} take={take} onAnswer={onAnswer} />
-              : <span key={place} className="tile" />)}
+          <div className="preview-frame">
+            <div
+              className="preview-tiles"
+              role="application"
+              aria-label={words.previewMoves}
+              tabIndex={0}
+              ref={frame}
+              style={slid.x || slid.y ? { translate: `${slid.x}px ${slid.y}px` } : undefined}
+              onKeyDown={(event) => {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                const step = ARROWS[event.key];
+                if (step) move(...step);
+                else if (event.key === "+" || event.key === "=") zoom(1);
+                else if (event.key === "-") zoom(-1);
+                else return;
+                event.preventDefault();
+              }}
+              onPointerDown={(event) => {
+                // the first finger moves it; a second beside it is no drag of its own
+                if (drag.current || event.button > 0) return;
+                drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+                event.currentTarget.setPointerCapture?.(event.pointerId);
+              }}
+              onPointerMove={(event) => {
+                const from = drag.current;
+                if (from?.pointer === event.pointerId)
+                  setSlid({ x: event.clientX - from.x, y: event.clientY - from.y });
+              }}
+              onPointerCancel={(event) => {
+                if (drag.current?.pointer === event.pointerId) letGo();
+              }}
+              onPointerUp={(event) => {
+                const from = drag.current;
+                if (from?.pointer !== event.pointerId) return;
+                letGo();
+                const side = (frame.current?.clientWidth || COLUMNS * 256) / COLUMNS;
+                const dx = Math.round((from.x - event.clientX) / side);
+                const dy = Math.round((from.y - event.clientY) / side);
+                if (dx || dy) move(dx, dy);
+              }}
+            >
+              {frameTiles.map(({ place, tile }) =>
+                tile ? (
+                  <TilePicture
+                    key={`${take ?? ""}/${place}`}
+                    server={server}
+                    keyed={keyed}
+                    tile={tile}
+                    take={take}
+                    onAnswer={onAnswer}
+                  />
+                ) : (
+                  <span key={place} className="tile" />
+                ),
+              )}
+            </div>
+            <div className="preview-zoom">
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={words.previewZoomIn}
+                disabled={centre.z >= picture.maxZoom}
+                onClick={() => zoom(1)}
+              >
+                <Sym name="plus" />
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={words.previewZoomOut}
+                disabled={centre.z <= picture.minZoom}
+                onClick={() => zoom(-1)}
+              >
+                <Sym name="minus" />
+              </button>
+            </div>
           </div>
-          <div className="preview-zoom">
-            <button type="button" className="icon-button" aria-label={words.previewZoomIn}
-              disabled={centre.z >= picture.maxZoom} onClick={() => zoom(1)}><Sym name="plus" /></button>
-            <button type="button" className="icon-button" aria-label={words.previewZoomOut}
-              disabled={centre.z <= picture.minZoom} onClick={() => zoom(-1)}><Sym name="minus" /></button>
+          <div className="foot-note preview-empty" role="status">
+            {isEmpty ? words.previewEmpty : null}
           </div>
-        </div>
-        <div className="foot-note preview-empty" role="status">{isEmpty ? words.previewEmpty : null}</div>
         </>
-      ) : !reading && read?.works ? <div className="foot-note" id="serverLayerNoPicture">{words.noPicture}</div> : null}
+      ) : !reading && read?.works ? (
+        <div className="foot-note" id="serverLayerNoPicture">
+          {words.noPicture}
+        </div>
+      ) : null}
       <div className="card">
-        <div className="row read-row" id="serverLayerRead" data-works={reading ? undefined : String(read?.works ?? false)}>
+        <div
+          className="row read-row"
+          id="serverLayerRead"
+          data-works={reading ? undefined : String(read?.works ?? false)}
+        >
           <span className="dot" aria-hidden="true" />
-          <span className="words">{state}{!reading && read?.said ? <small>{read.said}</small> : null}</span>
-          <button type="button" className="capsule" id="serverLayerReadAgain" disabled={reading}
-            onClick={() => void ask()}>{words.readAgain}</button>
+          <span className="words">
+            {state}
+            {!reading && read?.said ? <small>{read.said}</small> : null}
+          </span>
+          <button
+            type="button"
+            className="capsule"
+            id="serverLayerReadAgain"
+            disabled={reading}
+            onClick={() => void ask()}
+          >
+            {words.readAgain}
+          </button>
         </div>
       </div>
     </div>

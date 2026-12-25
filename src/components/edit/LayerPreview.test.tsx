@@ -24,16 +24,23 @@ describe("LayerPreview", () => {
 
   // 190 as the app's read row: the dot, Read or No reply, and Read again asks once more
   it("reads the layer, draws its picture, and reads it again", async () => {
-    const answers = [{ works: false, said: "Server replied 404" },
-      { works: true, said: "256 px", picture: { z: 7, x: 70, y: 44, minZoom: 0, maxZoom: 17 } }];
-    const fetcher = vi.fn(async (url: string) => (url.includes("z=")
-      ? new Response(new Uint8Array([0x89, 0x50]), { headers: { "Content-Type": "image/png" } })
-      : new Response(JSON.stringify(answers.shift()))));
+    const answers = [
+      { works: false, said: "Server replied 404" },
+      { works: true, said: "256 px", picture: { z: 7, x: 70, y: 44, minZoom: 0, maxZoom: 17 } },
+    ];
+    const fetcher = vi.fn(async (url: string) =>
+      url.includes("z=")
+        ? new Response(new Uint8Array([0x89, 0x50]), { headers: { "Content-Type": "image/png" } })
+        : new Response(JSON.stringify(answers.shift())),
+    );
     vi.stubGlobal("fetch", fetcher);
-    vi.stubGlobal("URL", class extends URL {
-      static override createObjectURL = () => "blob:tile";
-      static override revokeObjectURL = () => undefined;
-    });
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static override createObjectURL = () => "blob:tile";
+        static override revokeObjectURL = () => undefined;
+      },
+    );
     useViewer.setState({ editToken: "t" });
     const { container } = render(<LayerPreview server="s" keyed={{ layer: "0" }} />);
     await waitFor(() => expect(screen.getByText("No reply from the server")).toBeTruthy());
@@ -50,7 +57,10 @@ describe("LayerPreview", () => {
     const corner = frameOf({ z: 7, x: 0, y: 0 });
     expect(corner.slice(0, 5).map(({ tile }) => tile)).toEqual([null, null, null, null, null]);
     expect(corner[5]?.tile).toEqual({ z: 7, x: 126, y: 0 });
-    for (const centre of [{ z: 0, x: 0, y: 0 }, { z: 1, x: 1, y: 1 }]) {
+    for (const centre of [
+      { z: 0, x: 0, y: 0 },
+      { z: 1, x: 1, y: 1 },
+    ]) {
       const places = frameOf(centre).map(({ place }) => place);
       expect(new Set(places).size).toBe(15);
     }
@@ -63,16 +73,22 @@ describe("LayerPreview", () => {
     /** A phone whose layer starts at `START`; it has the tiles `has` says. */
     async function show(has: (tile: URLSearchParams) => boolean = () => true, take?: string, start = START) {
       asked = [];
-      vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-        const query = new URL(url, "http://phone").searchParams;
-        if (!query.has("z")) return new Response(JSON.stringify({ works: true, said: "256 px", picture: start }));
-        asked.push(query);
-        return has(query) ? new Response(new Uint8Array([0x89])) : new Response("", { status: 404 });
-      }));
-      vi.stubGlobal("URL", class extends URL {
-        static override createObjectURL = () => "blob:tile";
-        static override revokeObjectURL = () => undefined;
-      });
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          const query = new URL(url, "http://phone").searchParams;
+          if (!query.has("z")) return new Response(JSON.stringify({ works: true, said: "256 px", picture: start }));
+          asked.push(query);
+          return has(query) ? new Response(new Uint8Array([0x89])) : new Response("", { status: 404 });
+        }),
+      );
+      vi.stubGlobal(
+        "URL",
+        class extends URL {
+          static override createObjectURL = () => "blob:tile";
+          static override revokeObjectURL = () => undefined;
+        },
+      );
       useViewer.setState({ editToken: "t" });
       const shown = render(<LayerPreview server="s" keyed={KEYED} take={take} />);
       const picture = await screen.findByRole("application", { name: /^Preview.*arrow keys/i });
@@ -87,8 +103,17 @@ describe("LayerPreview", () => {
       const { picture } = await show();
       expect(picture.tabIndex).toBe(0);
       expect(centre(picture)).toBe("7/70/44");
-      for (const [key, tile] of [["ArrowRight", "7/71/44"], ["ArrowDown", "7/71/45"], ["ArrowLeft", "7/70/45"],
-        ["ArrowUp", "7/70/44"], ["+", "8/140/88"], ["=", "8/140/88"], ["-", "7/70/44"], ["-", "6/35/22"], ["-", "6/35/22"]] as const) {
+      for (const [key, tile] of [
+        ["ArrowRight", "7/71/44"],
+        ["ArrowDown", "7/71/45"],
+        ["ArrowLeft", "7/70/45"],
+        ["ArrowUp", "7/70/44"],
+        ["+", "8/140/88"],
+        ["=", "8/140/88"],
+        ["-", "7/70/44"],
+        ["-", "6/35/22"],
+        ["-", "6/35/22"],
+      ] as const) {
         expect(fireEvent.keyDown(picture, { key }), `${key} is the picture's own`).toBe(false);
         expect(centre(picture), key).toBe(tile);
       }
@@ -97,8 +122,14 @@ describe("LayerPreview", () => {
     // 367
     it("leaves every other key to the page, and the browser's own shortcuts", async () => {
       const { picture } = await show();
-      for (const pressed of [{ key: "Tab" }, { key: "Escape" }, { key: "a" }, { key: "ArrowLeft", altKey: true },
-        { key: "-", ctrlKey: true }, { key: "+", metaKey: true }]) {
+      for (const pressed of [
+        { key: "Tab" },
+        { key: "Escape" },
+        { key: "a" },
+        { key: "ArrowLeft", altKey: true },
+        { key: "-", ctrlKey: true },
+        { key: "+", metaKey: true },
+      ]) {
         expect(fireEvent.keyDown(picture, pressed)).toBe(true);
       }
       expect(centre(picture)).toBe("7/70/44");
@@ -129,7 +160,9 @@ describe("LayerPreview", () => {
     // 367 the app says it of ground that holds none of the layer
     it("says when it holds nothing here, until a tile is drawn", async () => {
       const { picture } = await show((tile) => tile.get("x") === "73");
-      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("It holds nothing here. Move or zoom out."));
+      await waitFor(() =>
+        expect(screen.getByRole("status").textContent).toBe("It holds nothing here. Move or zoom out."),
+      );
       fireEvent.keyDown(picture, { key: "ArrowRight" });
       expect(screen.getByRole("status").textContent).toBe("");
       await waitFor(() => expect(picture.querySelector("[data-tile='7/73/44']")?.className).toContain("drawn"));
