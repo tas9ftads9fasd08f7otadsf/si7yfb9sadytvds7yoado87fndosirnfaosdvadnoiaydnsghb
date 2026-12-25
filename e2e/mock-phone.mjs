@@ -5316,7 +5316,7 @@ async function answer(request, response) {
   if (parts[4] === "packages" && parts.length === 5) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
-    const listed = packagesAnswer(each, query);
+    const listed = packagesAnswer(each, url.searchParams);
     if (!listed) return send(response, 409, "No avalanche bulletins are gathered for that continent");
     return json(response, listed);
   }
