@@ -5,7 +5,7 @@ import { mockCloud, recordCoreAsks } from "./mock-cloud.mjs";
 /** A PNG's or a JPEG's width and height, read from its header. */
 function sizeOf(bytes) {
   if (bytes[0] === 0x89) return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
-  for (let at = 2; at < bytes.length; ) {
+  for (let at = 2; at < bytes.length;) {
     const marker = bytes[at + 1];
     if (marker >= 0xc0 && marker <= 0xc3) return [bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)];
     at += 2 + bytes.readUInt16BE(at + 2);
