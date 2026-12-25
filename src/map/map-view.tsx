@@ -166,6 +166,7 @@ export function createMapView(container: HTMLElement): MapControl {
   threeDButton.addEventListener("click", () => setThreeD(!threeD.on, true));
   const threeDGroup = document.createElement("div");
   threeDGroup.className = "maplibregl-ctrl maplibregl-ctrl-group";
+  threeDGroup.hidden = true;
   threeDGroup.append(threeDButton);
   map.addControl({ onAdd: () => threeDGroup, onRemove: () => threeDGroup.remove() }, "bottom-right");
 

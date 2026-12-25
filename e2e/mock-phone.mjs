@@ -1594,6 +1594,62 @@ function apiPointSections(layer) {
   ];
 }
 
+// 347: an API layer's place and what it leaves out until then, as `PeerWebLayerOptions.placeSections`.
+const PLACE_KEYS = ["coordinates", "latitudeKey", "longitudeKey", "positionKey", "positionOrder"];
+const isPlaced = ({ coordinates, latitudeKey, longitudeKey, positionKey }) =>
+  Boolean(coordinates === "position" ? positionKey : latitudeKey && longitudeKey);
+
+function placeSections(layer) {
+  const { place } = layer;
+  const placed = isPlaced(place);
+  const choice = (key, title, options, footnote = "") => ({
+    kind: "choice",
+    title,
+    footnote,
+    key,
+    layerScoped: true,
+    value: place[key],
+    options: options.map(([id, named]) => ({ id, title: named, detail: "" })),
+  });
+  const field = (key, title) => ({
+    kind: "text",
+    title,
+    footnote: "",
+    key,
+    layerScoped: true,
+    value: place[key],
+    keys: ["lat", "lon", "latLng", "name"],
+  });
+  const spellings = [
+    ["decimal", "Decimal degrees"],
+    ["degreesMinutesSeconds", "Degrees, minutes, seconds"],
+    ["position", "One key, both numbers"],
+  ];
+  const orders = [
+    ["", "Automatic"],
+    ["latitudeFirst", "Latitude first"],
+    ["longitudeFirst", "Longitude first"],
+  ];
+  const note = "Pick the keys a point's latitude and longitude come from. Its look follows.";
+  return [
+    choice("coordinates", "Coordinates", spellings, placed ? "" : note),
+    ...(place.coordinates === "position"
+      ? [field("positionKey", "One key, both numbers"), ...(placed ? [choice("positionOrder", "Order", orders)] : [])]
+      : [field("latitudeKey", "Latitude"), field("longitudeKey", "Longitude")]),
+  ].map((one) => ({ ...one, part: placed ? "data" : "styling" }));
+}
+
+function editPlace(layer, query, key) {
+  if (!layer?.place || !placeSections(layer).some((one) => one.key === key)) return false;
+  const value = query.get(key);
+  layer.place[key] = key.endsWith("Key") ? (bare(value) ?? "") : value;
+  if (key === "positionKey") {
+    const name = layer.place.positionKey.split(".").at(-1).toLowerCase();
+    layer.place.positionOrder = /^lat/.test(name) ? "latitudeFirst" : /^(lng|lon)/.test(name) ? "longitudeFirst" : "";
+  }
+  return true;
+}
+
 const bare = (written) => (written || "").trim().replace(/^\{/, "").replace(/\}$/, "").trim() || undefined;
 const DRAWN_VALUES = ["Hiking", "Skiing"];
 
@@ -1653,7 +1709,7 @@ function borderSections(layer) {
 
 // 391: the app's Map content questions, on no tab, and the tabs a choice leaves (`FeatureStyleAspect.offered`).
 function withContent(layer, base) {
-  if (!layer.drawn || layer.layout) return base;
+  if (!layer.drawn || layer.layout || (layer.place && !isPlaced(layer.place))) return base;
   const hidden = layer.hidesMarks === true;
   const choices = layer.apiPoints ? ["designed", "layersOwn"] : ["shape", "layersOwn"];
   const chosen = hidden ? "none" : layer.ownMarker ? "layersOwn" : choices[0];
@@ -3601,6 +3657,14 @@ function layerOptions(each) {
     }
     if (layer.tiles) return [zoomsSection(layer), shownInSection(layer)];
     if (layer.layout) return detailsSections(layer);
+    if (layer.place && !isPlaced(layer.place)) {
+      return [...(layer.place.onPhoneAlone ? [] : placeSections(layer)), ...apiAnswerSections(layer)];
+    }
+    if (layer.place) {
+      const appearance = lookSections(layer).filter((one) => one.key === "appearance");
+      const look = [zoomsSection(layer), shownInSection(layer), ...apiPointSections(layer)];
+      return [...appearance, ...placeSections(layer), ...look];
+    }
     if (layer.apiPoints) return apiPointSections(layer);
     if (layer.linkable) return [...featureSections(layer), ...linkSections(layer, each)];
     return layer.drawn
@@ -4226,7 +4290,11 @@ function edit(each, query, response) {
   const asking = query.has("layer") && QUESTION_KEYS.find((key) => query.has(key));
   const networked = query.has("layer") && NETWORK_KEYS.find((key) => query.has(key));
   const answered = query.has("layer") && API_ANSWER_KEYS.find((key) => query.has(key));
-  if (query.has("layer") && query.has("details")) {
+  const placing = query.has("layer") && PLACE_KEYS.find((key) => query.has(key));
+  if (placing) {
+    const layer = each.layers.find((one) => one.id === query.get("layer"));
+    if (!editPlace(layer, query, placing)) return send(response, 409, "This change does not fit the map");
+  } else if (query.has("layer") && query.has("details")) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.layout) return send(response, 409, "This change does not fit the map");
     const made = editLayout(layer, query);
@@ -5861,6 +5929,23 @@ function testControl(route, query, response) {
         drawn: true,
         apiPoints: true,
       });
+      break;
+    // 347: the same layer with nothing that places its points yet.
+    case "/__test/unplaced-api":
+      phone.maps[0].layers.push({
+        id: "6F1E2A10-0000-4000-8000-0000000000C7",
+        name: "Cafes",
+        kind: "API",
+        symbol: "cup.and.saucer",
+        isEnabled: true,
+        drawn: true,
+        apiPoints: true,
+        place: { coordinates: "decimal", latitudeKey: "", longitudeKey: "", positionKey: "", positionOrder: "" },
+      });
+      break;
+    // 347: a phone whose core hides the look and lists no keys.
+    case "/__test/place-on-phone":
+      phone.maps[0].layers.find((one) => one.place).place.onPhoneAlone = true;
       break;
     // 172: the Buses layer's server (Coffee) saved version 5 over the 3 it took: Map content and Details changed.
     case "/__test/server-look":

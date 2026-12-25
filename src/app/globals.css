@@ -4,27 +4,27 @@
   --ground: #f2f2f7;
   --card: #ffffff;
   --text: #1c1c1e;
-  --sub: #6c6c70;
+  --sub: #69696d;
   --sep: rgba(60, 60, 67, 0.16);
   --inset: #f2f2f7;
   --link: #0a64d6;
-  --accent: #1f6fb2;
-  --danger: #c9302c;
+  --accent: #1d66a4;
+  --danger: #b82c28;
   --switch-on: #34c759;
   --switch-off: #e9e9eb;
   --tint: 12%;
   --ring: 28%;
-  --c-water: #1f6fb2;
-  --c-red: #c9302c;
-  --c-orange: #c2412e;
-  --c-yellow: #9a6b00;
-  --c-green: #3e7a33;
-  --c-mint: #0f766e;
-  --c-teal: #0f766e;
+  --c-water: #1d66a4;
+  --c-red: #b82c28;
+  --c-orange: #af3a29;
+  --c-yellow: #845c00;
+  --c-green: #386f2e;
+  --c-mint: #0e6f67;
+  --c-teal: #0e6f67;
   --c-indigo: #3f51b5;
-  --c-purple: #6b4fc8;
+  --c-purple: #694ec5;
   --c-gray: #636366;
-  --c-sand: #7a654d;
+  --c-sand: #746049;
   --tertiary: rgba(60, 60, 67, 0.3);
   --hover: rgba(118, 118, 128, 0.09);
   --on-accent: #ffffff;
@@ -77,7 +77,7 @@
     --ground: #000000;
     --card: #1c1c1e;
     --text: #ffffff;
-    --sub: #98989f;
+    --sub: #9d9da4;
     --sep: rgba(84, 84, 88, 0.55);
     --inset: #2c2c2e;
     --link: #4da3ff;
@@ -115,7 +115,7 @@
   --ground: #000000;
   --card: #1c1c1e;
   --text: #ffffff;
-  --sub: #98989f;
+  --sub: #9d9da4;
   --sep: rgba(84, 84, 88, 0.55);
   --inset: #2c2c2e;
   --link: #4da3ff;
@@ -178,6 +178,7 @@ select {
 button {
   cursor: pointer;
 }
+a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -849,6 +850,11 @@ h2.title {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+.swatches button[aria-pressed="true"]:focus-visible {
+  box-shadow:
+    0 0 0 5px var(--card),
+    0 0 0 7px var(--accent);
+}
 .swatches .sym {
   font-size: 15px;
 }
@@ -1154,16 +1160,16 @@ button.row:disabled {
   white-space: nowrap;
 }
 .look-chip.upToDate {
-  color: #1e8e3e;
-  background: rgb(30 142 62 / 0.16);
+  color: var(--c-green);
+  background: var(--cs-green);
 }
 .look-chip.notAnswered {
-  color: #b26a00;
-  background: rgb(178 106 0 / 0.16);
+  color: var(--c-yellow);
+  background: var(--cs-yellow);
 }
 .look-chip.keptOwn {
-  color: #0a64d6;
-  background: rgb(10 100 214 / 0.16);
+  color: var(--c-water);
+  background: var(--cs-water);
 }
 #serverLayers .row .open {
   flex: 1;
@@ -1208,7 +1214,7 @@ button.row:disabled {
   color: var(--secondary);
 }
 .server-look-review .changed-here {
-  color: #b26a00;
+  color: var(--c-yellow);
 }
 .server-look-review .row.actions {
   justify-content: space-between;
@@ -1288,10 +1294,26 @@ button.row:disabled {
   background: var(--hover);
 }
 label.action {
+  position: relative;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+/* 340 Out of sight but not hidden, so Tab reaches it and its label shows the focus. */
+input.file-input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+label.action:has(.file-input:focus-visible),
+label.action:has(+ .file-input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .capsule {
   border: 0;
@@ -1685,6 +1707,7 @@ label.action {
   cursor: pointer;
 }
 .field.pictured label.action {
+  display: flex;
   font-size: inherit;
   color: var(--accent);
   margin: 4px 0 0;
@@ -2705,7 +2728,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
 :is(#editBody, .source-part) .row .words {
   font-size: 15px;
 }
-:is(#editBody, .source-part) .field label {
+:is(#editBody, .source-part) .field label:not(.action) {
   font-size: 13px;
   font-weight: 600;
   color: var(--sub);
@@ -3468,7 +3491,6 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   height: 46px;
   border-radius: 14px;
   border: 0;
-  outline: 0;
   background: var(--card);
   box-shadow: var(--lift);
   padding: 0 14px;
@@ -4476,7 +4498,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   align-items: center;
   justify-content: center;
   box-shadow: inset 0 0 0 1.5px #8e8e93;
-  color: #fff;
+  color: var(--on-accent);
 }
 .tick-row[aria-checked="true"] .tick {
   background: var(--c-water);
@@ -4799,6 +4821,9 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   background: var(--inset);
   padding: 0 10px;
 }
+#savedPage .field input:focus-visible {
+  outline: 2px solid var(--accent);
+}
 
 /* 141 The Size column, only where the phone sent sizes; W9's regions carry theirs beside the name. */
 #data .data-table.sized .data-row {
@@ -4923,12 +4948,16 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   min-width: 180px;
   padding: 6px;
   margin: 0;
-  list-style: none;
   border-radius: 16px;
   background: var(--card);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
 }
 #maps .sort [role="option"] {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
   padding: 9px 12px;
   border-radius: 10px;
   cursor: pointer;
@@ -5062,7 +5091,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
 #maps .needs {
   font-size: 12px;
   font-weight: 600;
-  color: #b26a00;
+  color: var(--c-yellow);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -5701,6 +5730,9 @@ body.side-hidden #splitOverlay {
 #splitLayers ul {
   list-style: none;
   margin: 0;
+  padding: 0;
+}
+#splitLayers [role="dialog"] {
   padding: 8px 12px;
   max-height: 50vh;
   overflow: auto;
