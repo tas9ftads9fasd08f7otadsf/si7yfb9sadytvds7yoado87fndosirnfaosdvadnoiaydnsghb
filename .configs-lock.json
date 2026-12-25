@@ -1,8 +1,8 @@
 {
-  "configs": "f8961866fd008c878394922dfa90bb4861e36964",
+  "configs": "d205e790c866e8ad00cbca9d6001d80c5fc8fa9b",
   "files": {
     ".claude/skills/cloud-session/SKILL.md": "43c8546f16e8e919c987c60e007aceb2706dfd3ddec97060a769b307907c7c1d",
-    "CLAUDE.md": "f512137e09afb8e3754d940720862ca7bbe81da5c456ae02affa41b12bfa203b",
+    "CLAUDE.md": "24e3278ec68bab92279a22cdc0299ebf2184401ed637a5c05bdcbae16592bf17",
     "tools/ready/WORKFLOW.md": "207b7cfab680fc1e22e4d611e2e35c8cf1a22e1a033a2e8dcf178a1364382875",
     "tools/ready/branch.py": "02953fb54c7fbdd6ed861f7563e84fd2d37cd644d8eb7f71047bfffe6ee87aba",
     "tools/ready/build.py": "b08b5808677744e3ab1a1cebf431f77adf66bdc798f88f627962d8d43ba08762",
