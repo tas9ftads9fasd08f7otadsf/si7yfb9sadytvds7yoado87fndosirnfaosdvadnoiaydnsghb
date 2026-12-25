@@ -5,13 +5,29 @@ import { resetViewer, useViewer } from "@/store/viewer";
 import { MapsPage } from "./MapsPage";
 import { LayerSwitcher } from "./MapLayers";
 
-const device = { name: "iPad", maps: [{ id: "a", name: "Tatras", layers: [
-  { id: "t", name: "Trails", kind: "Vector" }, { id: "h", name: "Huts", kind: "Points" }] }] } as unknown as Device;
-const portable = { name: "Tatras", styles: [{ id: "s", name: "Summer", arrangement: { hidden: [] } },
-  { id: "w", name: "Winter", arrangement: { hidden: ["h"] } }] } as unknown as Portable;
+const device = {
+  name: "iPad",
+  maps: [
+    {
+      id: "a",
+      name: "Tatras",
+      layers: [
+        { id: "t", name: "Trails", kind: "Vector" },
+        { id: "h", name: "Huts", kind: "Points" },
+      ],
+    },
+  ],
+} as unknown as Device;
+const portable = {
+  name: "Tatras",
+  styles: [
+    { id: "s", name: "Summer", arrangement: { hidden: [] } },
+    { id: "w", name: "Winter", arrangement: { hidden: ["h"] } },
+  ],
+} as unknown as Portable;
 
-const show = (state: object = {}) => useViewer.setState({ device, portable, mapID: "a", styleID: "s",
-  route: { screen: "map", map: "a" }, ...state });
+const show = (state: object = {}) =>
+  useViewer.setState({ device, portable, mapID: "a", styleID: "s", route: { screen: "map", map: "a" }, ...state });
 
 describe("map layers", () => {
   beforeEach(resetViewer);
@@ -27,6 +43,16 @@ describe("map layers", () => {
     act(() => fireEvent.click(screen.getByRole("option", { name: "Winter" })));
     expect(useViewer.getState().styleID).toBe("w");
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  // 340 bug: a picked style's button went away with the list and took focus with it
+  it("gives the drop-down focus again once a style is picked", () => {
+    show();
+    render(<MapsPage />);
+    const picker = screen.getByRole("button", { name: "Style Summer" });
+    fireEvent.click(picker);
+    act(() => fireEvent.click(screen.getByRole("option", { name: "Winter" })));
+    expect(document.activeElement).toBe(picker);
   });
 
   // 90 the layers are headed by the style and count those it draws
@@ -88,7 +114,16 @@ describe("map layers", () => {
 
   // 107 the card counts the styles; All styles lists them as cards, one picked by its card
   it("counts the styles and lists them as cards", () => {
-    show({ editToken: "t", portable: { ...portable, stack: [{ id: "t", name: "Trails" }, { id: "h", name: "Huts" }] } });
+    show({
+      editToken: "t",
+      portable: {
+        ...portable,
+        stack: [
+          { id: "t", name: "Trails" },
+          { id: "h", name: "Huts" },
+        ],
+      },
+    });
     render(<MapsPage />);
     expect(screen.getByText("2 styles · 2")).toBeTruthy();
     act(() => fireEvent.click(screen.getByRole("button", { name: "All styles" })));
@@ -102,4 +137,3 @@ describe("map layers", () => {
     expect(screen.getByRole("switch", { name: "Trails" })).toBeTruthy();
   });
 });
-

@@ -253,7 +253,7 @@ function FileLayer() {
         type="file"
         id="layerFile"
         accept={FILE_KINDS}
-        hidden
+        className="file-input"
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";

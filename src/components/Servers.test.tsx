@@ -248,7 +248,7 @@ describe("Servers", () => {
     vi.stubGlobal("fetch", fetcher);
     useViewer.setState({ servers, editToken: "t", serverID: "s" });
     const { rerender } = render(<ServerPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Parcels" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Parcels/ }));
     const route = useViewer.getState().route;
     expect(route).toEqual({ screen: "servers", server: "s", part: "layers", layer: { layer: "0" } });
     rerender(<ServerPage />);
@@ -283,7 +283,7 @@ describe("Servers", () => {
     expect(container.querySelector("#serverFormSave")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
     rerender(<ServerPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Parcels" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Parcels/ }));
     rerender(<ServerPage />);
     await waitFor(() => expect(container.querySelector("#serverLayerAddress")).toBeTruthy());
     expect(container.querySelector("#serverLayerConnection #serverFormSave")).toBeTruthy();
