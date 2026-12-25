@@ -261,7 +261,7 @@ function FileLayer() {
         type="file"
         id="layerFile"
         accept={FILE_KINDS}
-        hidden
+        className="file-input"
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
@@ -910,7 +910,17 @@ function FromMaps() {
 }
 
 export type AddSource =
-  "builtin" | "tile" | "wms" | "wmts" | "file" | "api" | "stations" | "geojson" | "archive" | "server" | "copy";
+  | "builtin"
+  | "tile"
+  | "wms"
+  | "wmts"
+  | "file"
+  | "api"
+  | "stations"
+  | "geojson"
+  | "archive"
+  | "server"
+  | "copy";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";

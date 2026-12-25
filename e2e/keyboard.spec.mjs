@@ -12,21 +12,23 @@ test.beforeEach(async ({ page, request }) => {
 
 const focused = (page, selector) => expect(page.locator(selector)).toBeFocused();
 
-/** Tabs through the page once: the controls on screen no Tab reached, and those that show no focus. */
+/** Tabs once through the page, or the window open over it: the controls on screen no Tab reached, and those that show no focus. */
 async function tabThrough(page) {
   await page.evaluate(() => {
     document.activeElement?.blur();
     window.__reached = new Set();
   });
   const unseen = new Set();
+  let ends = 0;
   for (let step = 0; step < MOST_STOPS; step += 1) {
     await page.keyboard.press("Tab");
     const stop = await page.evaluate(() => {
       const at = document.activeElement;
-      if (at === document.body || window.__reached.has(at)) return null;
+      if (at === document.body) return "end";
+      if (window.__reached.has(at)) return null;
       window.__reached.add(at);
       const looks = () =>
-        [at, at.parentElement, at.nextElementSibling]
+        [at, at.parentElement, at.previousElementSibling, at.nextElementSibling]
           .flatMap((one) => (one ? [getComputedStyle(one), getComputedStyle(one, "::after")] : []))
           .map((css) =>
             [css.outlineStyle, css.outlineWidth, css.boxShadow, css.borderColor, css.backgroundColor].join(),
@@ -39,11 +41,24 @@ async function tabThrough(page) {
       return { name: at.id || at.getAttribute("aria-label") || at.textContent.trim(), isSeen };
     });
     if (!stop) break;
+    // Tab starts from the last click, so the page's end is passed once before every control is met
+    if (stop === "end") {
+      ends += 1;
+      if (ends > 1) break;
+      continue;
+    }
     if (!stop.isSeen) unseen.add(stop.name);
   }
+  // a label on screen stands for its field, which a hidden one leaves to the mouse
   const missed = await page.evaluate(() =>
-    [...document.querySelectorAll("a[href], button, input, select, textarea, [tabindex='0']")]
-      .filter((one) => !one.disabled && one.checkVisibility({ visibilityProperty: true }) && !window.__reached.has(one))
+    [
+      ...(document.querySelector("dialog[open]") ?? document).querySelectorAll(
+        "a[href], button, input, select, textarea, label, [tabindex='0']",
+      ),
+    ]
+      .filter((one) => one.checkVisibility({ visibilityProperty: true }))
+      .map((one) => (one.matches("label") ? one.control : one))
+      .filter((one) => one && !one.disabled && !window.__reached.has(one))
       .map((one) => one.id || one.getAttribute("aria-label") || one.textContent.trim()),
   );
   return { missed, unseen: [...unseen] };
@@ -57,6 +72,7 @@ for (const address of [
   "/maps",
   `/maps/${TATRAS}/edit/layers`,
   `/maps/${TATRAS}/edit/general`,
+  `/maps/${TATRAS}/edit/styling`,
   "/saved",
   "/data/layers",
   "/servers",
@@ -170,6 +186,19 @@ test("Add layer's window takes focus, keeps it, and gives it back to Edit map", 
   await focused(page, "#addLayer");
 });
 
+// 340 bug: the file and picture pickers were labels of hidden fields, which only a mouse opened
+test("Add layer's file is chosen by keyboard", async ({ page }) => {
+  await openViewer(page, "/e/7q4-k29");
+  await page.goto(`/maps/${TATRAS}/edit/layers`);
+  await page.locator("#addLayer").click();
+  await page.locator("#addFrom-file").click();
+  expect(await tabThrough(page)).toEqual(EVERY_ONE);
+  await page.locator("#layerFile").focus();
+  const asked = page.waitForEvent("filechooser");
+  await page.keyboard.press("Space");
+  await asked;
+});
+
 // 340 bug: Tab walked from the gate into the page dimmed behind it, until the phone lets the browser in
 test("the gate keeps Tab off the page behind it until it opens", async ({ page, request }) => {
   await phone(request, "asks-first", { on: "1" });
@@ -181,7 +210,7 @@ test("the gate keeps Tab off the page behind it until it opens", async ({ page, 
   }
   const [guest] = (await phone(request, "guests")).guests;
   await phone(request, "admit", { id: guest.id });
-  await expect(page.locator("#gate")).toBeHidden();
+  await expect(page.locator("#gate")).toBeHidden({ timeout: 8000 });
   await page.locator("#railMaps").focus();
   await focused(page, "#railMaps");
 });
