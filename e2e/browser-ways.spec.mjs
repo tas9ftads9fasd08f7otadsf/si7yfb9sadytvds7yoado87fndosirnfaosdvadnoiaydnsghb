@@ -85,6 +85,8 @@ for (const [who, prepare, address, said] of [
     await openViewer(page, address);
     let asked = 0;
     page.on("request", (each) => (asked += each.url().includes("add-file") ? 1 : 0));
+    // 352 the page moves to the shown map after it has loaded, so its address is read then
+    await page.waitForURL(/\/maps\//);
     const at = placeOf(page);
     const dataTransfer = await carried(page);
     await page.locator("#map").dispatchEvent("dragover", { dataTransfer });
@@ -195,17 +197,17 @@ test("the menu stays inside the window", async ({ page }) => {
   expect(box.y + box.height).toBeLessThanOrEqual(420);
 });
 
-// 351: a scroll's event comes a frame late, after a menu asked for in between.
-test("a scroll told after the menu opened leaves it open", async ({ page }) => {
+// 352: the page scrolling itself leaves the menu; the person's wheel elsewhere closes it.
+test("a scroll of the page leaves the menu open, and a wheel closes it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 420 });
   await openViewer(page, EDITING);
   await page.locator("#editButton").click();
-  const row = page.locator("#editBody .layer-item > .row").last();
-  await row.waitFor();
-  await row.evaluate(async (each) => {
-    each.scrollIntoView({ block: "center" });
-    each.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 9, clientY: 9 }));
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  });
-  await expect(page.getByRole("menu")).toBeVisible();
+  await page.locator("#editBody .layer-item").last().locator(".mark").first().click({ button: "right" });
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await page.evaluate(() => document.dispatchEvent(new Event("scroll")));
+  await expect(menu).toBeVisible();
+  await page.mouse.move(640, 20);
+  await page.mouse.wheel(0, 50);
+  await expect(menu).toHaveCount(0);
 });
