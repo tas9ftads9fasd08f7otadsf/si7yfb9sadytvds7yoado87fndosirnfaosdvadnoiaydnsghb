@@ -54,7 +54,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.2.1",
     "binaryen": "123.0.0",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "eslint-config-next": "16.4.5",
     "fake-indexeddb": "6.2.8",
     "jsdom": "31.0.0",
