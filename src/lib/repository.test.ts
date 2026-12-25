@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { repositoryLink, repositoryPlace } from "./repository";
+import { readOrigin, repositoryLink, repositoryPlace } from "./repository";
 import type { RepositoryOrigin } from "./types";
 
 const origin = (over: Partial<RepositoryOrigin>): RepositoryOrigin => ({
@@ -69,5 +69,38 @@ describe("332 repository place", () => {
     expect(repositoryPlace(origin({ name: "g/s/maps", path: "Zürich 1.json" }))).toBe(
       "g/s/maps · main · Zürich 1.json",
     );
+  });
+});
+
+describe("readOrigin", () => {
+  const sent = { host: "github", repository: "me/maps", branch: "main", path: "a/tatras.mapson", blobSHA: "abc" };
+  const read = { host: "github", name: "me/maps", branch: "main", path: "a/tatras.mapson", changedHere: false };
+
+  // 333 a flag left out means not changed
+  it("reads a well-formed origin", () => {
+    const url = "https://github.com/me/maps/blob/main/a/tatras.mapson";
+    expect(readOrigin({ ...sent, url })).toEqual({ ...read, url });
+    expect(readOrigin({ ...sent, changedHere: true })?.changedHere).toBe(true);
+  });
+
+  // 333 only an http(s) page is linked
+  it.each(["javascript:alert(1)", "", 4, undefined])("drops the link %j", (url) => {
+    expect(readOrigin({ ...sent, url })).toEqual({ ...read, url: undefined });
+  });
+
+  // 333 a map from no repository, an older phone and a malformed origin have none
+  it.each([
+    undefined,
+    null,
+    "x",
+    3,
+    [],
+    { ...sent, host: "bitbucket" },
+    { ...sent, repository: "" },
+    { ...sent, branch: 4 },
+    { ...sent, path: " " },
+    { ...sent, changedHere: "yes" },
+  ])("reads %j as no origin", (raw) => {
+    expect(readOrigin(raw)).toBeNull();
   });
 });

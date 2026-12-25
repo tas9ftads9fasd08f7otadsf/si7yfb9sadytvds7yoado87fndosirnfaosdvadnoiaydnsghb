@@ -70,6 +70,8 @@ export interface RepositoryOrigin {
   branch: string;
   path: string;
   changedHere: boolean;
+  /** The file's page on the host, where the map's own `origin` names it. */
+  url?: string;
 }
 
 export type MapRole = "own" | "edit" | "view";
@@ -127,7 +129,7 @@ export interface Portable {
   note?: string;
   /** 142 The owner's own label, as the phone cleaned it. */
   category?: string;
-  /** 333 Where a repository map came from (`readOrigin`); absent for any other map, and on older phones. */
+  /** 333 Where a repository map came from, read by `readOrigin`; absent for any other map, and on older phones. */
   origin?: unknown;
   symbol?: string;
   iconTintHex?: string | null;
@@ -933,9 +935,27 @@ export interface PackageRow {
   exclusive?: string[];
 }
 
+/** 368 The built-in Avalanche bulletin, as `PeerWebPackages.Avalanche` gives it. */
+export interface AvalancheOffer {
+  name: string;
+  symbol: string;
+  detail: string;
+  footnote: string;
+  /** The continents to tick; none until the phone was asked to read them. */
+  continents?: OptionSection | null;
+}
+
+/** 368 The continents ticked now and the one just clicked, for the phone to tick and sum up. */
+export interface AvalancheAsk {
+  ticked: string[];
+  toggled?: string;
+}
+
 export interface Packages {
   rows: PackageRow[];
   ticked: string[];
+  /** 368 None from an older phone or the site, nor where the map draws the layer. */
+  avalanche?: AvalancheOffer | null;
 }
 
 /** 119 One layer of another map; `blocked` says why it cannot be ticked. */

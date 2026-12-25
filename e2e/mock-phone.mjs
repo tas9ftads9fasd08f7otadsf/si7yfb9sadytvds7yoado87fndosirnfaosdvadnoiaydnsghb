@@ -31,6 +31,12 @@ const PIXEL = Buffer.from(
   "base64",
 );
 
+/** 367: a tile of `PeerWebServerPreviewShapes`: an area, a line and a dot in the server's colour. */
+const SHAPES = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" stroke="#1A73E8" \
+stroke-linecap="round" stroke-linejoin="round"><g fill="#1A73E8" fill-opacity="0.28" fill-rule="evenodd" \
+stroke-width="6"><path d="M96 80L330 60L350 250L120 290Z"/></g><g fill="none" stroke-width="8">\
+<path d="M0 400L180 350L512 400"/></g><g fill="#1A73E8" stroke="none"><circle cx="420" cy="180" r="18"/></g></svg>`;
+
 // 93 With REAL_MAP=1 the Riki Maps map comes first, over the regions scripts/real-region.mjs downloaded.
 const REAL_ROOT = path.join(HERE, "real");
 const realMaps = () => (process.env.REAL_MAP ? [readRealMap(path.join(HERE, "fixtures", "riki-maps.mapson"))] : []);
@@ -188,6 +194,8 @@ let phone = {
   apiAnswerEdits: [],
   continentEdits: [],
   continentsUnread: false,
+  avalancheOffer: {},
+  avalancheAsks: [],
   legendEverywhere: true,
   ownsSettings: true,
   shares: freshShares(),
@@ -409,6 +417,8 @@ function reset() {
     apiAnswerEdits: [],
     continentEdits: [],
     continentsUnread: false,
+    avalancheOffer: {},
+    avalancheAsks: [],
     legendEverywhere: true,
     ownsSettings: true,
     shares: freshShares(),
@@ -962,7 +972,7 @@ function catalog() {
       name: each.name,
       symbol: each.symbol,
       category: each.category,
-      repository: each.repository,
+      repository: listedOrigin(each),
       iconTintHex: each.iconTintHex,
       revision: each.revision,
       minimumVersion: each.minimumVersion,
@@ -1002,6 +1012,15 @@ function newFields(each) {
     bytes: each.bytes,
     changedAt: each.changedAt,
   };
+}
+
+// 371 The phone tells a taken map's repository in its listing too, from the same record as the map's `origin`.
+function listedOrigin(each) {
+  const { origin, repository: listed } = each;
+  if (listed) return { ...listed, changedHere: listed.changedHere || each.revision > 1 };
+  if (!origin) return undefined;
+  const { host, repository, branch, path } = origin;
+  return { host, name: repository, branch, path, changedHere: each.revision > origin.takenRevision };
 }
 
 // 332: two maps taken from repositories, as the phone lists them: github.com, and a self-hosted GitLab edited here.
@@ -1446,6 +1465,78 @@ function tickContinent(layer, query) {
     each === id ? ticked === "1" : readsContinent(layer, each),
   );
   if (next.length) layer.continents = next;
+  return null;
+}
+
+// 368: Add layer's built-in avalanche layer, as `PeerPackages+Avalanche` gives it on a phone in Slovakia:
+// `avalanche` asks for the continents, `avalancheContinent` ticks one, and the last one stays.
+const isContinent = (key) => CONTINENTS.some(([id]) => id === key);
+const drawsAvalanche = (each) => each.layers.some((layer) => layer.avalanche);
+
+function offeredContinents(query, unread) {
+  const chosen = query.get("avalanche")?.split(",").filter(Boolean) ?? [];
+  const toggled = query.get("avalancheContinent");
+  if (unread)
+    return { kind: "ticks", title: "Continents", key: "avalancheContinent", items: [], footnote: CONTINENTS_OFFLINE };
+  if (![...chosen, ...(toggled ? [toggled] : [])].every(isContinent)) return null;
+  const before = chosen.length ? chosen : ["europe"];
+  const after = CONTINENTS.map(([id]) => id).filter((id) => before.includes(id) !== (id === toggled));
+  const left = CONTINENTS.filter(([id]) => (after.length ? after : before).includes(id));
+  const megabytes = left.reduce((sum, [, , size]) => sum + size, 0);
+  return {
+    kind: "ticks",
+    title: "Continents",
+    key: "avalancheContinent",
+    items: CONTINENTS.map(([id, title]) => ({
+      id,
+      title,
+      light: "",
+      dark: "",
+      isOn: left.some(([one]) => one === id),
+    })),
+    footnote: `${left.map(([, name]) => name).join(", ")} · ${megabytes} MB`,
+  };
+}
+
+/** The packages with the layer beside them; null for a continent the index lacks. */
+function packagesAnswer(each, query) {
+  const { older, unread, held } = phone.avalancheOffer;
+  if (older || drawsAvalanche(each)) return packages(each);
+  const asks = query.has("avalanche");
+  const continents = asks || (held && !unread) ? offeredContinents(query, unread) : undefined;
+  if (continents === null) return null;
+  if (asks) phone.avalancheAsks.push(Object.fromEntries(query));
+  return {
+    ...packages(each),
+    avalanche: {
+      name: "Avalanche bulletin",
+      symbol: "snowflake",
+      detail: "The day's avalanche danger by region, its bulletin in each language it is written in",
+      footnote:
+        "Every service of the ticked continents, gathered every evening. " +
+        "A region's card shows its bulletin in each language it is written in.",
+      continents,
+    },
+  };
+}
+
+function addAvalanche(each, written) {
+  const keys = written.split(",").filter(Boolean);
+  if (drawsAvalanche(each)) return "This map draws the avalanche bulletin already";
+  if (keys.length && phone.avalancheOffer.unread) return CONTINENTS_OFFLINE;
+  if (!keys.every(isContinent)) return "No avalanche bulletins are gathered for that continent";
+  each.layers.push({
+    id: randomUUID().toUpperCase(),
+    name: "Avalanche bulletin",
+    kind: "API",
+    symbol: "snowflake",
+    isEnabled: true,
+    drawn: true,
+    apiPoints: true,
+    avalanche: true,
+    keepsAnswer: true,
+    continents: keys,
+  });
   return null;
 }
 
@@ -3567,7 +3658,7 @@ function editLook(look, query) {
     end() {},
   };
   if (query.get("layer") !== look.id) return [404, ""];
-  if (["order", "removeLayer", "shown", "addPackages"].some((key) => query.has(key)))
+  if (["order", "removeLayer", "shown", "addPackages", "addAvalanche"].some((key) => query.has(key)))
     return [409, "Edit layer offers no such setting for this layer"];
   edit(bench, query, stub);
   if (stub.status === 200) {
@@ -4422,6 +4513,9 @@ function edit(each, query, response) {
         overlay: row.overlay,
       })),
     );
+  } else if (query.has("addAvalanche")) {
+    const refusal = addAvalanche(each, query.get("addAvalanche"));
+    if (refusal) return send(response, 409, refusal);
   } else if (query.has("removeLayer")) {
     const at = each.layers.findIndex((layer) => layer.id === query.get("removeLayer"));
     if (at < 0) return send(response, 404, "This change does not fit the map");
@@ -4943,6 +5037,12 @@ async function answer(request, response) {
     const server = heldServers().find((each) => each.id === url.searchParams.get("server"));
     if (!server) return send(response, 404, "");
     if (url.searchParams.has("z")) {
+      // 367: a take of features is drawn by the phone as shapes, and ground that holds none is a 404
+      if (["live", "features"].includes(url.searchParams.get("take"))) {
+        return Number(url.searchParams.get("z")) > 8
+          ? send(response, 404, "")
+          : send(response, 200, SHAPES, "image/svg+xml");
+      }
       return send(response, 200, PIXEL, "image/png");
     }
     if ((server.address ?? "").includes("silent")) return json(response, { works: false, said: "Server replied 404" });
@@ -5216,7 +5316,9 @@ async function answer(request, response) {
   if (parts[4] === "packages" && parts.length === 5) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
-    return json(response, packages(each));
+    const listed = packagesAnswer(each, url.searchParams);
+    if (!listed) return send(response, 409, "No avalanche bulletins are gathered for that continent");
+    return json(response, listed);
   }
   if (parts[4] === "people" && parts.length === 5) {
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5972,6 +6074,12 @@ function testControl(route, query, response) {
         });
       }
       break;
+    // 368: `held` is a phone with the index kept, `unread` one offline without it, `older` one before the offer.
+    case "/__test/avalanche-offer":
+      phone.avalancheOffer = Object.fromEntries([...query.keys()].map((key) => [key, true]));
+      break;
+    case "/__test/avalanche-asks":
+      return json(response, phone.avalancheAsks);
     case "/__test/continent-edits":
       return json(response, phone.continentEdits);
     case "/__test/api-answer-edits":

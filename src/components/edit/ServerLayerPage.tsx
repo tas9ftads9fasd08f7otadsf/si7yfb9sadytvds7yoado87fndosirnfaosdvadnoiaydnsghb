@@ -59,7 +59,9 @@ export function ServerLayerPage({ server, row }: { server: Server; row: ServerRo
         <Sym name="chevron.down" />
       </button>
 
-      {offers("serverReading") ? <LayerPreview server={server.id} keyed={keyed} /> : null}
+      {offers("serverReading") ? (
+        <LayerPreview server={server.id} keyed={keyed} take={row.takes ? picked.take : undefined} />
+      ) : null}
 
       <h2 className="title">{words.apiSource}</h2>
       <div className="card">

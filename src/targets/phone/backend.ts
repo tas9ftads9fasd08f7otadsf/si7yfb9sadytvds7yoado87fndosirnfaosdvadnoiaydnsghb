@@ -236,7 +236,14 @@ export const backend: Backend = {
   iconURL: (name) => `/web/icons/${encodeURIComponent(name)}`,
   testLayer: (mapID, layerID) =>
     editing(`${ROOT}/maps/${mapID}/layer-test?${new URLSearchParams({ layer: layerID })}`, "GET"),
-  packages: (mapID) => editing(`${ROOT}/maps/${mapID}/packages`, "GET"),
+  packages(mapID, avalanche) {
+    const { ticked = [], toggled } = avalanche ?? {};
+    const query = new URLSearchParams({
+      avalanche: ticked.join(","),
+      ...(toggled ? { avalancheContinent: toggled } : {}),
+    });
+    return editing(`${ROOT}/maps/${mapID}/packages${avalanche ? `?${query}` : ""}`, "GET");
+  },
   mapKeys: (mapID) => editing(`${ROOT}/maps/${mapID}/keys`, "GET"),
   enterMapKeys: (mapID, values) =>
     editing(`${ROOT}/maps/${mapID}/keys`, "POST", JSON.stringify({ keys: values }), undefined, {
@@ -273,7 +280,7 @@ export const backend: Backend = {
   },
   serverPreview: (server, layer, service) =>
     editing(`${ROOT}/server-preview?${new URLSearchParams({ server, layer, ...(service ? { service } : {}) })}`, "GET"),
-  serverPreviewTile: (server, layer, service, { z, x, y }) =>
+  serverPreviewTile: (server, layer, service, { z, x, y }, take) =>
     editing(
       `${ROOT}/server-preview?${new URLSearchParams({
         server,
@@ -282,6 +289,7 @@ export const backend: Backend = {
         z: String(z),
         x: String(x),
         y: String(y),
+        ...(take ? { take } : {}),
       })}`,
       "GET",
       undefined,

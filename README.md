@@ -21,9 +21,9 @@ Riki Maps app ships inside itself; nothing here runs on a server.
 - At run time the page reads everything from the phone: `/web/words` for its language, `/web/session`
   for who is let in, `/riki/v1/*` for maps. With no phone's words it speaks English.
 - A map taken from a map repository carries `origin` in `GET /maps/<id>` and in every edit's answer
-  (`src/lib/origin.ts`: `host`, `repository`, `branch`, `path`, `blobSHA`, `changedHere`, optional
-  `url`); Edit map shows it, and an edit that changes the map sets `changedHere` on the page. The phone
-  keeps the flag and sends the map back; the editor never does.
+  (`src/lib/repository.ts`: `host`, `repository`, `branch`, `path`, `blobSHA`, `changedHere`, optional
+  `url`), and `repository` in the device listing. Edit map shows one card from `origin`, else from
+  `repository`. The phone sets `changedHere` and sends the map back; the editor never does.
 
 ## Working on it
 

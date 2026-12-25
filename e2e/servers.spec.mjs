@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { addFrom, openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openServers(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -31,8 +33,10 @@ test("ticked server layers are added in the order they were ticked", async ({ pa
   const asked = page.waitForRequest((request) => request.url().includes("/add-server-layers?"));
   await page.locator("#addServerLayers").click();
   const picks = JSON.parse(new URL((await asked).url()).searchParams.get("picks"));
-  expect(picks.map((pick) => pick.service)).toEqual(["https://zbgis.test/Ortho/ImageServer",
-    "https://zbgis.test/Base/Parcels/MapServer"]);
+  expect(picks.map((pick) => pick.service)).toEqual([
+    "https://zbgis.test/Ortho/ImageServer",
+    "https://zbgis.test/Base/Parcels/MapServer",
+  ]);
   await expect(page.locator("#editBody input[value='Orthophoto']")).toHaveCount(1);
   await expect(page.locator("#editBody input[value='Parcels E']")).toHaveCount(1);
 });
@@ -69,8 +73,15 @@ test("a ticked layer is tuned on its own page and added as tuned", async ({ page
   const asked = page.waitForRequest((request) => request.url().includes("/add-server-layers?"));
   await page.locator("#addTunedServerLayer").click();
   const picks = JSON.parse(new URL((await asked).url()).searchParams.get("picks"));
-  expect(picks).toEqual([{ server: "0D5E1F00-0000-4000-8000-000000000002",
-    service: "https://zbgis.test/Base/Parcels/MapServer", layer: "0", name: "Parcels, current", take: "features" }]);
+  expect(picks).toEqual([
+    {
+      server: "0D5E1F00-0000-4000-8000-000000000002",
+      service: "https://zbgis.test/Base/Parcels/MapServer",
+      layer: "0",
+      name: "Parcels, current",
+      take: "features",
+    },
+  ]);
   await expect(page.locator("#editBody input[value='Parcels, current']")).toHaveCount(1);
 });
 
@@ -87,12 +98,83 @@ test("Change on a layer's page goes back to the servers, the tick kept", async (
   await expect(zbgis.getByRole("button", { name: /Orthophoto/ })).toHaveAttribute("aria-pressed", "true");
 });
 
+/** Parcels C's own page in Add layer, its picture drawn. */
+async function openPreview(page) {
+  await openServers(page);
+  const zbgis = page.locator("[data-server='0D5E1F00-0000-4000-8000-000000000002']");
+  await zbgis.getByRole("button", { name: /Parcels C/ }).click();
+  await zbgis.getByRole("button", { name: "Adjust before adding" }).click();
+  await expect(tileOf(page, "7/70/44")).toHaveClass(/drawn/);
+  return page.getByRole("application", { name: /^Preview/ });
+}
+const tileOf = (page, tile) => page.locator(`#serverLayerPreview .tile[data-tile='${tile}']`);
+
+// 367: the picture moved with a mouse alone; its focus shows on the frame.
+test("a layer's picture is reached by Tab and moved by the arrow keys", async ({ page }) => {
+  const picture = await openPreview(page);
+  await page.locator("#serverLayerBack").focus();
+  await page.keyboard.press("Tab");
+  await expect(picture).toBeFocused();
+  const frame = page.locator("#serverLayerPreview .preview-frame");
+  await expect(frame).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await expect(tileOf(page, "7/75/45")).toHaveClass(/drawn/);
+  await expect(tileOf(page, "7/70/44")).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#serverLayerPreview").getByRole("button", { name: "Zoom in" })).toBeFocused();
+  await expect(frame).toHaveCSS("outline-style", "none");
+});
+
+// 367: a finger slides the picture and leaves the window under it where it was.
+test("a layer's picture is moved by a finger", async ({ page }) => {
+  await openPreview(page);
+  const touch = await page.context().newCDPSession(page);
+  await page.locator("#serverLayerPreview .preview-frame").scrollIntoViewIfNeeded();
+  const box = await page.locator("#serverLayerPreview .preview-frame").boundingBox();
+  const at = (x, y) => [{ x: box.x + x, y: box.y + y }];
+  const side = box.width / 5;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(side * 3, 60) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(side * 2, 80) });
+  await expect(page.locator("#serverLayerPreview .preview-tiles")).toHaveCSS("translate", /^-/);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(side, 60) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(tileOf(page, "7/74/44")).toHaveClass(/drawn/);
+  await expect(page.locator("#serverLayerPreview .preview-tiles")).toHaveCSS("translate", "none");
+});
+
+// 367: Live and Features show the shapes, Image the picture; ground with none says so, as the app does.
+test("a layer's picture shows what it would be taken as", async ({ page }) => {
+  await openPreview(page);
+  const type = (tile) =>
+    page.evaluate(async (name) => {
+      const css = document.querySelector(`#serverLayerPreview .tile[data-tile='${name}']`).style.backgroundImage;
+      return (await (await fetch(css.slice(5, -2))).blob()).type;
+    }, tile);
+  expect(await type("7/70/44")).toBe("image/svg+xml");
+  await page.locator("#serverLayerTake").getByRole("radio", { name: "Image" }).click();
+  await expect(tileOf(page, "7/70/44")).toHaveClass(/drawn/);
+  expect(await type("7/70/44")).toBe("image/png");
+  await page.locator("#serverLayerTake").getByRole("radio", { name: "Features" }).click();
+  await expect(tileOf(page, "7/70/44")).toHaveClass(/drawn/);
+  const zoomIn = page.locator("#serverLayerPreview").getByRole("button", { name: "Zoom in" });
+  await zoomIn.click();
+  await zoomIn.click();
+  await expect(page.locator("#serverLayerPreview").getByRole("status")).toHaveText(
+    "It holds nothing here. Move or zoom out.",
+  );
+});
+
 // 190: the app's preview and Read again: the phone reads the layer, then draws each tile with its keys.
 test("a layer's page reads it, draws its picture, and reads it again", async ({ page }) => {
   await openServers(page);
   const zbgis = page.locator("[data-server='0D5E1F00-0000-4000-8000-000000000002']");
   await zbgis.getByRole("button", { name: /Parcels C/ }).click();
-  const read = page.waitForRequest((request) => request.url().includes("/server-preview?") && !request.url().includes("z="));
+  const read = page.waitForRequest(
+    (request) => request.url().includes("/server-preview?") && !request.url().includes("z="),
+  );
   await zbgis.getByRole("button", { name: "Adjust before adding" }).click();
   const asked = new URL((await read).url()).searchParams;
   expect(asked.get("layer")).toBe("0");
@@ -105,7 +187,9 @@ test("a layer's page reads it, draws its picture, and reads it again", async ({ 
   await page.locator("#addLayerDialog").screenshot({ path: "test-results/server-layer-preview.png" });
   await preview.getByRole("button", { name: "Zoom in" }).click();
   await expect(preview.locator(".tile[data-tile='8/140/88']")).toHaveClass(/drawn/);
-  const again = page.waitForRequest((request) => request.url().includes("/server-preview?") && !request.url().includes("z="));
+  const again = page.waitForRequest(
+    (request) => request.url().includes("/server-preview?") && !request.url().includes("z="),
+  );
   await preview.locator("#serverLayerReadAgain").click();
   await again;
   await expect(preview.locator(".tile[data-tile='7/70/44']")).toBeVisible();

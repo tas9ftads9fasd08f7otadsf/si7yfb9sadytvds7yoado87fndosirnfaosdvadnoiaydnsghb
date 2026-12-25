@@ -7,7 +7,6 @@ import { CoreNotReady, NotOnSite, type Answer, type ChangedElsewhere, type Featu
 import type { Edit, Shelving } from "@/lib/edit";
 import type { LayerPart } from "@/lib/layer-parts";
 import { HEARTBEAT_EVERY, PLACE_LIVE_EVERY, RETRY_EVERY, THEME_KEY, TOKEN_KEY, typedKey } from "@/lib/page";
-import { markedChanged } from "@/lib/origin";
 import { BY_NAME } from "@/lib/places";
 import { type EditTab, type Route, type ServerLayerKey, type ServerPart, mapOf, pathOf, readRoute } from "@/lib/route";
 import type { RegionOffer } from "@/lib/region";
@@ -79,6 +78,7 @@ import { mapControl } from "@/map/control";
 import { type NameHit, findNames, indexedPlaces, pointOn, withPhoneHits, worthAsking } from "@/lib/search";
 import { textValues } from "@/lib/feature";
 import { sameFeature } from "@/lib/live";
+import { standingRoute } from "@/lib/standing-route";
 import { markChangedHere } from "@/lib/repository";
 
 export type Theme = "auto" | "light" | "dark";
@@ -165,9 +165,6 @@ export interface ViewerState {
   /** 294 Counts each saved change of that look, so the page's rows and maps are read again. */
   serverLookEpoch: number;
   layerOptions: LayerOptions | null;
-  optionsOpen: Set<string>;
-  /** 289 The part of each open layer's page that is shown; a refused change draws the page anew. */
-  layerPart: Map<string, LayerPart>;
   /** 58 The sources whose layers are folded open; each opening of Edit map starts closed, as the app's. */
   originsOpen: Set<string>;
   switches: MapSwitches | null;
@@ -275,8 +272,6 @@ const firstState = (): ViewerState => ({
   serverLook: null,
   serverLookEpoch: 0,
   layerOptions: null,
-  optionsOpen: new Set(),
-  layerPart: new Map(),
   directAllowed: false,
   tilesDirect: false,
   switches: null,
@@ -305,13 +300,6 @@ export const useViewer = create<ViewerState>(firstState);
 const get = useViewer.getState;
 const set = useViewer.setState;
 
-// 333 Every edit path ends in a new portable; one that changed a repository map's content flags it.
-useViewer.subscribe((state, before) => {
-  if (state.portable === before.portable) return;
-  const marked = markedChanged(before.portable, state.portable);
-  if (marked !== state.portable) useViewer.setState({ portable: marked });
-});
-
 // Guards and timers no screen shows.
 const busy = {
   places: false,
@@ -325,6 +313,7 @@ const busy = {
   coverage: null as string | null,
   addressKey: null as string | null,
   coverageEdits: Promise.resolve(),
+  avalancheAsks: Promise.resolve(),
   optionsAsked: 0,
   offline: undefined as ReturnType<typeof setTimeout> | undefined,
   offlineAsked: 0,
@@ -334,6 +323,8 @@ const busy = {
   savedMarks: false,
   inSaved: false,
   savedDrawn: false,
+  /** 366 The layer an address opened, until its row is brought into view. */
+  arrival: null as string | null,
   placeLive: undefined as ReturnType<typeof setTimeout> | undefined,
   /** 129 The maps whose phone answered 404 to the places search, which an older phone does. */
   noPlacesSearch: new Set<string>(),
@@ -353,12 +344,14 @@ export function resetViewer() {
     coverage: null,
     addressKey: null,
     coverageEdits: Promise.resolve(),
+    avalancheAsks: Promise.resolve(),
     noPlacesSearch: new Set<string>(),
     saved: false,
     savedAsked: 0,
     savedMarks: false,
     inSaved: false,
     savedDrawn: false,
+    arrival: null,
   });
   clearTimeout(busy.search);
   set(firstState(), true);
@@ -597,6 +590,8 @@ export function readAddress() {
 }
 
 function followRoute(route: Route) {
+  const open = openLayerOf({ route });
+  if (open !== openLayerOf(get())) busy.arrival = open ?? null;
   // 151 The layer switcher is open exactly where the address says so, /maps/<map>/layers.
   set({
     route,
@@ -613,6 +608,25 @@ function followRoute(route: Route) {
   if (wanted && wanted !== mapID && device.maps.some((each) => each.id === wanted)) void pickMap(wanted, style ?? null);
   else if (wanted === mapID && style && style !== styleID) pickStyle(style);
   else remember();
+}
+
+/** 366 The layer whose settings Edit map shows, in the ids' own upper case. */
+export const openLayerOf = ({ route }: Pick<ViewerState, "route">): string | undefined =>
+  route.screen === "edit" ? route.layer?.toUpperCase() : undefined;
+
+/** 366 Whether `id` waits to be brought into view; `isLast` ends the wait. */
+export function takeArrival(id: string, isLast: boolean): boolean {
+  if (busy.arrival !== id.toUpperCase()) return false;
+  if (isLast) busy.arrival = null;
+  return true;
+}
+
+/** 366 An address naming what is not there moves to the nearest page that is, once that is known. */
+export function settleAddress() {
+  const { route, mapID, portable, picking, standing, editToken, edits, layerOptions } = get();
+  if (standing !== "admitted" || picking || !portable || mapOf(route) !== mapID) return;
+  const next = standingRoute(route, { portable, options: layerOptions, mayEdit: editToken != null || edits });
+  if (next !== route) go(next, { replace: true });
 }
 
 const defaultStyleOf = (portable: Portable | null) => portable?.selectedStyleID || portable?.styles?.[0]?.id;
@@ -724,8 +738,6 @@ export async function pickMap(id: string, styleID: string | null) {
     serverTuning: null,
     serviceRead: null,
     layerOptions: null,
-    optionsOpen: new Set(),
-    layerPart: new Map(),
     originsOpen: new Set(),
   });
   let portable: Portable | null = null;
@@ -1392,14 +1404,16 @@ export async function readServerLayer(server: string, { layer, service }: Server
   return answer?.ok ? answer.value : { works: false, said: answer?.said ?? "" };
 }
 
-/** 190 One tile of the picture, drawn by the phone with its keys; nothing when it has none. */
+/** 190 One tile of the picture, drawn by the phone with its keys; null when it has none, undefined when it did not answer. */
 export async function serverPreviewTile(
   server: string,
   { layer, service }: ServerLayerKey,
   tile: { z: number; x: number; y: number },
-): Promise<Blob | null> {
-  const answer = await editing(() => backend.serverPreviewTile(server, layer, service, tile), { quiet: true });
-  return answer?.ok ? answer.value : null;
+  take?: string,
+): Promise<Blob | null | undefined> {
+  const answer = await editing(() => backend.serverPreviewTile(server, layer, service, tile, take), { quiet: true });
+  if (answer?.ok) return answer.value;
+  return answer?.status === 404 ? null : undefined;
 }
 
 export async function loadServerLayer(
@@ -1511,14 +1525,27 @@ export function toggleOrigin(key: string) {
   set({ originsOpen });
 }
 
-export function showLayerPart(id: string, part: LayerPart) {
-  set({ layerPart: new Map(get().layerPart).set(id, part) });
+export function openOrigin(key: string) {
+  if (!get().originsOpen.has(key)) toggleOrigin(key);
 }
 
-export function toggleOptions(id: string) {
-  const optionsOpen = new Set(get().optionsOpen);
-  if (!optionsOpen.delete(id)) optionsOpen.add(id);
-  set({ optionsOpen });
+/** 366 A part takes the place of the one before, so Back leaves the layer in one step. */
+export function showLayerPart(layer: string, part: LayerPart) {
+  const { mapID } = get();
+  if (mapID) go({ screen: "edit", map: mapID, tab: "layers", layer, part }, { replace: true });
+}
+
+/** 366 Opens a layer's settings at their address, or goes back to the list from them. */
+export function toggleOptions(layer: string) {
+  const { mapID } = get();
+  if (!mapID) return;
+  if (openLayerOf(get()) === layer.toUpperCase()) {
+    showEditTab("layers");
+    return;
+  }
+  go({ screen: "edit", map: mapID, tab: "layers", layer, part: "general" });
+  // The row pressed is in view already.
+  busy.arrival = null;
 }
 
 /** Read again with the last answer left on screen, so an open panel does not blink out. */
@@ -1601,8 +1628,9 @@ export async function setLayout(fields: Record<string, string>) {
 
 // MARK: - Add layer
 
+/** 368 Read anew each time: a layer deleted since is offered again. */
 export const toggleAddingPackages = () =>
-  set({ addingPackages: !get().addingPackages, otherLayers: null, copyTicks: new Set() });
+  set({ addingPackages: !get().addingPackages, packages: null, otherLayers: null, copyTicks: new Set() });
 
 export async function loadPackages() {
   const { mapID } = get();
@@ -1612,6 +1640,29 @@ export async function loadPackages() {
   busy.packages = null;
   if (!answer?.ok || get().mapID !== mapID) return;
   set({ packages: answer.value, packageTicks: new Set(answer.value.ticked) });
+}
+
+const avalancheTicks = () =>
+  (get().packages?.avalanche?.continents?.items ?? []).filter((item) => item.isOn).map((item) => item.id);
+
+/** 368 The phone ticks a continent and sums them up; one ask at a time, each from the last answer. */
+export function askAvalanche(toggled?: string): Promise<void> {
+  busy.avalancheAsks = busy.avalancheAsks.then(async () => {
+    const { mapID, packages } = get();
+    if (!mapID || !packages?.avalanche) return;
+    const said = told(await editing(() => backend.packages(mapID, { ticked: avalancheTicks(), toggled })));
+    if (said && get().packages === packages) set({ packages: { ...packages, avalanche: said.avalanche } });
+  });
+  return busy.avalancheAsks;
+}
+
+/** 368 Refused, the phone is asked what it offers now: another browser may have added the layer. */
+export async function addAvalanche() {
+  await busy.avalancheAsks;
+  if (!get().packages?.avalanche) return;
+  if (await change({ kind: "addAvalanche", continents: avalancheTicks() }))
+    set({ addingPackages: false, packages: null });
+  else await loadPackages();
 }
 
 /** 119 The other maps' layers, asked again each time Add layer opens on them. */

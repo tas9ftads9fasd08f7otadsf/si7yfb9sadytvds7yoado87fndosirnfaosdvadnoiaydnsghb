@@ -78,10 +78,11 @@ test("a layer moves down and back up, and the ends cannot move further", async (
   const switches = page.locator("#editBody [data-layer]").getByRole("switch");
   const names = async () => switches.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
   expect(await names()).toEqual(["Trails", "Huts"]);
-  await openSettings(page, "Trails");
+  // 371 only one layer is open at a time, so each is opened before its buttons are read
   await openSettings(page, "Huts");
-  await expect(layerRow(page, "Trails").getByRole("button", { name: "Move up" })).toBeDisabled();
   await expect(layerRow(page, "Huts").getByRole("button", { name: "Move down" })).toBeDisabled();
+  await openSettings(page, "Trails");
+  await expect(layerRow(page, "Trails").getByRole("button", { name: "Move up" })).toBeDisabled();
 
   let asked = sent(page);
   let landed = answered(page);
