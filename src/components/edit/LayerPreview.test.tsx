@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { LayerPreview, frameOf, moved, zoomed } from "./LayerPreview";
@@ -133,6 +133,21 @@ describe("LayerPreview", () => {
       fireEvent.keyDown(picture, { key: "ArrowRight" });
       expect(screen.getByRole("status").textContent).toBe("");
       await waitFor(() => expect(picture.querySelector("[data-tile='7/73/44']")?.className).toContain("drawn"));
+      expect(screen.getByRole("status").textContent).toBe("");
+    });
+
+    // 367 a phone out of reach said that the ground was empty
+    it.each([
+      ["refuses", async () => new Response("", { status: 503 })],
+      ["is out of reach", async () => Promise.reject(new TypeError("offline"))],
+    ])("says nothing of the ground where the phone %s", async (_what, answer) => {
+      const { picture } = await show();
+      const reached = vi.fn(answer);
+      vi.stubGlobal("fetch", reached);
+      for (let press = 0; press < 5; press += 1) fireEvent.keyDown(picture, { key: "ArrowRight" });
+      await waitFor(() => expect(reached).toHaveBeenCalled());
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+      expect(centre(picture)).toBe("7/75/44");
       expect(screen.getByRole("status").textContent).toBe("");
     });
 

@@ -53,7 +53,8 @@ function TilePicture({ server, keyed, tile, take, onAnswer }: {
     let made: string | null = null;
     void serverPreviewTile(server, keyed, { z, x, y }, take).then((blob) => {
       if (!live) return;
-      onAnswer(askedAs({ z, x, y }, take), blob != null);
+      // a phone that did not answer has not said that there is nothing
+      if (blob !== undefined) onAnswer(askedAs({ z, x, y }, take), blob != null);
       if (!blob) return;
       made = URL.createObjectURL(blob);
       setAddress(made);
