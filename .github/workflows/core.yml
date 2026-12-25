@@ -116,13 +116,14 @@ jobs:
           RIKI_CORE_WASM: dist/riki-core/riki-core.wasm
         run: npx vitest run src/targets/web/real-core.test.ts
 
-      # A module refused by its sum is kept too, to be compared with the pinned one.
+      # maps-core is private and artifacts here are not, so only Deploy latest has it kept.
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: inputs.rikimaps_ref != ''
         with:
           name: riki-core
           path: dist/riki-core
-          if-no-files-found: ignore
+          retention-days: 1
+          if-no-files-found: error
 
       # The site's words, from the rikimaps checkout: the key list and the .lproj tables.
       - name: Make the site's words

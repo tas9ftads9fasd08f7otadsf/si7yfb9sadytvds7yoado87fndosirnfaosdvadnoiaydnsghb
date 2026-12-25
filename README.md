@@ -122,10 +122,9 @@ the tap card draws without charts. A module from before it has none, and the sit
 From rikimaps 3731 the module carries no field or case names (Swift's reflection metadata), only the type names Swift's runtime needs and the JSON keys of its answers; `real-core.test.ts` checks a few that only reflection would carry. The pinned module also lists the ten calls rikimaps 3671 to 3702 added (`riki_duplicate` to `riki_read_tiles`) and the six maps-core 113 added (`riki_show_when` to `riki_picture`), which the site does not ask yet. `riki_read_tiles` reads a tile address for Add layer: the page fetches each tile or TileJSON it names, asks again, and saves the layer with `riki_apply`.
 A map the person shares is moved by Core Data into a private zone of its own, `com.apple.coredata.cloudkit.share.<UUID>`, so the site reads that zone beside the mirror zone and the shared database's.
 Without Swift, run `.github/workflows/core-on-demand.yml` by hand (`gh workflow run core-on-demand.yml`, with
-`-f ref=<maps-core commit, branch or tag>` for another than the pin): it builds and loads the core and keeps
-`dist/riki-core/` for 90 days as the artifact `riki-core-<commit>`. `npm run fetch:core` (or
-`MAPS_CORE_REF=<40-character sha> npm run fetch:core`) downloads it with `gh` into `dist/riki-core/` and checks it as
-a build is. It is not a release, since rikimaps takes the newest release as the editor's bundle.
+`-f ref=<maps-core commit, branch or tag>` for another than the pin): it builds and loads the core and prints its
+size and sha256. No workflow publishes the module, since this repository is public and maps-core is private; only
+Deploy latest hands it from job to job, kept a day.
 The site's glyphs and base sprite (item 110) come from the words' pin, `rikimaps.ref`: `npm run build:assets` (same `RIKIMAPS_DIR`) copies the
 checkout's `Resources/Glyphs` and `temaki-sprite{,@2x}.{json,png}` into `dist/assets/glyphs/<font stack>/<range>.pbf` (the
 stack's folder named with spaces, as the app's `GlyphStore` places it) and `dist/assets/sprites/`, and `pack:web` puts them
@@ -185,8 +184,8 @@ Actions › Deploy latest › Run workflow (`.github/workflows/deploy-latest.yml
 from maps-core's newest commit and the words and glyphs from rikimaps' (or the newest on the branches it is given),
 runs the unit tests with that core, packs `master` with them (`MAPS_CORE_REF` and `RIKIMAPS_REF`; `site.json` names
 the commits as `core` and `app`) and deploys the zip. It cuts
-no release, so the app keeps its bundle. It passes the core and the site between its jobs as artifacts, which
-anyone signed in to GitHub can download while this repository is public.
+no release, so the app keeps its bundle. It passes the core and the site between its jobs as artifacts, kept a
+day, which anyone signed in to GitHub can download while this repository is public.
 No step is left to do on the server: every deploy writes `config.php` itself, from the settings below, and
 replaces the one there. The deploy generates it with `php` (`var_export`, so no setting can end up as code; the
 workflow installs `php-cli`) and refuses to deploy when `ICLOUD_API_TOKEN` is empty, naming it. The CloudKit
