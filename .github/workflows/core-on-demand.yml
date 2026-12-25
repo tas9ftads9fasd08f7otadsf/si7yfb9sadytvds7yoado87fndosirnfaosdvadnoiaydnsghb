@@ -1,7 +1,7 @@
 name: Core on demand
 
-# riki-core.wasm for the pinned or any maps-core commit, kept 90 days as riki-core-<commit> for
-# `npm run fetch:core`. Not a release: rikimaps takes the newest release as the editor's bundle.
+# Builds riki-core.wasm for the pinned or any maps-core commit and prints its sum. It keeps
+# no module: maps-core is private, and this repository's artifacts are not.
 on:
   workflow_dispatch:
     inputs:
@@ -43,7 +43,7 @@ jobs:
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
-      # A branch or tag moves; the artifact is named by the commit it was built from.
+      # A branch or tag moves; the build is of one commit.
       # Private: the token is the repository secret MAPS_CORE_READ_TOKEN, which skifahrer creates.
       - id: commit
         name: Name the commit
@@ -74,36 +74,4 @@ jobs:
         env:
           MAPS_CORE_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}
           MAPS_CORE_REF: ${{ steps.commit.outputs.sha }}
-          RIKI_CORE_OBJECTS: ${{ runner.temp }}/objects
         run: npm run build:core
-
-      - uses: actions/upload-artifact@v6
-        if: success()
-        with:
-          name: riki-core-${{ steps.commit.outputs.sha }}
-          path: dist/riki-core
-          retention-days: 90
-          if-no-files-found: error
-
-      - name: Say how to take it
-        env:
-          SHA: ${{ steps.commit.outputs.sha }}
-        run: |
-          printf '### riki-core-%s\n\n`MAPS_CORE_REF=%s npm run fetch:core`\n' "$SHA" "$SHA" >> "$GITHUB_STEP_SUMMARY"
-
-      # 178 A build refused by its sum is kept under another name, for fetch:core never to take it.
-      - uses: actions/upload-artifact@v6
-        if: failure()
-        with:
-          name: refused-riki-core-${{ steps.commit.outputs.sha }}
-          path: dist/riki-core
-          if-no-files-found: ignore
-
-      # 178 Each run's objects apart, named by the run, which fetch:core never asks for.
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: objects-${{ github.run_id }}
-          path: ${{ runner.temp }}/objects
-          retention-days: 7
-          if-no-files-found: ignore
