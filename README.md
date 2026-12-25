@@ -13,8 +13,11 @@ Riki Maps app ships inside itself; nothing here runs on a server.
 - `next build` writes a static export to `out/`. The page lives at `/`, its assets under `/web/app/`.
 - `npm run pack` cuts that to `dist/WebEditor.bundle` and adds `web-editor.json` (the version, and
   what the app's tests hold a served style against) and the `Info.plist` an App Store upload expects.
-- Every merge to `master` publishes the zip as a GitHub release. The app takes one with its
-  `tools/update-web-editor.sh <tag>`, in a pull request of its own, so a build ships only once reviewed.
+- Every merge to `master` publishes the zip as a GitHub release, and the release then opens the pull request in
+  Riki Maps that pins it (`.github/workflows/update-app.yml` runs that repository's `tools/web-editor-release.sh`),
+  closing the older ones. Actions › Update the app › Run workflow does it again by hand. It needs the repository
+  secret `RIKIMAPS_PR_TOKEN`: a fine-grained token of `nakedearth-maps` for `app-rikimaps` alone, with Contents and
+  Pull requests read and write.
 - At run time the page reads everything from the phone: `/web/words` for its language, `/web/session`
   for who is let in, `/riki/v1/*` for maps. With no phone's words it speaks English.
 - A map taken from a map repository carries `origin` in `GET /maps/<id>` and in every edit's answer
@@ -216,7 +219,7 @@ Set it up once in Settings › Environments › `site`:
 | `ICLOUD_CONTAINER` | variable | `iCloud.com.rikimaps.rikimaps.maps` when unset |
 | `SITE_URL` | variable | the site's address, whose `site.json` the server check reads; optional |
 | `REGIONS_CATALOG` | variable | the region catalog (maptiles' `maps.json`), `https://…`, whose packages are Riki's region data; optional, and without it the site offers no region downloads and draws none |
-| `RIKIMAPS_READ_TOKEN` | repository secret | reads the private rikimaps repository for the words and glyphs, and asks it to take a release |
+| `RIKIMAPS_READ_TOKEN` | repository secret | reads the private rikimaps repository for the words and glyphs |
 
 Until the three FTPS secrets are set, the deploy job says so and skips. The server's certificate must
 be signed by a trusted authority and issued for `FTPS_HOST` or `FTPS_CERT_NAME`: shared hosting shows one

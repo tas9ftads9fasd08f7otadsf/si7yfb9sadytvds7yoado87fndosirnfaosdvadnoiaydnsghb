@@ -296,7 +296,7 @@ describe("CI's browser tests", () => {
   });
 });
 
-// 75 a release that passed CI asks Riki Maps for a pull request taking it into the app
+// 75 a release that passed CI is pinned in Riki Maps by a pull request
 describe("the app's update", () => {
   const release = read("release.yml");
   const update = read("update-app.yml");
@@ -308,19 +308,27 @@ describe("the app's update", () => {
     expect(release).toMatch(/release:[\s\S]*needs: check\n/);
   });
 
-  // 145 bug: `gh workflow run` needs actions: write, which the read token lacks, and failed with 403
-  it("sends Riki Maps the repository dispatch its web-editor workflow listens for", () => {
-    expect(update).toContain("gh api repos/nakedearth-maps/app-rikimaps/dispatches -f event_type=web-editor-release");
-    expect(update).not.toContain("gh workflow run");
+  // 363 bug: it dispatched to Riki Maps, which runs no Actions, so no page was pinned
+  it("opens the pull request itself, on a checkout of Riki Maps' master", () => {
+    expect(update).toContain("repository: nakedearth-maps/app-rikimaps\n          ref: master");
+    expect(update).toContain("tools/web-editor-release.sh open");
+    expect(update).not.toMatch(/gh api [^\n]*dispatches|gh workflow run/);
   });
 
   // 145 a release with no token used to warn and pass, so nobody saw the app was never asked
-  it("reaches Riki Maps with the read token, handed on by the release, and fails without it", () => {
-    expect(update).toContain("GH_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
-    expect(update).toMatch(/RIKIMAPS_READ_TOKEN:\s*\n\s*required: true/);
-    expect(update).toMatch(/RIKIMAPS_READ_TOKEN is not set[^\n]*"\s*\n\s*exit 1/);
-    expect(job).toContain("RIKIMAPS_READ_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
-    expect(update + job).not.toContain("RIKIMAPS_ACTIONS_TOKEN");
+  // 363 the read token cannot open a pull request, so the one that writes has its own name
+  it("writes to Riki Maps with a token of its own, handed on by the release, and fails without it", () => {
+    expect(update).toContain("GH_TOKEN: ${{ secrets.RIKIMAPS_PR_TOKEN }}");
+    expect(update).toContain("token: ${{ secrets.RIKIMAPS_PR_TOKEN }}");
+    expect(update).toMatch(/RIKIMAPS_PR_TOKEN:\s*\n\s*required: true/);
+    expect(update).toMatch(/RIKIMAPS_PR_TOKEN is not set[^\n]*"\s*\n\s*exit 1/);
+    expect(job).toContain("RIKIMAPS_PR_TOKEN: ${{ secrets.RIKIMAPS_PR_TOKEN }}");
+    expect(update + job).not.toContain("RIKIMAPS_READ_TOKEN");
+  });
+
+  // 363 each closes the older pull requests, so two at once could close each other's
+  it("runs one at a time and cuts none short", () => {
+    expect(update).toMatch(/concurrency:\s*\n\s*group: update-app\s*\n\s*cancel-in-progress: false/);
   });
 
   it("gives the called update what it asks for", () => {

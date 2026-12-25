@@ -47,6 +47,6 @@ jobs:
     needs: release
     uses: ./.github/workflows/update-app.yml
     secrets:
-      RIKIMAPS_READ_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}
+      RIKIMAPS_PR_TOKEN: ${{ secrets.RIKIMAPS_PR_TOKEN }}
     permissions:
       contents: read
