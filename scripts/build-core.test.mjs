@@ -77,8 +77,9 @@ describe("the pin", () => {
     // 209 rikimaps 3774's module adds riki_layer_options, which the site asks since 207
     // 243 bug: maps-core 35's module lists riki_details, which core.ts asks, so the smoke refused it
     // 275 maps-core 113's module adds six calls the site does not ask yet, which the smoke refused
-    expect(CONTRACT.calls).toHaveLength(28);
-    expect(CONTRACT.calls.slice(-7)).toEqual([
+    // 353 maps-core 565's module adds the four calls of the saved servers, which core.ts asks since 346
+    expect(CONTRACT.calls).toHaveLength(32);
+    expect(CONTRACT.calls.slice(-11)).toEqual([
       "riki_details",
       "riki_show_when",
       "riki_ruled_count",
@@ -86,6 +87,10 @@ describe("the pin", () => {
       "riki_asset_rename",
       "riki_asset_delete",
       "riki_picture",
+      "riki_servers",
+      "riki_server_layer",
+      "riki_server_layers",
+      "riki_server_file",
     ]);
   });
 });

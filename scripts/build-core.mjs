@@ -61,6 +61,10 @@ export const CONTRACT = {
     "riki_asset_rename",
     "riki_asset_delete",
     "riki_picture",
+    "riki_servers",
+    "riki_server_layer",
+    "riki_server_layers",
+    "riki_server_file",
   ],
   exports: ["memory", "riki_alloc", "riki_free", "riki_version"],
 };
