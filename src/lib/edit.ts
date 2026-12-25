@@ -31,6 +31,8 @@ export type Edit =
   | { kind: "symbol"; symbol: string }
   | { kind: "iconTint"; tint: string }
   | { kind: "addPackages"; overlays: string[] }
+  // 368: the built-in Avalanche bulletin of these continents; none is every one.
+  | { kind: "addAvalanche"; continents: string[] }
   | { kind: "removeLayer"; layer: string }
   // 50: every style, in the order the list shows them.
   | { kind: "styleOrder"; styles: string[] }
@@ -140,6 +142,8 @@ export function queryOf(edit: Edit): Record<string, string> {
       return { iconTint: edit.tint };
     case "addPackages":
       return { addPackages: edit.overlays.join(",") };
+    case "addAvalanche":
+      return { addAvalanche: edit.continents.join(",") };
     case "removeLayer":
       return { removeLayer: edit.layer };
     case "styleOrder":

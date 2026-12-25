@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { forgetArrival, useArrival } from "@/store/arrivals";
-import { toggleAddingPackages, useViewer } from "@/store/viewer";
+import { loadPackages, offers, toggleAddingPackages, useViewer } from "@/store/viewer";
 import { MarkTile } from "../ui/MarkTile";
 import { Modal } from "../ui/Modal";
 import { Sym } from "../ui/Sym";
 import { type AddSource, AddLayer, addSources } from "./AddLayer";
 
-const SOURCE_LOOK: Record<AddSource, { symbol: string; title: string; note: string }> = {
+const SOURCE_LOOK: Record<Exclude<AddSource, "avalanche">, { symbol: string; title: string; note: string }> = {
   builtin: { symbol: "map", title: "rikiMaps", note: "builtInNote" },
   tile: { symbol: "link", title: "tileURL", note: "tileNote" },
   wms: { symbol: "square.stack.3d.up", title: "wms", note: "wmsNote" },
@@ -32,7 +32,9 @@ export function AddLayerModal() {
   const isOpen = useViewer((state) => state.addingPackages);
   const name = useViewer((state) => state.portable?.name ?? "");
   const style = useViewer((state) => state.portable?.styles?.find((each) => each.id === state.styleID)?.name);
-  const sources = addSources();
+  const packages = useViewer((state) => state.packages);
+  const avalanche = packages?.avalanche;
+  const sources = addSources(avalanche != null);
   const [source, setSource] = useState<AddSource>(sources[0] ?? "tile");
   const arrivals = useArrival((state) => state.count);
   const arrived = useArrival((state) => state.source);
@@ -44,6 +46,9 @@ export function AddLayerModal() {
   useEffect(() => {
     if (!isOpen) forgetArrival();
   }, [isOpen]);
+  useEffect(() => {
+    if (isOpen && !packages && offers("addPackages")) void loadPackages();
+  }, [isOpen, packages]);
   if (!isOpen) return null;
   const shown = sources.includes(source) ? source : (sources[0] ?? "tile");
   return (
@@ -52,7 +57,8 @@ export function AddLayerModal() {
         <nav className="sources" aria-labelledby="addLayerTitle">
           <h1 id="addLayerTitle">{words.addLayer}</h1>
           {sources.map((each) => {
-            const look = SOURCE_LOOK[each];
+            // 368 the phone names its own layer; every other source is the page's
+            const look = each === "avalanche" ? null : SOURCE_LOOK[each];
             return (
               <button
                 type="button"
@@ -61,10 +67,10 @@ export function AddLayerModal() {
                 aria-pressed={each === shown}
                 onClick={() => setSource(each)}
               >
-                <MarkTile symbol={look.symbol} small />
+                <MarkTile symbol={look?.symbol ?? avalanche?.symbol} small />
                 <span className="words">
-                  {words[look.title]}
-                  <small>{words[look.note]}</small>
+                  {look ? words[look.title] : avalanche?.name}
+                  <small>{look ? words[look.note] : avalanche?.detail}</small>
                 </span>
               </button>
             );

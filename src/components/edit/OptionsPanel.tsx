@@ -451,8 +451,10 @@ function ValueColours({ section, scoped }: { section: OptionSection; scoped: Sco
   );
 }
 
+type TickItem = NonNullable<OptionSection["items"]>[number];
+
 /** 343: a tick is drawn as the phone last said, since it keeps the last one ticked. */
-function Ticks({ section, scoped }: { section: OptionSection; scoped: Scoped }) {
+export function Ticks({ section, onTick }: { section: OptionSection; onTick: (item: TickItem) => void }) {
   const items = section.items ?? [];
   if (!items.length) return null;
   return (
@@ -464,7 +466,7 @@ function Ticks({ section, scoped }: { section: OptionSection; scoped: Scoped }) 
           className="row"
           aria-pressed={item.isOn}
           data-tick={item.id}
-          onClick={() => setDrawn(scoped({ [section.key ?? ""]: item.id, ticked: item.isOn ? "0" : "1" }))}
+          onClick={() => onTick(item)}
         >
           <span className="words">{item.title}</span>
           <Sym name={item.isOn ? "checkmark.circle.fill" : "circle"} className="tick" />
@@ -575,7 +577,10 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   if (section.kind === "headers") return <Headers section={section} scoped={scoped} />;
   if (section.kind === "links") return <Links section={section} scoped={scoped} />;
   if (section.kind === "valueColours") return <ValueColours section={section} scoped={scoped} />;
-  if (section.kind === "ticks") return <Ticks section={section} scoped={scoped} />;
+  if (section.kind === "ticks") {
+    const tick = (item: TickItem) => setDrawn(scoped({ [key]: item.id, ticked: item.isOn ? "0" : "1" }));
+    return <Ticks section={section} onTick={tick} />;
+  }
   if (section.kind === "probe") return <Probe section={section} scoped={scoped} />;
   if (section.kind === "coverage") return <LayerCoverage section={section} scoped={scoped} />;
   if (section.kind === "details") {

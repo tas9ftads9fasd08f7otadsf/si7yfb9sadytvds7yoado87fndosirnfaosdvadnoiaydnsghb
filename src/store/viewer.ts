@@ -313,6 +313,7 @@ const busy = {
   coverage: null as string | null,
   addressKey: null as string | null,
   coverageEdits: Promise.resolve(),
+  avalancheAsks: Promise.resolve(),
   optionsAsked: 0,
   offline: undefined as ReturnType<typeof setTimeout> | undefined,
   offlineAsked: 0,
@@ -343,6 +344,7 @@ export function resetViewer() {
     coverage: null,
     addressKey: null,
     coverageEdits: Promise.resolve(),
+    avalancheAsks: Promise.resolve(),
     noPlacesSearch: new Set<string>(),
     saved: false,
     savedAsked: 0,
@@ -1626,8 +1628,9 @@ export async function setLayout(fields: Record<string, string>) {
 
 // MARK: - Add layer
 
+/** 368 Read anew each time: a layer deleted since is offered again. */
 export const toggleAddingPackages = () =>
-  set({ addingPackages: !get().addingPackages, otherLayers: null, copyTicks: new Set() });
+  set({ addingPackages: !get().addingPackages, packages: null, otherLayers: null, copyTicks: new Set() });
 
 export async function loadPackages() {
   const { mapID } = get();
@@ -1637,6 +1640,29 @@ export async function loadPackages() {
   busy.packages = null;
   if (!answer?.ok || get().mapID !== mapID) return;
   set({ packages: answer.value, packageTicks: new Set(answer.value.ticked) });
+}
+
+const avalancheTicks = () =>
+  (get().packages?.avalanche?.continents?.items ?? []).filter((item) => item.isOn).map((item) => item.id);
+
+/** 368 The phone ticks a continent and sums them up; one ask at a time, each from the last answer. */
+export function askAvalanche(toggled?: string): Promise<void> {
+  busy.avalancheAsks = busy.avalancheAsks.then(async () => {
+    const { mapID, packages } = get();
+    if (!mapID || !packages?.avalanche) return;
+    const said = told(await editing(() => backend.packages(mapID, { ticked: avalancheTicks(), toggled })));
+    if (said && get().packages === packages) set({ packages: { ...packages, avalanche: said.avalanche } });
+  });
+  return busy.avalancheAsks;
+}
+
+/** 368 Refused, the phone is asked what it offers now: another browser may have added the layer. */
+export async function addAvalanche() {
+  await busy.avalancheAsks;
+  if (!get().packages?.avalanche) return;
+  if (await change({ kind: "addAvalanche", continents: avalancheTicks() }))
+    set({ addingPackages: false, packages: null });
+  else await loadPackages();
 }
 
 /** 119 The other maps' layers, asked again each time Add layer opens on them. */

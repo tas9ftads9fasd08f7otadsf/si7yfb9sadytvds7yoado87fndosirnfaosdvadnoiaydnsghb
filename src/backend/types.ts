@@ -41,6 +41,7 @@ import type {
   RoadSignsAsk,
   OfflineAsk,
   OfflinePlan,
+  AvalancheAsk,
   Packages,
   PhonePlace,
   Portable,
@@ -283,7 +284,8 @@ export interface Backend {
   iconURL(name: string): string;
   /** 60 The layer's address asked as the phone's Test asks it. */
   testLayer(mapID: string, layerID: string): Promise<Answer<LayerTest>>;
-  packages(mapID: string): Promise<Answer<Packages>>;
+  /** 368 With `avalanche` the phone may take seconds to read the continents. */
+  packages(mapID: string, avalanche?: AvalancheAsk): Promise<Answer<Packages>>;
   /** 119 The other maps' layers, as Add layer's picker on the phone lists them. */
   otherLayers(mapID: string): Promise<Answer<OtherLayers>>;
   /** 326 The keys a copied map came without; a value is only ever written, never read back. */
