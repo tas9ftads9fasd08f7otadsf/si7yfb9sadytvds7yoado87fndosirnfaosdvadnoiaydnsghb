@@ -93,6 +93,21 @@ describe("the release workflow", () => {
   });
 });
 
+// 362 the page shows the version it was built with, so the build is given the one it is packed under
+describe("the version the page shows", () => {
+  it("is set before the build in the release and the site's deploy", () => {
+    for (const [name, build] of [
+      ["release.yml", "npm run build\n"],
+      ["deploy-latest.yml", "npm run build:web\n"],
+    ]) {
+      const text = read(name);
+      const set = text.indexOf("export WEB_EDITOR_VERSION=");
+      expect(set, name).toBeGreaterThan(0);
+      expect(set, name).toBeLessThan(text.indexOf(build));
+    }
+  });
+});
+
 // 35 a merge's release was cancelled by the next merge: one group per branch held them both
 describe("CI's concurrency", () => {
   it("groups a pull request by its branch and anything else by its commit", () => {
@@ -392,21 +407,6 @@ describe("the core's pipeline", () => {
     expect(deploy).toMatch(/workflow_dispatch:[\s\S]*without_core:[\s\S]*type: boolean[\s\S]*default: false/);
     expect(deploy).toContain("RIKI_ALLOW_NO_CORE: ${{ inputs.without_core && '1' || '' }}");
     expect(read("../../scripts/deploy-site.sh")).toContain("out/riki-core.wasm");
-  });
-});
-
-// 362 the page shows the version it was built with, so the build is given the one it is packed under
-describe("the version the page shows", () => {
-  it("is set before the build in the release and the site's deploy", () => {
-    for (const [name, build] of [
-      ["release.yml", "npm run build\n"],
-      ["deploy-latest.yml", "npm run build:web\n"],
-    ]) {
-      const text = read(name);
-      const set = text.indexOf("export WEB_EDITOR_VERSION=");
-      expect(set, name).toBeGreaterThan(0);
-      expect(set, name).toBeLessThan(text.indexOf(build));
-    }
   });
 });
 
