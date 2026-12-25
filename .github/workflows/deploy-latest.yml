@@ -118,7 +118,8 @@ jobs:
           MAPS_CORE_REF: ${{ needs.latest.outputs.sha }}
           RIKIMAPS_REF: ${{ needs.latest.outputs.app }}
         run: |
-          export WEB_EDITOR_VERSION="$(node -p "require('./package.json').version")+core.${MAPS_CORE_REF:0:10}"
+          WEB_EDITOR_VERSION="$(node -p "require('./package.json').version")+core.${MAPS_CORE_REF:0:10}"
+          export WEB_EDITOR_VERSION
           npm run build:web
           npm run pack:web
       - uses: actions/upload-artifact@v7
