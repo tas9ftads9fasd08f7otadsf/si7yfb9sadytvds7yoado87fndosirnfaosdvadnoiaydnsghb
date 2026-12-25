@@ -8,11 +8,16 @@ Riki Maps app ships inside itself; nothing here runs on a server.
 - One source builds two targets (rikimaps' `.planning/web-icloud.md`): the phone's page, the
   default, and the iCloud site, `RIKI_TARGET=web`. The store and screens ask `@backend`, which
   `next.config.ts` points at `src/targets/<target>/`; the other target is never bundled.
+- The rail's foot shows the version, `WEB_EDITOR_VERSION` at `next build` (else `package.json`'s), so set the
+  same one for the build and the pack.
 - `next build` writes a static export to `out/`. The page lives at `/`, its assets under `/web/app/`.
 - `npm run pack` cuts that to `dist/WebEditor.bundle` and adds `web-editor.json` (the version, and
   what the app's tests hold a served style against) and the `Info.plist` an App Store upload expects.
-- Every merge to `master` publishes the zip as a GitHub release. The app takes one with its
-  `tools/update-web-editor.sh <tag>`, in a pull request of its own, so a build ships only once reviewed.
+- Every merge to `master` publishes the zip as a GitHub release, and the release then opens the pull request in
+  Riki Maps that pins it (`.github/workflows/update-app.yml` runs that repository's `tools/web-editor-release.sh`),
+  closing the older ones. Actions › Update the app › Run workflow does it again by hand. It needs the repository
+  secret `RIKIMAPS_PR_TOKEN`: a fine-grained token of `nakedearth-maps` for `app-rikimaps` alone, with Contents and
+  Pull requests read and write.
 - At run time the page reads everything from the phone: `/web/words` for its language, `/web/session`
   for who is let in, `/riki/v1/*` for maps. With no phone's words it speaks English.
 - A map taken from a map repository carries `origin` in `GET /maps/<id>` and in every edit's answer
@@ -126,10 +131,9 @@ the tap card draws without charts. A module from before it has none, and the sit
 From rikimaps 3731 the module carries no field or case names (Swift's reflection metadata), only the type names Swift's runtime needs and the JSON keys of its answers; `real-core.test.ts` checks a few that only reflection would carry. The pinned module also lists the ten calls rikimaps 3671 to 3702 added (`riki_duplicate` to `riki_read_tiles`) and the six maps-core 113 added (`riki_show_when` to `riki_picture`), which the site does not ask yet. `riki_read_tiles` reads a tile address for Add layer: the page fetches each tile or TileJSON it names, asks again, and saves the layer with `riki_apply`.
 A map the person shares is moved by Core Data into a private zone of its own, `com.apple.coredata.cloudkit.share.<UUID>`, so the site reads that zone beside the mirror zone and the shared database's.
 Without Swift, run `.github/workflows/core-on-demand.yml` by hand (`gh workflow run core-on-demand.yml`, with
-`-f ref=<maps-core commit, branch or tag>` for another than the pin): it builds and loads the core and keeps
-`dist/riki-core/` for 90 days as the artifact `riki-core-<commit>`. `npm run fetch:core` (or
-`MAPS_CORE_REF=<40-character sha> npm run fetch:core`) downloads it with `gh` into `dist/riki-core/` and checks it as
-a build is. It is not a release, since rikimaps takes the newest release as the editor's bundle.
+`-f ref=<maps-core commit, branch or tag>` for another than the pin): it builds and loads the core and prints its
+size and sha256. No workflow publishes the module, since this repository is public and maps-core is private; only
+Deploy latest hands it from job to job, kept a day.
 The site's glyphs and base sprite (item 110) come from the words' pin, `rikimaps.ref`: `npm run build:assets` (same `RIKIMAPS_DIR`) copies the
 checkout's `Resources/Glyphs` and `temaki-sprite{,@2x}.{json,png}` into `dist/assets/glyphs/<font stack>/<range>.pbf` (the
 stack's folder named with spaces, as the app's `GlyphStore` places it) and `dist/assets/sprites/`, and `pack:web` puts them
@@ -189,8 +193,8 @@ Actions › Deploy latest › Run workflow (`.github/workflows/deploy-latest.yml
 from maps-core's newest commit and the words and glyphs from rikimaps' (or the newest on the branches it is given),
 runs the unit tests with that core, packs `master` with them (`MAPS_CORE_REF` and `RIKIMAPS_REF`; `site.json` names
 the commits as `core` and `app`) and deploys the zip. It cuts
-no release, so the app keeps its bundle. It passes the core and the site between its jobs as artifacts, which
-anyone signed in to GitHub can download while this repository is public.
+no release, so the app keeps its bundle. It passes the core and the site between its jobs as artifacts, kept a
+day, which anyone signed in to GitHub can download while this repository is public.
 No step is left to do on the server: every deploy writes `config.php` itself, from the settings below, and
 replaces the one there. The deploy generates it with `php` (`var_export`, so no setting can end up as code; the
 workflow installs `php-cli`) and refuses to deploy when `ICLOUD_API_TOKEN` is empty, naming it. The CloudKit
@@ -218,7 +222,7 @@ Set it up once in Settings › Environments › `site`:
 | `ICLOUD_CONTAINER` | variable | `iCloud.com.rikimaps.rikimaps.maps` when unset |
 | `SITE_URL` | variable | the site's address, whose `site.json` the server check reads; optional |
 | `REGIONS_CATALOG` | variable | the region catalog (maptiles' `maps.json`), `https://…`, whose packages are Riki's region data; optional, and without it the site offers no region downloads and draws none |
-| `RIKIMAPS_READ_TOKEN` | repository secret | reads the private rikimaps repository for the words and glyphs, and asks it to take a release |
+| `RIKIMAPS_READ_TOKEN` | repository secret | reads the private rikimaps repository for the words and glyphs |
 
 Until the three FTPS secrets are set, the deploy job says so and skips. The server's certificate must
 be signed by a trusted authority and issued for `FTPS_HOST` or `FTPS_CERT_NAME`: shared hosting shows one

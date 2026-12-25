@@ -427,6 +427,15 @@ textarea:focus-visible {
 #rail .foot {
   margin-top: auto;
 }
+#editorVersion {
+  max-width: 100%;
+  padding: 0 4px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 10px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
 .phone-dot {
   width: 18px;
   height: 18px;
@@ -5383,6 +5392,9 @@ body.place-open .maplibregl-ctrl-bottom-right {
   }
   #rail .foot {
     margin-top: 0;
+  }
+  #editorVersion {
+    display: none;
   }
   #side {
     top: auto;

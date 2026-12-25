@@ -39,6 +39,22 @@ describe("NavRail", () => {
     expect(link("Settings").getAttribute("aria-current")).toBe("page");
   });
 
+  // 362 the build's version stands at the rail's foot, under Settings
+  it("shows the editor's version last", async () => {
+    vi.stubEnv("NEXT_PUBLIC_EDITOR_VERSION", "0.1.328");
+    vi.resetModules();
+    const { NavRail: Built } = await import("./NavRail");
+    const { container } = render(<Built />);
+    expect(container.querySelector("#rail")?.lastElementChild?.textContent).toBe("v0.1.328");
+    vi.unstubAllEnvs();
+  });
+
+  // 362 a build that was given no version shows none
+  it("shows no version when the build has none", () => {
+    render(<NavRail />);
+    expect(document.getElementById("editorVersion")).toBeNull();
+  });
+
   // 30 decision 6: a rail item with nothing behind it is left out
   it("offers Servers only to a browser that may edit", () => {
     render(<NavRail />);
@@ -96,7 +112,10 @@ describe("NavRail", () => {
     const field = document.createElement("input");
     field.id = "search";
     document.body.append(field);
-    const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => { run(0); return 0; });
+    const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+      run(0);
+      return 0;
+    });
     render(<NavRail />);
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(useViewer.getState().route).toEqual({ screen: "map", map: "M1" });
@@ -105,4 +124,3 @@ describe("NavRail", () => {
     field.remove();
   });
 });
-

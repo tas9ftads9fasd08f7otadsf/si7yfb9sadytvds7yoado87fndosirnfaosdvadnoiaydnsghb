@@ -93,6 +93,21 @@ describe("the release workflow", () => {
   });
 });
 
+// 362 the page shows the version it was built with, so the build is given the one it is packed under
+describe("the version the page shows", () => {
+  it("is set before the build in the release and the site's deploy", () => {
+    for (const [name, build] of [
+      ["release.yml", "npm run build\n"],
+      ["deploy-latest.yml", "npm run build:web\n"],
+    ]) {
+      const text = read(name);
+      const set = text.indexOf("export WEB_EDITOR_VERSION=");
+      expect(set, name).toBeGreaterThan(0);
+      expect(set, name).toBeLessThan(text.indexOf(build));
+    }
+  });
+});
+
 // 35 a merge's release was cancelled by the next merge: one group per branch held them both
 describe("CI's concurrency", () => {
   it("groups a pull request by its branch and anything else by its commit", () => {
@@ -281,7 +296,7 @@ describe("CI's browser tests", () => {
   });
 });
 
-// 75 a release that passed CI asks Riki Maps for a pull request taking it into the app
+// 75 a release that passed CI is pinned in Riki Maps by a pull request
 describe("the app's update", () => {
   const release = read("release.yml");
   const update = read("update-app.yml");
@@ -293,19 +308,27 @@ describe("the app's update", () => {
     expect(release).toMatch(/release:[\s\S]*needs: check\n/);
   });
 
-  // 145 bug: `gh workflow run` needs actions: write, which the read token lacks, and failed with 403
-  it("sends Riki Maps the repository dispatch its web-editor workflow listens for", () => {
-    expect(update).toContain("gh api repos/nakedearth-maps/app-rikimaps/dispatches -f event_type=web-editor-release");
-    expect(update).not.toContain("gh workflow run");
+  // 363 bug: it dispatched to Riki Maps, which runs no Actions, so no page was pinned
+  it("opens the pull request itself, on a checkout of Riki Maps' master", () => {
+    expect(update).toContain("repository: nakedearth-maps/app-rikimaps\n          ref: master");
+    expect(update).toContain("tools/web-editor-release.sh open");
+    expect(update).not.toMatch(/gh api [^\n]*dispatches|gh workflow run/);
   });
 
   // 145 a release with no token used to warn and pass, so nobody saw the app was never asked
-  it("reaches Riki Maps with the read token, handed on by the release, and fails without it", () => {
-    expect(update).toContain("GH_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
-    expect(update).toMatch(/RIKIMAPS_READ_TOKEN:\s*\n\s*required: true/);
-    expect(update).toMatch(/RIKIMAPS_READ_TOKEN is not set[^\n]*"\s*\n\s*exit 1/);
-    expect(job).toContain("RIKIMAPS_READ_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}");
-    expect(update + job).not.toContain("RIKIMAPS_ACTIONS_TOKEN");
+  // 363 the read token cannot open a pull request, so the one that writes has its own name
+  it("writes to Riki Maps with a token of its own, handed on by the release, and fails without it", () => {
+    expect(update).toContain("GH_TOKEN: ${{ secrets.RIKIMAPS_PR_TOKEN }}");
+    expect(update).toContain("token: ${{ secrets.RIKIMAPS_PR_TOKEN }}");
+    expect(update).toMatch(/RIKIMAPS_PR_TOKEN:\s*\n\s*required: true/);
+    expect(update).toMatch(/RIKIMAPS_PR_TOKEN is not set[^\n]*"\s*\n\s*exit 1/);
+    expect(job).toContain("RIKIMAPS_PR_TOKEN: ${{ secrets.RIKIMAPS_PR_TOKEN }}");
+    expect(update + job).not.toContain("RIKIMAPS_READ_TOKEN");
+  });
+
+  // 363 each closes the older pull requests, so two at once could close each other's
+  it("runs one at a time and cuts none short", () => {
+    expect(update).toMatch(/concurrency:\s*\n\s*group: update-app\s*\n\s*cancel-in-progress: false/);
   });
 
   it("gives the called update what it asks for", () => {
@@ -395,7 +418,7 @@ describe("the core's pipeline", () => {
   });
 });
 
-// 96 the core is built by hand for any maps-core commit and kept where fetch:core finds it
+// 96 the core is built by hand for any maps-core commit, for the sum its summary prints
 describe("the core on demand", () => {
   const onDemand = read("core-on-demand.yml");
 
@@ -406,7 +429,7 @@ describe("the core on demand", () => {
     expect([...asked(onDemand)]).toEqual(["contents: read"]);
   });
 
-  it("builds the commit asked for, or the pin, and names the artifact by the commit built", () => {
+  it("builds the commit asked for, or the pin", () => {
     expect(onDemand).toContain("ASKED: ${{ inputs.ref }}");
     expect(onDemand).not.toMatch(/run:[^\n]*\$\{\{ inputs\./);
     // 218 a maps-core commit, resolved with its secret and cloned by build-core.mjs
@@ -414,14 +437,27 @@ describe("the core on demand", () => {
     expect(onDemand).toContain('gh api "repos/nakedearth-maps/app-core/commits/$REF" --jq .sha');
     expect(onDemand).toContain("MAPS_CORE_TOKEN: ${{ secrets.MAPS_CORE_READ_TOKEN }}");
     expect(onDemand).not.toContain("nakedearth-maps/app-rikimaps");
-    expect(onDemand).toContain("name: riki-core-${{ steps.commit.outputs.sha }}");
-    expect(onDemand).toContain("retention-days: 90");
+  });
+});
+
+// 364 bug: the private core was left as an artifact anyone signed in could download
+describe("the core's module", () => {
+  const uploads = (text) => text.split(/\n(?= {6}- )/).filter((step) => step.includes("actions/upload-artifact@"));
+
+  it("is uploaded by no workflow but Deploy latest's build, for a day", () => {
+    for (const file of readdirSync(path.join(process.cwd(), ".github/workflows")))
+      for (const step of uploads(read(file)).filter((each) => /riki-core|objects/.test(each))) {
+        expect(file).toBe("core.yml");
+        expect(step).toContain("if: inputs.rikimaps_ref != ''");
+        expect(step).toContain("retention-days: 1\n");
+      }
+    expect(read("deploy-latest.yml")).toContain("rikimaps_ref: ${{ needs.latest.outputs.app }}");
   });
 
-  it("is the workflow fetch:core asks for", async () => {
-    const { WORKFLOW, artifactName } = await import("./fetch-core.mjs");
-    expect(WORKFLOW).toBe("core-on-demand.yml");
-    expect(onDemand).toContain(artifactName("${{ steps.commit.outputs.sha }}"));
+  it("leaves the site packed with it for a day too", () => {
+    const [site] = uploads(read("deploy-latest.yml"));
+    expect(site).toContain("path: dist/web-site.zip*");
+    expect(site).toContain("retention-days: 1\n");
   });
 });
 
