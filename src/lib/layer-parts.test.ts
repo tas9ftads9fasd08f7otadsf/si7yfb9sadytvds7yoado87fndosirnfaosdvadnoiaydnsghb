@@ -36,15 +36,25 @@ describe("layer parts", () => {
   });
 
   // 347 the keys that place an API's points are on Styling only until they are picked
-  it("awaits a place only while the coordinates stand on Styling", () => {
-    expect(
-      awaitsPlace([section({ key: "tint", part: "styling" }), section({ key: "coordinates", part: "styling" })]),
-    ).toBe(true);
-    expect(awaitsPlace([section({ key: "coordinates", part: "data" })])).toBe(false);
-    expect(awaitsPlace([section({ key: "tint", part: "styling" })])).toBe(false);
-    expect(awaitsPlace([section({ key: "coordinates" })])).toBe(false);
-    expect(awaitsPlace([])).toBe(false);
-    expect(awaitsPlace(undefined)).toBe(false);
+  it("awaits a place here only while the coordinates stand on Styling", () => {
+    const tint = section({ key: "tint", part: "styling" });
+    const refresh = section({ key: "refresh", part: "data" });
+    expect(awaitsPlace([section({ key: "coordinates", part: "styling" }), refresh])).toBe("here");
+    expect(awaitsPlace([tint, section({ key: "coordinates", part: "data" }), refresh])).toBeNull();
+    expect(awaitsPlace([section({ key: "coordinates" })])).toBeNull();
+    expect(awaitsPlace([])).toBeNull();
+    expect(awaitsPlace(undefined)).toBeNull();
+  });
+
+  // 347 a phone that hides the look but lists no keys left Styling with an opacity alone
+  it("awaits a place on the phone where an API layer lists no look", () => {
+    const refresh = section({ key: "refresh", part: "data" });
+    const icon = section({ key: "icon", part: "general" });
+    expect(awaitsPlace([icon, refresh])).toBe("phone");
+    expect(awaitsPlace([icon, section({ kind: "details", part: "styling" }), refresh])).toBe("phone");
+    expect(awaitsPlace([icon, section({ key: "tint", part: "styling" }), refresh])).toBeNull();
+    expect(awaitsPlace([icon])).toBeNull();
+    expect(awaitsPlace([section({ key: "refresh" })])).toBeNull();
   });
 
   // 289 only the layer's light-or-dark choice is the one row

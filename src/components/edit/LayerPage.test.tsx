@@ -145,10 +145,9 @@ describe("Edit layer's card and parts", () => {
       },
       { kind: "text", key: "latitudeKey", title: "Latitude", part, layerScoped: true, value: "", keys: ["lat"] },
     ];
-    open([appearance, ...place("styling")]);
+    open(place("styling"));
     fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
     expect(screen.queryByRole("slider", { name: "Opacity" })).toBeNull();
-    expect(screen.getByRole("button", { name: /^Appearance/ })).toBeTruthy();
     const latitude = screen.getByRole("combobox", { name: "Latitude" });
     fireEvent.change(latitude, { target: { value: "{lat}" } });
     expect(sent()).toContain("latitudeKey={lat}");
@@ -160,6 +159,19 @@ describe("Edit layer's card and parts", () => {
     expect(screen.queryByRole("combobox", { name: "Latitude" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Data" }));
     expect(screen.getByRole("combobox", { name: "Latitude" })).toBeTruthy();
+  });
+
+  // 347 a phone that hides the look and lists no keys to pick says where to pick them
+  it("sends to the phone where it lists neither a look nor the place's keys", () => {
+    const refresh: OptionSection = { kind: "choice", key: "refresh", title: "Asks again", part: "data", options: [] };
+    open([refresh]);
+    expect(screen.queryByText(/Nothing places its points yet/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
+    expect(screen.getByText(/Nothing places its points yet/)).toBeTruthy();
+    expect(screen.queryByRole("slider", { name: "Opacity" })).toBeNull();
+    act(() => useViewer.setState({ layerOptions: { layers: [{ id: "T", sections: [appearance, refresh] }] } }));
+    expect(screen.queryByText(/Nothing places its points yet/)).toBeNull();
+    expect(screen.getByRole("slider", { name: "Opacity" })).toBeTruthy();
   });
 
   // 289 (3713) a layer with nothing to read keeps no Data tab

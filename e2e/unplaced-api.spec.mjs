@@ -28,7 +28,7 @@ test("an unplaced API layer asks for its keys, and its look follows them", async
   await expect(row).toContainText("Its look follows.");
   await expect(row.getByRole("slider", { name: "Opacity" })).toHaveCount(0);
   await expect(row.locator("[data-map-markers]")).toHaveCount(0);
-  await expect(row.getByRole("button", { name: /^Appearance/ })).toBeVisible();
+  await expect(row.getByRole("button", { name: /^Appearance/ })).toHaveCount(0);
 
   await type(row, "Latitude", "{lat}");
   await expect(row.locator("[data-map-markers]")).toHaveCount(0);
@@ -54,4 +54,13 @@ test("an API layer is placed by one key and its order", async ({ page }) => {
   await row.getByLabel("Order").selectOption("longitudeFirst");
   expect(new URL((await asked).url()).searchParams.get("layer")).toBe(cafes);
   await expect(row.getByLabel("Order")).toHaveValue("longitudeFirst");
+});
+
+// 347: a phone that lists no keys to pick has Styling say where they are picked.
+test("a phone that alone places the points is named on Styling", async ({ page, request }) => {
+  await phone(request, "place-on-phone");
+  const row = await openStyling(page);
+  await expect(row).toContainText("Nothing places its points yet.");
+  await expect(row.getByRole("slider", { name: "Opacity" })).toHaveCount(0);
+  await expect(row.getByLabel("Latitude", { exact: true })).toHaveCount(0);
 });

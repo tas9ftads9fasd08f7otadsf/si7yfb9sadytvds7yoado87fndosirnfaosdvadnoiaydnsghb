@@ -3651,11 +3651,12 @@ function layerOptions(each) {
     }
     if (layer.tiles) return [zoomsSection(layer), shownInSection(layer)];
     if (layer.layout) return detailsSections(layer);
+    if (layer.place && !isPlaced(layer.place)) {
+      return [...(layer.place.onPhoneAlone ? [] : placeSections(layer)), ...apiAnswerSections(layer)];
+    }
     if (layer.place) {
       const appearance = lookSections(layer).filter((one) => one.key === "appearance");
-      const look = isPlaced(layer.place)
-        ? [zoomsSection(layer), shownInSection(layer), ...apiPointSections(layer)]
-        : apiAnswerSections(layer);
+      const look = [zoomsSection(layer), shownInSection(layer), ...apiPointSections(layer)];
       return [...appearance, ...placeSections(layer), ...look];
     }
     if (layer.apiPoints) return apiPointSections(layer);
@@ -5931,6 +5932,10 @@ function testControl(route, query, response) {
         apiPoints: true,
         place: { coordinates: "decimal", latitudeKey: "", longitudeKey: "", positionKey: "", positionOrder: "" },
       });
+      break;
+    // 347: a phone whose core hides the look and lists no keys.
+    case "/__test/place-on-phone":
+      phone.maps[0].layers.find((one) => one.place).place.onPhoneAlone = true;
       break;
     // 172: the Buses layer's server (Coffee) saved version 5 over the 3 it took: Map content and Details changed.
     case "/__test/server-look":

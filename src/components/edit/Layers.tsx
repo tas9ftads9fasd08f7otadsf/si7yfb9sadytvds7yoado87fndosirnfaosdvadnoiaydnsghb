@@ -61,6 +61,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
   const picked = useViewer((state) => state.layerPart.get(layer.id) ?? "general");
   const parted = hasParts(sections);
   const parts = partsOffered(sections);
+  const awaiting = awaitsPlace(sections);
   const part = parts.includes(picked) ? picked : "general";
   // 3713: one part at a time as the app shows it; an older phone's single column keeps every control
   const shows = (each: LayerPart) => !parted || part === each;
@@ -166,7 +167,8 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
             </div>
           ) : null}
           {/* 217 TestFlight AM9d: the ground fades too, and a tile layer sets its contrast */}
-          {shows("styling") && !awaitsPlace(sections) ? (
+          {shows("styling") && awaiting === "phone" ? <p className="foot-note">{words.apiLookAwaits}</p> : null}
+          {shows("styling") && !awaiting ? (
             <>
               <label className="opacity">
                 <span>{words.opacity}</span>

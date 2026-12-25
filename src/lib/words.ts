@@ -705,6 +705,9 @@ export const ENGLISH = {
   stationsNotNetwork: "This address does not answer as a weather station network.",
   stationsNote:
     "This address answers as a weather station network. Each station shows this value; a grey one lacks it or has sent nothing for 3 hours.",
+  // 347 Styling of an API layer the phone alone can place
+  apiLookAwaits:
+    "Nothing places its points yet. Pick their latitude and longitude in Riki Maps on the phone; the look follows.",
   // 345 a station's charts under its weather card
   stationCharts: "Charts",
   stationChartsFailed: "The station's service did not answer.",
