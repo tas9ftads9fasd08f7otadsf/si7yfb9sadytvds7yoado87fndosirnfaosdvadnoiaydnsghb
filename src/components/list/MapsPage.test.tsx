@@ -4,18 +4,41 @@ import type { Device } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { MapsScreen } from "./MapsPage";
 
-const device: Device = { name: "iPad", maps: [
-  { id: "1", name: "Doprava", layers: [], role: "own", changedAt: 1_700_300_000, bytes: 1_200_000_000, category: "Transit" },
-  { id: "2", name: "Riki Maps", layers: [], role: "own", changedAt: 1_700_200_000, bytes: 854_000_000, category: "Reference" },
-  { id: "3", name: "Historická 2", layers: [], role: "view", changedAt: 1_700_100_000 },
-  { id: "4", name: "Fitness", layers: [], role: "edit", bytes: 182_000_000 }] };
+const device: Device = {
+  name: "iPad",
+  maps: [
+    {
+      id: "1",
+      name: "Doprava",
+      layers: [],
+      role: "own",
+      changedAt: 1_700_300_000,
+      bytes: 1_200_000_000,
+      category: "Transit",
+    },
+    {
+      id: "2",
+      name: "Riki Maps",
+      layers: [],
+      role: "own",
+      changedAt: 1_700_200_000,
+      bytes: 854_000_000,
+      category: "Reference",
+    },
+    { id: "3", name: "Historická 2", layers: [], role: "view", changedAt: 1_700_100_000 },
+    { id: "4", name: "Fitness", layers: [], role: "edit", bytes: 182_000_000 },
+  ],
+};
 
 const names = () => [...document.querySelectorAll("#mapsCards .map-tile .tile-name")].map((each) => each.textContent);
 
 describe("the Maps screen", () => {
   beforeEach(() => {
     resetViewer();
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     history.replaceState(null, "", "/maps");
     useViewer.setState({ device, route: { screen: "maps" }, editToken: "t" });
   });
@@ -55,7 +78,15 @@ describe("the Maps screen", () => {
 
   // 148 an older phone sends no roles, so there is nothing to filter by
   it("leaves out the filters when the phone sent no roles", () => {
-    useViewer.setState({ device: { name: "iPad", maps: [{ id: "a", name: "A", layers: [] }, { id: "b", name: "B", layers: [] }] } });
+    useViewer.setState({
+      device: {
+        name: "iPad",
+        maps: [
+          { id: "a", name: "A", layers: [] },
+          { id: "b", name: "B", layers: [] },
+        ],
+      },
+    });
     render(<MapsScreen />);
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(names()).toEqual(["A", "B"]);
@@ -65,7 +96,11 @@ describe("the Maps screen", () => {
   it("sorts by name, last changed or size from a listbox", () => {
     render(<MapsScreen />);
     fireEvent.click(screen.getByRole("button", { name: /Sort/ }));
-    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((each) => each.textContent)).toEqual(["Name", "Last changed", "Size"]);
+    expect(
+      within(screen.getByRole("listbox"))
+        .getAllByRole("option")
+        .map((each) => each.textContent),
+    ).toEqual(["Name", "Last changed", "Size"]);
     fireEvent.click(screen.getByRole("option", { name: "Last changed" }));
     expect(names()).toEqual(["Doprava", "Riki Maps", "Historická 2", "Fitness"]);
     expect(screen.queryByRole("listbox")).toBeNull();
@@ -74,14 +109,35 @@ describe("the Maps screen", () => {
     expect(names()).toEqual(["Doprava", "Riki Maps", "Fitness", "Historická 2"]);
   });
 
+  // 340 bug: the orders were plain list items no key reached or picked
+  it("offers each order as a button and gives Sort focus again", () => {
+    render(<MapsScreen />);
+    const sort = screen.getByRole("button", { name: /Sort/ });
+    fireEvent.click(sort);
+    for (const option of within(screen.getByRole("listbox")).getAllByRole("option"))
+      expect(option.tagName).toBe("BUTTON");
+    fireEvent.keyDown(screen.getByRole("option", { name: "Size" }), { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(sort);
+    fireEvent.click(sort);
+    fireEvent.click(screen.getByRole("option", { name: "Size" }));
+    expect(document.activeElement).toBe(sort);
+  });
+
   // 148 a Category filter once two or more categories exist
   it("offers a Category filter once two categories exist", () => {
     const { unmount } = render(<MapsScreen />);
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Reference" } });
     expect(names()).toEqual(["Riki Maps"]);
     unmount();
-    useViewer.setState({ device: { name: "iPad", maps: device.maps.map((each) => ({ ...each, category: undefined, role: each.role })).map(
-      (each, place) => (place === 0 ? { ...each, category: "Transit" } : each)) } });
+    useViewer.setState({
+      device: {
+        name: "iPad",
+        maps: device.maps
+          .map((each) => ({ ...each, category: undefined, role: each.role }))
+          .map((each, place) => (place === 0 ? { ...each, category: "Transit" } : each)),
+      },
+    });
     render(<MapsScreen />);
     expect(screen.queryByLabelText("Category")).toBeNull();
   });

@@ -25,4 +25,15 @@ export const partsOffered = (sections?: OptionSection[]): LayerPart[] =>
 /** What a tab holds of the phone's sections. */
 export const inPart = (sections: OptionSection[], part: LayerPart) => sections.filter((one) => onPart(one, part));
 
+const holds = (sections: OptionSection[], key: string, part: LayerPart) =>
+  sections.some((one) => one.key === key && one.part === part);
+
+/** 347 An API layer whose place is still to be picked: here by the keys listed, or on the phone alone. */
+export function awaitsPlace(sections?: OptionSection[]): "here" | "phone" | null {
+  if (!sections) return null;
+  if (holds(sections, "coordinates", "styling")) return "here";
+  // Only an API layer asks again, and one with a place always lists a look.
+  return holds(sections, "refresh", "data") && !inPart(sections, "styling").length ? "phone" : null;
+}
+
 export const isAppearance = (one: OptionSection) => one.key === "appearance" && one.kind === "choice";

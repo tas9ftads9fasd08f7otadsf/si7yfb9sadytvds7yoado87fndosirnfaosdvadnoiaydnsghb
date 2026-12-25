@@ -2,7 +2,7 @@
 
 import { type DragEvent, Fragment } from "react";
 import { groundID } from "@/lib/ground";
-import { hasParts, type LayerPart, partsOffered } from "@/lib/layer-parts";
+import { awaitsPlace, hasParts, type LayerPart, partsOffered } from "@/lib/layer-parts";
 import { movedPast, originGroups, type OriginGroup } from "@/lib/origins";
 import { heldSize } from "@/lib/size";
 import type { Portable, SharedLayer, StackLayer } from "@/lib/types";
@@ -64,6 +64,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
   const item = useArrival(layer.id, isOpen, sections != null);
   const parted = hasParts(sections);
   const parts = partsOffered(sections);
+  const awaiting = awaitsPlace(sections);
   const part = parts.includes(picked) ? picked : "general";
   // 3713: one part at a time as the app shows it; an older phone's single column keeps every control
   const shows = (each: LayerPart) => !parted || part === each;
@@ -170,7 +171,8 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
             </div>
           ) : null}
           {/* 217 TestFlight AM9d: the ground fades too, and a tile layer sets its contrast */}
-          {shows("styling") ? (
+          {shows("styling") && awaiting === "phone" ? <p className="foot-note">{words.apiLookAwaits}</p> : null}
+          {shows("styling") && !awaiting ? (
             <>
               <label className="opacity">
                 <span>{words.opacity}</span>
