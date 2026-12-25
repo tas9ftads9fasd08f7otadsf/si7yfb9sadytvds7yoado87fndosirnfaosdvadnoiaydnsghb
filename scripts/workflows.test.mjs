@@ -395,6 +395,21 @@ describe("the core's pipeline", () => {
   });
 });
 
+// 362 the page shows the version it was built with, so the build is given the one it is packed under
+describe("the version the page shows", () => {
+  it("is set before the build in the release and the site's deploy", () => {
+    for (const [name, build] of [
+      ["release.yml", "npm run build\n"],
+      ["deploy-latest.yml", "npm run build:web\n"],
+    ]) {
+      const text = read(name);
+      const set = text.indexOf("export WEB_EDITOR_VERSION=");
+      expect(set, name).toBeGreaterThan(0);
+      expect(set, name).toBeLessThan(text.indexOf(build));
+    }
+  });
+});
+
 // 96 the core is built by hand for any maps-core commit and kept where fetch:core finds it
 describe("the core on demand", () => {
   const onDemand = read("core-on-demand.yml");
