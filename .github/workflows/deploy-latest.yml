@@ -84,8 +84,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -94,15 +94,15 @@ jobs:
       # The deploy script's test runs it on a stand-in FTPS server.
       - run: sudo apt-get update -q && sudo apt-get install -y -q lftp && pip install pyftpdlib pyopenssl
       # Unlike the release, none may be missing: the site would go out without the newest core.
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: riki-core
           path: dist/riki-core
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: riki-words
           path: dist/words
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: riki-assets
           path: dist/assets
@@ -118,10 +118,11 @@ jobs:
           MAPS_CORE_REF: ${{ needs.latest.outputs.sha }}
           RIKIMAPS_REF: ${{ needs.latest.outputs.app }}
         run: |
-          export WEB_EDITOR_VERSION="$(node -p "require('./package.json').version")+core.${MAPS_CORE_REF:0:10}"
+          WEB_EDITOR_VERSION="$(node -p "require('./package.json').version")+core.${MAPS_CORE_REF:0:10}"
+          export WEB_EDITOR_VERSION
           npm run build:web
           npm run pack:web
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: web-site-latest
           path: dist/web-site.zip*

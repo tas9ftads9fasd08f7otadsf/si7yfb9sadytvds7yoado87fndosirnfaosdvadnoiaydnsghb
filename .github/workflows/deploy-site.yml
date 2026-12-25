@@ -84,11 +84,11 @@ jobs:
           fi
           echo "go=true" >> "$GITHUB_OUTPUT"
       - if: steps.ready.outputs.go == 'true'
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - if: steps.ready.outputs.go == 'true'
         run: sudo apt-get update -q && sudo apt-get install -y -q lftp php-cli
       - if: steps.ready.outputs.go == 'true' && inputs.artifact != ''
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.artifact }}
           path: dist
