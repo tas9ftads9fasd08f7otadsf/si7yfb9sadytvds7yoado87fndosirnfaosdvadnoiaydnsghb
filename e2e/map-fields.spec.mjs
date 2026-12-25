@@ -27,6 +27,7 @@ test("the side bar's maps carry their offline state and size only when the phone
   await expect(bratislava.locator(".pill-tag")).toHaveCount(0);
 });
 
+// 371 Bratislava is from a repository, which its card says by a pill of its own
 // 128 the Maps tab's pills and style chips, 148 on the Maps screen's cards: a chip opens the style by its id
 test("the Maps screen's card draws the pills, and a style chip opens that style's address", async ({ page }) => {
   await openViewer(page, "/e/7q4-k29");
@@ -37,7 +38,7 @@ test("the Maps screen's card draws the pills, and a style chip opens that style'
   await expect(tatras.locator(".style-chip")).toHaveText(["Summer", "Winter"]);
   await expect(tatras.getByRole("link", { name: "Winter" })).toHaveAttribute("href", `/maps/${TATRAS}/style/${WINTER}`);
   const bratislava = page.locator("#mapsCards .map-tile", { hasText: "Bratislava" });
-  await expect(bratislava.locator(".pill-tag, .style-chip")).toHaveCount(0);
+  await expect(bratislava.locator(".pill-tag:not([data-repository]), .style-chip")).toHaveCount(0);
 
   await tatras.getByRole("link", { name: "Winter" }).click();
   await expect(page).toHaveURL(new RegExp(`/maps/${TATRAS}/style/${WINTER}`));
