@@ -11,6 +11,9 @@ import type {
   Packages,
   Portable,
   RoadSigns,
+  ServerLayerPage,
+  ServerList,
+  ServerPick,
   ShareRole,
 } from "@/lib/types";
 import { BASE } from "./base";
@@ -133,6 +136,30 @@ export interface PeopleRead {
   linkRole: ShareRole | null;
 }
 
+/** 346 What `riki_servers` is asked: no action lists the servers. */
+export interface ServersAsk {
+  rows: CoreRow[];
+  action?: "edit" | "duplicate" | "delete" | "add-layer" | "remove-layer";
+  server?: string;
+  query?: Record<string, string>;
+}
+
+/** 346 The servers after a change, and the rows to write and remove, both empty on a list. */
+export interface ServersSaid extends ServerList {
+  database: "private" | "shared";
+  zone: string;
+  write: CoreWrite[];
+  /** Record names. */
+  remove: string[];
+}
+
+/** 346 A call the core would not do, in its own words where it has them. */
+export interface CoreRefusal {
+  refused: string;
+  status?: number;
+  said?: string;
+}
+
 /** The rules of the maps, as `riki-core.wasm` answers them; none of them is written again here. */
 export interface Core {
   maps(rows: CoreRow[]): Device;
@@ -205,6 +232,18 @@ export interface Core {
     layer: string,
     values: Record<string, string>,
   ): DetailsSheet | null | { refused: string; status?: number; said?: string };
+  /** 346 False in a module from before maps-core 565, whose calls below throw `CoreNotReady`. */
+  hasServers: boolean;
+  /** 346 The saved servers, listed or changed. */
+  servers(ask: ServersAsk): ServersSaid | CoreRefusal;
+  /** 346 One server's layer and the maps that took it. */
+  serverLayer(rows: CoreRow[], server: string, layer: string, service?: string): ServerLayerPage | CoreRefusal;
+  /** 346 The ticked server layers made for the map, which `apply` then adds. */
+  serverLayers(rows: CoreRow[], mapID: string, picks: ServerPick[]): { layers: unknown[] } | CoreRefusal;
+  /** 346 One server, or all, as a .servson without header values. */
+  serverFile(rows: CoreRow[], server?: string): MapsonFile | CoreRefusal;
+  /** 346 A .servson's servers the account lacks, as `servers` answers. */
+  importServers(rows: CoreRow[], text: string): ServersSaid | CoreRefusal;
 }
 
 /** 201 The rows an arrangement changes, and the list as it stands after. */
@@ -300,6 +339,11 @@ export interface CoreExports {
   riki_import?(pointer: number, length: number): number;
   /** 234 In modules from maps-core 35 on (ABI 0.21.0). */
   riki_details?(pointer: number, length: number): number;
+  /** 346 These four are in modules from maps-core 565 on. */
+  riki_servers?(pointer: number, length: number): number;
+  riki_server_layer?(pointer: number, length: number): number;
+  riki_server_layers?(pointer: number, length: number): number;
+  riki_server_file?(pointer: number, length: number): number;
 }
 
 type Call =
@@ -324,7 +368,11 @@ type Call =
   | "riki_delete"
   | "riki_new_map"
   | "riki_import"
-  | "riki_details";
+  | "riki_details"
+  | "riki_servers"
+  | "riki_server_layer"
+  | "riki_server_layers"
+  | "riki_server_file";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -385,6 +433,13 @@ export function coreOf(exports: CoreExports): Core {
     newMap: (rows, name) => callJSON(exports, "riki_new_map", { rows, name }),
     importMap: (rows, text, allowUnsigned) => callJSON(exports, "riki_import", { rows, text, allowUnsigned }),
     details: (rows, mapID, layer, values) => callJSON(exports, "riki_details", { rows, id: mapID, layer, values }),
+    hasServers: typeof exports.riki_servers === "function",
+    servers: (ask) => callJSON(exports, "riki_servers", ask),
+    serverLayer: (rows, server, layer, service) =>
+      callJSON(exports, "riki_server_layer", { rows, server, layer, service }),
+    serverLayers: (rows, mapID, picks) => callJSON(exports, "riki_server_layers", { rows, id: mapID, picks }),
+    serverFile: (rows, server) => callJSON(exports, "riki_server_file", { rows, server }),
+    importServers: (rows, text) => callJSON(exports, "riki_server_file", { rows, text }),
   };
 }
 

@@ -1,0 +1,54 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: "17 4 * * *"
+    commit-message:
+      prefix: dependency
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      next:
+        patterns: ["next", "eslint-config-next"]
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Held until checked against what the phone serves; security updates still come.
+      - dependency-name: maplibre-gl
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      - dependency-name: "@maplibre/maplibre-gl-style-spec"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
+      # Its types follow the Node the repo runs on, not the newest one.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: composer
+    directory: /server
+    schedule:
+      interval: cron
+      cronjob: "17 4 * * *"
+    commit-message:
+      prefix: dependency
+    groups:
+      composer-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: "17 4 * * *"
+    commit-message:
+      prefix: dependency
+    groups:
+      actions:
+        patterns: ["*"]

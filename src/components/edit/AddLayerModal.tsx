@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { forgetArrival, useArrival } from "@/store/arrivals";
 import { toggleAddingPackages, useViewer } from "@/store/viewer";
 import { MarkTile } from "../ui/MarkTile";
 import { Modal } from "../ui/Modal";
@@ -33,6 +34,16 @@ export function AddLayerModal() {
   const style = useViewer((state) => state.portable?.styles?.find((each) => each.id === state.styleID)?.name);
   const sources = addSources();
   const [source, setSource] = useState<AddSource>(sources[0] ?? "tile");
+  const arrivals = useArrival((state) => state.count);
+  const arrived = useArrival((state) => state.source);
+  const [seen, setSeen] = useState(arrivals);
+  if (arrivals !== seen) {
+    setSeen(arrivals);
+    if (arrived) setSource(arrived);
+  }
+  useEffect(() => {
+    if (!isOpen) forgetArrival();
+  }, [isOpen]);
   if (!isOpen) return null;
   const shown = sources.includes(source) ? source : (sources[0] ?? "tile");
   return (
@@ -70,7 +81,7 @@ export function AddLayerModal() {
             </button>
           </div>
           <div className="source-part" id="addLayerPart">
-            <AddLayer source={shown} />
+            <AddLayer key={arrivals} source={shown} />
           </div>
         </div>
       </div>

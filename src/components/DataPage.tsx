@@ -6,6 +6,7 @@ import { heldSize } from "@/lib/size";
 import type { Region, SharedLayer } from "@/lib/types";
 import { filledIn } from "@/lib/words";
 import { downloadRegion, go, loadRegionList, loadServers, offers, openServer, useViewer } from "@/store/viewer";
+import { ServerImport } from "./Servers";
 import { MarkTile } from "./ui/MarkTile";
 
 interface Row {
@@ -203,6 +204,11 @@ export function DataPage() {
               </span>
             </div>
           ))
+        ) : tab === "servers" && servers && !offers("serverReading") ? (
+          <div className="empty">
+            {words.noServers}
+            <ServerImport id="dataImportServers" />
+          </div>
         ) : (
           <div className="empty">{words.noneHere}</div>
         )}
