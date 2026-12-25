@@ -130,6 +130,50 @@ describe("Edit layer's card and parts", () => {
     expect(screen.queryByRole("slider", { name: "Opacity" })).toBeNull();
   });
 
+  // 347 (3712) an API layer with no place had a tab of nothing but its opacity
+  it("asks for the place's keys instead of a look, then shows the look", () => {
+    const sent = asked();
+    const place = (part: "styling" | "data"): OptionSection[] => [
+      {
+        kind: "choice",
+        key: "coordinates",
+        title: "Coordinates",
+        part,
+        layerScoped: true,
+        value: "decimal",
+        options: [],
+      },
+      { kind: "text", key: "latitudeKey", title: "Latitude", part, layerScoped: true, value: "", keys: ["lat"] },
+    ];
+    open(place("styling"));
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
+    expect(screen.queryByRole("slider", { name: "Opacity" })).toBeNull();
+    const latitude = screen.getByRole("combobox", { name: "Latitude" });
+    fireEvent.change(latitude, { target: { value: "{lat}" } });
+    expect(sent()).toContain("latitudeKey={lat}");
+
+    act(() =>
+      useViewer.setState({ layerOptions: { layers: [{ id: "T", sections: [appearance, ...place("data")] }] } }),
+    );
+    expect(screen.getByRole("slider", { name: "Opacity" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Latitude" })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Data" }));
+    expect(screen.getByRole("combobox", { name: "Latitude" })).toBeTruthy();
+  });
+
+  // 347 a phone that hides the look and lists no keys to pick says where to pick them
+  it("sends to the phone where it lists neither a look nor the place's keys", () => {
+    const refresh: OptionSection = { kind: "choice", key: "refresh", title: "Asks again", part: "data", options: [] };
+    open([refresh]);
+    expect(screen.queryByText(/Nothing places its points yet/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Styling" }));
+    expect(screen.getByText(/Nothing places its points yet/)).toBeTruthy();
+    expect(screen.queryByRole("slider", { name: "Opacity" })).toBeNull();
+    act(() => useViewer.setState({ layerOptions: { layers: [{ id: "T", sections: [appearance, refresh] }] } }));
+    expect(screen.queryByText(/Nothing places its points yet/)).toBeNull();
+    expect(screen.getByRole("slider", { name: "Opacity" })).toBeTruthy();
+  });
+
   // 289 (3713) a layer with nothing to read keeps no Data tab
   it("offers no Data tab where nothing stands on it", () => {
     open([appearance, darken]);
