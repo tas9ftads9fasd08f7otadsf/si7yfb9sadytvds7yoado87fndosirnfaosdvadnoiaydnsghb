@@ -1,11 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 const GREEN = "rgb(52, 199, 89)";
 // 90 the design's red
-const RED = "rgb(201, 48, 44)";
+const RED = "rgb(184, 44, 40)";
 
 // 40 the dot by the phone's name follows the page's beat: green, red once it fails, green again
 test("the dot by the phone's name is green while it answers and red while it does not", async ({ page }) => {
@@ -30,7 +32,9 @@ test("the dot by the phone's name is green while it answers and red while it doe
 test("a lost phone is announced, and the page reconnects by itself and says so", async ({ page, request }) => {
   await openViewer(page);
   await expect(page.locator("#offline")).toHaveCount(0);
-  await page.evaluate(() => { window.neverReloaded = true; });
+  await page.evaluate(() => {
+    window.neverReloaded = true;
+  });
 
   await page.route("**/web/session", (route) => route.abort());
   await expect(page.locator("#offline")).toHaveText("Not connectedTrying to reconnect…", { timeout: 8000 });

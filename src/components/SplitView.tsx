@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { borderAt } from "@/lib/split";
 import { moveSplit, pickSplitMap, setSplitLayerShown, showSplit, useViewer } from "@/store/viewer";
+import { foldsOnEscape } from "./ui/fold";
 import { Sym } from "./ui/Sym";
 
 /** AEzw Screens that cover the map leave the split to the map behind them. */
@@ -96,7 +97,12 @@ export function SplitOverlay() {
           if (step) moveSplit(borderAt((split.at + step) * 100, 0, 100));
         }}
       />
-      <div id="splitLayers" ref={box} style={{ left: `calc(${left} + 12px)` }}>
+      <div
+        id="splitLayers"
+        ref={box}
+        style={{ left: `calc(${left} + 12px)` }}
+        onKeyDown={foldsOnEscape(isOpen, () => setOpen(false))}
+      >
         <button
           type="button"
           className="glass"
@@ -108,20 +114,22 @@ export function SplitOverlay() {
           {words.layers}
         </button>
         {isOpen ? (
-          <ul role="dialog" aria-label={words.layers} className="glass">
-            {(split.portable?.stack ?? []).map((layer) => (
-              <li key={layer.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={!split.hidden.has(layer.id)}
-                    onChange={(event) => setSplitLayerShown(layer.id, event.target.checked)}
-                  />
-                  {layer.name}
-                </label>
-              </li>
-            ))}
-          </ul>
+          <div role="dialog" aria-label={words.layers} className="glass">
+            <ul>
+              {(split.portable?.stack ?? []).map((layer) => (
+                <li key={layer.id}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!split.hidden.has(layer.id)}
+                      onChange={(event) => setSplitLayerShown(layer.id, event.target.checked)}
+                    />
+                    {layer.name}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </div>
     </div>
