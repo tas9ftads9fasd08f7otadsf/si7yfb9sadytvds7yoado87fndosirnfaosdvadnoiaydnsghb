@@ -6,6 +6,9 @@ import { go, loadSaved, offers, showSide, toggleSide, useViewer } from "@/store/
 import { Link } from "./ui/Link";
 import { Sym } from "./ui/Sym";
 
+/** The build's own version, which next.config.ts writes in. */
+const EDITOR_VERSION = process.env.NEXT_PUBLIC_EDITOR_VERSION;
+
 type Item = "map" | "search" | "saved" | "maps" | "data" | "servers" | "settings";
 
 /** The item lit for a screen. */
@@ -136,6 +139,7 @@ export function NavRail() {
       >
         <Sym name="gearshape" />
       </Link>
+      {EDITOR_VERSION ? <small id="editorVersion">v{EDITOR_VERSION}</small> : null}
     </nav>
   );
 }

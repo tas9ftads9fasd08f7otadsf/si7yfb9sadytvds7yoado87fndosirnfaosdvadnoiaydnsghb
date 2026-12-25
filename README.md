@@ -8,6 +8,8 @@ Riki Maps app ships inside itself; nothing here runs on a server.
 - One source builds two targets (rikimaps' `.planning/web-icloud.md`): the phone's page, the
   default, and the iCloud site, `RIKI_TARGET=web`. The store and screens ask `@backend`, which
   `next.config.ts` points at `src/targets/<target>/`; the other target is never bundled.
+- The rail's foot shows the version, `WEB_EDITOR_VERSION` at `next build` (else `package.json`'s), so set the
+  same one for the build and the pack.
 - `next build` writes a static export to `out/`. The page lives at `/`, its assets under `/web/app/`.
 - `npm run pack` cuts that to `dist/WebEditor.bundle` and adds `web-editor.json` (the version, and
   what the app's tests hold a served style against) and the `Info.plist` an App Store upload expects.
