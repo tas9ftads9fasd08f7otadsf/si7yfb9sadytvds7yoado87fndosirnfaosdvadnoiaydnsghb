@@ -431,6 +431,8 @@ export const ENGLISH = {
   noPicture: "There is no picture of this layer to be had.",
   previewZoomIn: "Zoom in",
   previewZoomOut: "Zoom out",
+  previewMoves: "Preview. Arrow keys move it, plus and minus zoom.",
+  previewEmpty: "It holds nothing here. Move or zoom out.",
   serverForm: "Server",
   headers: "Headers",
   addHeader: "Add header",

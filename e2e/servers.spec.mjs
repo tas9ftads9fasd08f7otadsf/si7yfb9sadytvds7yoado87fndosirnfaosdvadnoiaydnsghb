@@ -87,6 +87,72 @@ test("Change on a layer's page goes back to the servers, the tick kept", async (
   await expect(zbgis.getByRole("button", { name: /Orthophoto/ })).toHaveAttribute("aria-pressed", "true");
 });
 
+/** Parcels C's own page in Add layer, its picture drawn. */
+async function openPreview(page) {
+  await openServers(page);
+  const zbgis = page.locator("[data-server='0D5E1F00-0000-4000-8000-000000000002']");
+  await zbgis.getByRole("button", { name: /Parcels C/ }).click();
+  await zbgis.getByRole("button", { name: "Adjust before adding" }).click();
+  await expect(tileOf(page, "7/70/44")).toHaveClass(/drawn/);
+  return page.getByRole("application", { name: /^Preview/ });
+}
+const tileOf = (page, tile) => page.locator(`#serverLayerPreview .tile[data-tile='${tile}']`);
+
+// 367: the picture moved with a mouse alone; its focus shows on the frame.
+test("a layer's picture is reached by Tab and moved by the arrow keys", async ({ page }) => {
+  const picture = await openPreview(page);
+  await page.locator("#serverLayerBack").focus();
+  await page.keyboard.press("Tab");
+  await expect(picture).toBeFocused();
+  const frame = page.locator("#serverLayerPreview .preview-frame");
+  await expect(frame).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  await expect(tileOf(page, "7/75/45")).toHaveClass(/drawn/);
+  await expect(tileOf(page, "7/70/44")).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#serverLayerPreview").getByRole("button", { name: "Zoom in" })).toBeFocused();
+  await expect(frame).toHaveCSS("outline-style", "none");
+});
+
+// 367: a finger slides the picture and leaves the window under it where it was.
+test("a layer's picture is moved by a finger", async ({ page }) => {
+  await openPreview(page);
+  const touch = await page.context().newCDPSession(page);
+  await page.locator("#serverLayerPreview .preview-frame").scrollIntoViewIfNeeded();
+  const box = await page.locator("#serverLayerPreview .preview-frame").boundingBox();
+  const at = (x, y) => [{ x: box.x + x, y: box.y + y }];
+  const side = box.width / 5;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(side * 3, 60) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(side * 2, 80) });
+  await expect(page.locator("#serverLayerPreview .preview-tiles")).toHaveCSS("translate", /^-/);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(side, 60) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(tileOf(page, "7/74/44")).toHaveClass(/drawn/);
+  await expect(page.locator("#serverLayerPreview .preview-tiles")).toHaveCSS("translate", "none");
+});
+
+// 367: Live and Features show the shapes, Image the picture; ground with none says so, as the app does.
+test("a layer's picture shows what it would be taken as", async ({ page }) => {
+  await openPreview(page);
+  const type = (tile) => page.evaluate(async (name) => {
+    const css = document.querySelector(`#serverLayerPreview .tile[data-tile='${name}']`).style.backgroundImage;
+    return (await (await fetch(css.slice(5, -2))).blob()).type;
+  }, tile);
+  expect(await type("7/70/44")).toBe("image/svg+xml");
+  await page.locator("#serverLayerTake").getByRole("radio", { name: "Image" }).click();
+  await expect(tileOf(page, "7/70/44")).toHaveClass(/drawn/);
+  expect(await type("7/70/44")).toBe("image/png");
+  await page.locator("#serverLayerTake").getByRole("radio", { name: "Features" }).click();
+  await expect(tileOf(page, "7/70/44")).toHaveClass(/drawn/);
+  const zoomIn = page.locator("#serverLayerPreview").getByRole("button", { name: "Zoom in" });
+  await zoomIn.click();
+  await zoomIn.click();
+  await expect(page.locator("#serverLayerPreview").getByRole("status")).toHaveText("It holds nothing here. Move or zoom out.");
+});
+
 // 190: the app's preview and Read again: the phone reads the layer, then draws each tile with its keys.
 test("a layer's page reads it, draws its picture, and reads it again", async ({ page }) => {
   await openServers(page);

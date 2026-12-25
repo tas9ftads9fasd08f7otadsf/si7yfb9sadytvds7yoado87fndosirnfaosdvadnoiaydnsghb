@@ -1402,14 +1402,16 @@ export async function readServerLayer(server: string, { layer, service }: Server
   return answer?.ok ? answer.value : { works: false, said: answer?.said ?? "" };
 }
 
-/** 190 One tile of the picture, drawn by the phone with its keys; nothing when it has none. */
+/** 190 One tile of the picture, drawn by the phone with its keys; null when it has none, undefined when it did not answer. */
 export async function serverPreviewTile(
   server: string,
   { layer, service }: ServerLayerKey,
   tile: { z: number; x: number; y: number },
-): Promise<Blob | null> {
-  const answer = await editing(() => backend.serverPreviewTile(server, layer, service, tile), { quiet: true });
-  return answer?.ok ? answer.value : null;
+  take?: string,
+): Promise<Blob | null | undefined> {
+  const answer = await editing(() => backend.serverPreviewTile(server, layer, service, tile, take), { quiet: true });
+  if (answer?.ok) return answer.value;
+  return answer?.status === 404 ? null : undefined;
 }
 
 export async function loadServerLayer(

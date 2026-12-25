@@ -31,6 +31,12 @@ const PIXEL = Buffer.from(
   "base64",
 );
 
+/** 367: a tile of `PeerWebServerPreviewShapes`: an area, a line and a dot in the server's colour. */
+const SHAPES = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" stroke="#1A73E8" \
+stroke-linecap="round" stroke-linejoin="round"><g fill="#1A73E8" fill-opacity="0.28" fill-rule="evenodd" \
+stroke-width="6"><path d="M96 80L330 60L350 250L120 290Z"/></g><g fill="none" stroke-width="8">\
+<path d="M0 400L180 350L512 400"/></g><g fill="#1A73E8" stroke="none"><circle cx="420" cy="180" r="18"/></g></svg>`;
+
 // 93 With REAL_MAP=1 the Riki Maps map comes first, over the regions scripts/real-region.mjs downloaded.
 const REAL_ROOT = path.join(HERE, "real");
 const realMaps = () => (process.env.REAL_MAP ? [readRealMap(path.join(HERE, "fixtures", "riki-maps.mapson"))] : []);
@@ -4952,6 +4958,10 @@ async function answer(request, response) {
     const server = heldServers().find((each) => each.id === url.searchParams.get("server"));
     if (!server) return send(response, 404, "");
     if (url.searchParams.has("z")) {
+      // 367: a take of features is drawn by the phone as shapes, and ground that holds none is a 404
+      if (["live", "features"].includes(url.searchParams.get("take"))) {
+        return Number(url.searchParams.get("z")) > 8 ? send(response, 404, "") : send(response, 200, SHAPES, "image/svg+xml");
+      }
       return send(response, 200, PIXEL, "image/png");
     }
     if ((server.address ?? "").includes("silent")) return json(response, { works: false, said: "Server replied 404" });
