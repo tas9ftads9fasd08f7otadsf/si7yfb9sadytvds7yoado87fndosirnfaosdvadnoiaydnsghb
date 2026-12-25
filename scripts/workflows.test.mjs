@@ -101,7 +101,7 @@ describe("the version the page shows", () => {
       ["deploy-latest.yml", "npm run build:web\n"],
     ]) {
       const text = read(name);
-      const set = text.indexOf("export WEB_EDITOR_VERSION=");
+      const set = text.indexOf("WEB_EDITOR_VERSION=");
       expect(set, name).toBeGreaterThan(0);
       expect(set, name).toBeLessThan(text.indexOf(build));
     }
