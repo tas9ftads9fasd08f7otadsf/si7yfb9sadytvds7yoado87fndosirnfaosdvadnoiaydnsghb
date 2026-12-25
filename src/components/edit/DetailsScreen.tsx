@@ -19,7 +19,8 @@ export function DetailsScreen() {
   }, [layerID, loaded, mapID]);
   if (route.screen !== "details") return null;
   const section = found?.sections.find((each) => each.kind === "details");
-  const back = () => go({ screen: "edit", map: route.map, tab: "layers" });
+  const back = () => 
+    go({ screen: "edit", map: route.map, tab: "layers", layer: route.layer, part: "details" });
   const id = found?.id ?? route.layer;
   return (
     <main id="details" aria-labelledby="detailsTitle">

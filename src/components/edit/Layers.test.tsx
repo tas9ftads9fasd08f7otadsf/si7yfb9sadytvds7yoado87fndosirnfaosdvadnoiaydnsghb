@@ -173,12 +173,13 @@ describe("Layers", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Trails server/ }));
     // 94 a row's moves are in its settings, under the › at its end
     fireEvent.click(screen.getByRole("button", { name: "Options Trails" }));
+    const isOff = (name: string) => (screen.getByRole("button", { name }) as HTMLButtonElement).disabled;
+    expect([isOff("Move up"), isOff("Move down")]).toEqual([true, false]);
+    // 366 the address names one layer, so opening another closes the first
     fireEvent.click(screen.getByRole("button", { name: "Options Huts" }));
-    const ups = screen.getAllByRole("button", { name: "Move up" });
-    const downs = screen.getAllByRole("button", { name: "Move down" });
-    expect(ups.map((button) => (button as HTMLButtonElement).disabled)).toEqual([true, false]);
-    expect(downs.map((button) => (button as HTMLButtonElement).disabled)).toEqual([false, true]);
-    fireEvent.click(downs[0] as HTMLElement);
+    expect([isOff("Move up"), isOff("Move down")]).toEqual([false, true]);
+    fireEvent.click(screen.getByRole("button", { name: "Options Trails" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move down" }));
     expect(decodeURIComponent(String(asked.mock.calls[0]?.[0]))).toContain("order=B,H,T");
   });
 

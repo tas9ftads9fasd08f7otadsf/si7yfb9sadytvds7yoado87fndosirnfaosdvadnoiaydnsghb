@@ -11,6 +11,7 @@ import {
   change,
   groupByOrigin,
   offers,
+  openLayerOf,
   removeLayer,
   shownMapOf,
   showLayerPart,
@@ -30,6 +31,7 @@ import { LayerTaps } from "./LayerTaps";
 import { LayerCard, LayerTabs } from "./LayerPage";
 import { OptionsPanel } from "./OptionsPanel";
 import { SendToServers } from "./SendToServers";
+import { useArrival, useUnfoldedOrigin } from "./useOpenLayer";
 
 /** 141 The kind, and beside it what the phone holds of the layer where it sent a size. */
 const kindLine = (listed: SharedLayer) => [listed.kind, heldSize(listed.bytes)].filter(Boolean).join(" \u00B7 ");
@@ -56,9 +58,10 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
   const serverLook = useViewer(
     (state) => state.layerOptions?.layers.find((each) => each.id.toUpperCase() === layer.id.toUpperCase())?.serverLook,
   );
-  const isOpen = useViewer((state) => state.optionsOpen.has(layer.id));
+  const isOpen = useViewer((state) => openLayerOf(state) === layer.id.toUpperCase());
   const mapName = useViewer((state) => shownMapOf(state)?.name);
-  const picked = useViewer((state) => state.layerPart.get(layer.id) ?? "general");
+  const picked = useViewer((state) => (isOpen && state.route.screen === "edit" && state.route.part) || "general");
+  const item = useArrival(layer.id, isOpen, sections != null);
   const parted = hasParts(sections);
   const parts = partsOffered(sections);
   const part = parts.includes(picked) ? picked : "general";
@@ -87,6 +90,7 @@ function LayerRow({ layer, listed, movable, peers }: RowProps) {
   };
   return (
     <div
+      ref={item}
       className={isOpen ? "layer-item open" : "layer-item"}
       data-layer={layer.id}
       onDragOver={(event) => {
@@ -286,6 +290,8 @@ export function Layers({ portable }: { portable: Portable }) {
   // 3083: the list's own switch, as the app's header has; the phone keeps it to its layer cap.
   const switchable = stack.filter((layer) => layer.id.toUpperCase() !== ground);
   const allOn = switchable.length > 0 && switchable.every((layer) => !hidden.has(layer.id));
+  const groups = grouping?.groupsByOrigin ? originGroups(sharedLayers) : null;
+  useUnfoldedOrigin(groups);
   const row = (listed: SharedLayer, peers: string[]) => {
     const layer = byID.get(listed.id.toUpperCase());
     if (!layer || listed.id.toUpperCase() === ground) {
@@ -333,8 +339,8 @@ export function Layers({ portable }: { portable: Portable }) {
             />
           </div>
         ) : null}
-        {grouping?.groupsByOrigin
-          ? originGroups(sharedLayers).map((group) => {
+        {groups
+          ? groups.map((group) => {
               const isOpen = originsOpen.has(group.origin.key);
               const peers = group.layers.map((layer) => layer.id).filter((id) => movable.includes(id));
               return (
