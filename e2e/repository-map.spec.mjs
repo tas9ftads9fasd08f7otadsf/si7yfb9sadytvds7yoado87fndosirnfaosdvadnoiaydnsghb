@@ -24,10 +24,11 @@ test("the Maps screen names each repository map's origin and marks the one chang
   const gitlab = tile(page, "Rail from GitLab");
   await expect(gitlab.locator("[data-repository=gitlab]")).toHaveText("From GitLab · transit/rail");
   await expect(gitlab.locator("[data-changed-here]")).toHaveText("Changed here");
-  await expect(page.locator("#mapsCards [data-repository]")).toHaveCount(2);
+  // Bratislava, a map of the stand-in phone, is the third
+  await expect(page.locator("#mapsCards [data-repository]")).toHaveCount(3);
 });
 
-// 332: Edit map's General tab lists the origin, links to the file on its host and says changes go back from the phone.
+// 332: Edit map's General tab lists the origin, links to the file on its host and says changes go back from the app.
 test("Edit map lists the origin with a link to the file", async ({ page }) => {
   await openViewer(page, "/e/7q4-k29");
   await showAllMaps(page);
@@ -47,7 +48,23 @@ test("Edit map lists the origin with a link to the file", async ({ page }) => {
   );
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(page.locator("#editBody")).toContainText("done in the app on the phone");
+  await expect(page.locator("#editBody")).toContainText("from the app");
+});
+
+// 371: a phone that tells the repository in its listing alone; the card follows an edit there too.
+test("a map known only by the listing is marked changed here by an edit", async ({ page }) => {
+  await openViewer(page, "/e/7q4-k29");
+  await showAllMaps(page);
+  await page.locator("#others .row", { hasText: "Tatras from GitHub" }).click();
+  await expect(page.locator("#current .hero b")).toHaveText("Tatras from GitHub");
+  await page.locator("#editButton").click();
+  await editTab(page, "General");
+  const card = page.locator("#repositoryOrigin");
+  await expect(card).toContainText("Same as in the repository");
+  const note = page.getByLabel("Note", { exact: true });
+  await note.fill("Ridge walks");
+  await note.blur();
+  await expect(card).toContainText("Changed here");
 });
 
 // 332: a map from no repository has no such card.

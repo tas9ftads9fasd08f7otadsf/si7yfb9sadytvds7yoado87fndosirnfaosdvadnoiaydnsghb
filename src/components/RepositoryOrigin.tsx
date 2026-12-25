@@ -1,9 +1,10 @@
 "use client";
 
-import type { RepositoryOrigin, SharedMap } from "@/lib/types";
-import { repositoryLink, repositoryPlace } from "@/lib/repository";
+import type { Portable, RepositoryOrigin, SharedMap } from "@/lib/types";
+import { originOf, repositoryPlace } from "@/lib/repository";
 import { filledIn } from "@/lib/words";
-import { shownMapOf, useViewer } from "@/store/viewer";
+import { useViewer } from "@/store/viewer";
+import { Sym } from "./ui/Sym";
 
 const hostWord = (words: Record<string, string | undefined>, origin: RepositoryOrigin) =>
   origin.host === "github" ? words.repositoryGitHub : words.repositoryGitLab;
@@ -28,16 +29,17 @@ export function RepositoryPill({ shared }: { shared: SharedMap }) {
   );
 }
 
-/** 332 Edit map's row of host, repository, branch and file, linked to the file on its host. */
-export function RepositoryDetails() {
+/** 371 Edit map's card of a repository map: its host, repository, branch and file, and whether it differs. */
+export function RepositoryCard({ portable }: { portable: Portable }) {
   const words = useViewer((state) => state.words);
-  const origin = useViewer((state) => shownMapOf(state)?.repository);
+  const device = useViewer((state) => state.device);
+  const origin = originOf(portable, device);
   if (!origin) return null;
   const host = hostWord(words, origin);
   return (
     <>
-      <h2 className="title">{words.repository}</h2>
-      <div className="card" id="repositoryOrigin">
+      <h2 className="title">{words.originTitle}</h2>
+      <div className="card" id="repositoryOrigin" data-changed={origin.changedHere}>
         <div className="field">
           <label>{words.repositoryHost}</label>
           <span data-repository-host>{host}</span>
@@ -54,24 +56,27 @@ export function RepositoryDetails() {
           <label>{words.repositoryPath}</label>
           <span data-repository-path>{origin.path}</span>
         </div>
-        <div className="field">
-          <a
-            href={repositoryLink(origin)}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={repositoryPlace(origin)}
-            data-repository-link
-          >
-            {filledIn(words.repositoryOpen ?? "", "host", host ?? "")}
-          </a>
+        <div className="field" data-repository-state>
+          <span>
+            <Sym name={origin.changedHere ? "pencil" : "checkmark"} />{" "}
+            {origin.changedHere ? words.repositoryChangedHere : words.originSame}
+          </span>
         </div>
-        {origin.changedHere ? (
+        {origin.url ? (
           <div className="field">
-            <span data-changed-here>{words.repositoryChangedHere}</span>
+            <a
+              href={origin.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={repositoryPlace(origin)}
+              data-repository-link
+            >
+              {filledIn(words.repositoryOpen ?? "", "host", host ?? "")}
+            </a>
           </div>
         ) : null}
       </div>
-      <div className="foot-note">{words.repositoryNote}</div>
+      <div className="foot-note">{origin.changedHere ? words.originChangedNote : words.originSameNote}</div>
     </>
   );
 }

@@ -962,7 +962,7 @@ function catalog() {
       name: each.name,
       symbol: each.symbol,
       category: each.category,
-      repository: each.repository,
+      repository: listedOrigin(each),
       iconTintHex: each.iconTintHex,
       revision: each.revision,
       minimumVersion: each.minimumVersion,
@@ -1002,6 +1002,15 @@ function newFields(each) {
     bytes: each.bytes,
     changedAt: each.changedAt,
   };
+}
+
+// 371 The phone tells a taken map's repository in its listing too, from the same record as the map's `origin`.
+function listedOrigin(each) {
+  const { origin, repository: listed } = each;
+  if (listed) return { ...listed, changedHere: listed.changedHere || each.revision > 1 };
+  if (!origin) return undefined;
+  const { host, repository, branch, path } = origin;
+  return { host, name: repository, branch, path, changedHere: each.revision > origin.takenRevision };
 }
 
 // 332: two maps taken from repositories, as the phone lists them: github.com, and a self-hosted GitLab edited here.

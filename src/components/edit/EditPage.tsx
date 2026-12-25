@@ -16,9 +16,8 @@ import {
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
 import { Availability } from "./Availability";
-import { RepositoryDetails } from "../RepositoryOrigin";
+import { RepositoryCard } from "../RepositoryOrigin";
 import { Category } from "./Category";
-import { RepositoryOrigin } from "./RepositoryOrigin";
 import { CoverageCard } from "./CoverageCard";
 import { Credits } from "./Credits";
 import { DeleteMap } from "./DeleteMap";
@@ -149,7 +148,7 @@ function EditFields() {
             <Languages portable={portable} />
           </div>
           <Category portable={portable} />
-          <RepositoryOrigin portable={portable} />
+          <RepositoryCard portable={portable} />
           <MapKeys />
           <div className="list map-actions">
             {offers("duplicateMap") ? (
@@ -175,7 +174,6 @@ function EditFields() {
           {switches ? <Availability switches={switches} /> : null}
           {switches?.lock ? <Lock lock={switches.lock} /> : null}
           <Credits />
-          <RepositoryDetails />
         </>
       );
   }

@@ -7,7 +7,6 @@ import { CoreNotReady, NotOnSite, type Answer, type ChangedElsewhere, type Featu
 import type { Edit, Shelving } from "@/lib/edit";
 import type { LayerPart } from "@/lib/layer-parts";
 import { HEARTBEAT_EVERY, PLACE_LIVE_EVERY, RETRY_EVERY, THEME_KEY, TOKEN_KEY, typedKey } from "@/lib/page";
-import { markedChanged } from "@/lib/origin";
 import { BY_NAME } from "@/lib/places";
 import { type EditTab, type Route, type ServerLayerKey, type ServerPart, mapOf, pathOf, readRoute } from "@/lib/route";
 import type { RegionOffer } from "@/lib/region";
@@ -304,13 +303,6 @@ export const useViewer = create<ViewerState>(firstState);
 
 const get = useViewer.getState;
 const set = useViewer.setState;
-
-// 333 Every edit path ends in a new portable; one that changed a repository map's content flags it.
-useViewer.subscribe((state, before) => {
-  if (state.portable === before.portable) return;
-  const marked = markedChanged(before.portable, state.portable);
-  if (marked !== state.portable) useViewer.setState({ portable: marked });
-});
 
 // Guards and timers no screen shows.
 const busy = {

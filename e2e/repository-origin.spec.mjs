@@ -20,11 +20,13 @@ async function openGeneral(page, other) {
 test("a repository map names its source and is flagged changed here by an edit", async ({ page }) => {
   await openGeneral(page, "Bratislava");
   const card = page.locator("#repositoryOrigin");
-  await expect(card).toContainText("nakedearth-maps/mapsons");
-  await expect(card).toContainText("Branch: master");
-  await expect(card).toContainText("File: app-rikimaps/bratislava.mapson");
+  // 371 the phone sends the repository with the map and in its listing, and one card says it
+  await expect(card).toHaveCount(1);
+  await expect(card.locator("[data-repository-name]")).toHaveText("nakedearth-maps/mapsons");
+  await expect(card.locator("[data-repository-branch]")).toHaveText("master");
+  await expect(card.locator("[data-repository-path]")).toHaveText("app-rikimaps/bratislava.mapson");
   await expect(card).toContainText("Same as in the repository");
-  await expect(card.getByRole("link", { name: "Open in the repository" })).toHaveAttribute(
+  await expect(card.getByRole("link", { name: "Open on GitHub" })).toHaveAttribute(
     "href",
     "https://github.com/nakedearth-maps/mapsons/blob/master/app-rikimaps/bratislava.mapson",
   );
@@ -32,7 +34,7 @@ test("a repository map names its source and is flagged changed here by an edit",
   await note.fill("For the Danube walks");
   await note.blur();
   await expect(card).toContainText("Changed here");
-  await expect(card).toContainText("from the app");
+  await expect(page.locator("#editBody")).toContainText("Send them back to the repository from the app");
   await page.reload();
   await editTab(page, "General");
   await expect(page.locator("#repositoryOrigin")).toContainText("Changed here");
