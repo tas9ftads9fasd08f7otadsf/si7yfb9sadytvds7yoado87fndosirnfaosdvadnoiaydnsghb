@@ -53,6 +53,9 @@ const EDITS: [Edit, Record<string, string>][] = [
   [{ kind: "symbol", symbol: "tram" }, { symbol: "tram" }],
   [{ kind: "iconTint", tint: "" }, { iconTint: "" }],
   [{ kind: "addPackages", overlays: ["roads", "rails"] }, { addPackages: "roads,rails" }],
+  // 368 no continent is every one, which the phone must be told, not left to guess
+  [{ kind: "addAvalanche", continents: ["europe", "asia"] }, { addAvalanche: "europe,asia" }],
+  [{ kind: "addAvalanche", continents: [] }, { addAvalanche: "" }],
   [{ kind: "removeLayer", layer: "L" }, { removeLayer: "L" }],
   [
     { kind: "layerOptions", fields: { layer: "L", lineWidth: "2" } },
@@ -614,5 +617,22 @@ describe("assets", () => {
 
   it("names a file picture's address for an img, with no token", () => {
     expect(backend.assetURL?.("M", "L", "tram")).toBe("/riki/v1/maps/M/assets/tram/file?layer=L");
+  });
+});
+
+// 368 the packages alone never wait for the continents, so the page says when it does
+describe("The phone's avalanche offer", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    [undefined, ""],
+    [{ ticked: [] }, "?avalanche="],
+    [{ ticked: ["europe", "asia"], toggled: "asia" }, "?avalanche=europe%2Casia&avalancheContinent=asia"],
+  ])("asks for %o as %s", async (ask, query) => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    await backend.packages("M", ask);
+    expect(String((fetcher.mock.calls as unknown as [string][])[0]![0])).toMatch(/\/maps\/M\/packages(\?.*)?$/);
+    expect(String((fetcher.mock.calls as unknown as [string][])[0]![0]).split("/packages")[1]).toBe(query);
   });
 });
