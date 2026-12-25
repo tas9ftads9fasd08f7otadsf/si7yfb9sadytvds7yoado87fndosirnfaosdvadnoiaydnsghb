@@ -1,28 +1,46 @@
 name: Update the app
 
-# Riki Maps' web-editor workflow opens the pull request moving its bundle to our newest release.
+# Opens the pull request pinning our newest release in Riki Maps, with that repository's
+# own tools/web-editor-release.sh: it is private and runs no Actions itself.
 on:
   workflow_call:
     secrets:
-      RIKIMAPS_READ_TOKEN:
+      RIKIMAPS_PR_TOKEN:
         required: true
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Two releases at once would both close the older pull requests, each other's too.
+concurrency:
+  group: update-app
+  cancel-in-progress: false
+
 jobs:
-  dispatch:
-    name: Ask Riki Maps for a pull request
+  pin:
+    name: Open the pull request in Riki Maps
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     env:
-      # GITHUB_TOKEN cannot reach another repository; a repository dispatch needs only contents: write.
-      GH_TOKEN: ${{ secrets.RIKIMAPS_READ_TOKEN }}
+      # GITHUB_TOKEN reaches this repository alone; this one writes to Riki Maps.
+      GH_TOKEN: ${{ secrets.RIKIMAPS_PR_TOKEN }}
     steps:
-      - run: |
+      - name: Check the token
+        run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::RIKIMAPS_READ_TOKEN is not set, so Riki Maps is not asked to update"
+            echo "::error::RIKIMAPS_PR_TOKEN is not set, so no pull request pins this release in Riki Maps"
             exit 1
           fi
-          gh api repos/nakedearth-maps/app-rikimaps/dispatches -f event_type=web-editor-release
+
+      - uses: actions/checkout@v5
+        with:
+          repository: nakedearth-maps/app-rikimaps
+          ref: master
+          token: ${{ secrets.RIKIMAPS_PR_TOKEN }}
+
+      - name: Pin the release
+        run: |
+          git config user.name "skifahrer"
+          git config user.email "generator@mydevelops.com"
+          tools/web-editor-release.sh open
