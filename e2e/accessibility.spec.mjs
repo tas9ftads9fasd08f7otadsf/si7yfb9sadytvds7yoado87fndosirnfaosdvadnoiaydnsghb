@@ -47,6 +47,7 @@ for (const [who, start] of Object.entries({ looks: "/", edits: "/e/7q4-k29" })) 
   });
 }
 
+const BRATISLAVA = "6F1E2A10-0000-4000-8000-000000000002";
 const SKI = "6F1E2A10-0000-4000-8000-0000000000F1";
 const LAID_OUT = "6F1E2A10-0000-4000-8000-0000000000A5";
 const PICTURED = "6F1E2A10-0000-4000-8000-0000000000A6";
@@ -61,6 +62,11 @@ const openLayer = async (page, layer) => {
 
 /** What no address opens: windows, panels and an opened layer's parts. */
 const OPENED = {
+  // 371 the card of a map taken from a repository
+  "a repository map's General tab": async (page) => {
+    await page.goto(`/maps/${BRATISLAVA}/edit/general`);
+    await page.locator("#repositoryOrigin").waitFor();
+  },
   "New map's window": async (page) => {
     await page.goto("/new");
     await page.locator("#newMapDialog").waitFor();

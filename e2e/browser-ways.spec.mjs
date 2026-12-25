@@ -28,7 +28,7 @@ const carried = (page, name = "ridge.geojson") =>
 
 async function paste(page, text) {
   await page.evaluate((copied) => navigator.clipboard.writeText(copied), text);
-  await page.keyboard.press("Control+V");
+  await page.keyboard.press("ControlOrMeta+V");
 }
 
 const layer = (page, name) =>

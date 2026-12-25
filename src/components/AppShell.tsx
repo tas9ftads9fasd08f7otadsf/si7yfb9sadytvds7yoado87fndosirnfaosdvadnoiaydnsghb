@@ -8,6 +8,7 @@ import {
   loadWords,
   readAddress,
   restoreKept,
+  settleAddress,
   showEdit,
   startSession,
   toggleSide,
@@ -50,6 +51,7 @@ export function AppShell() {
     window.addEventListener("popstate", readAddress);
     readAddress();
     restoreKept();
+    const settled = useViewer.subscribe(settleAddress);
     void (async () => {
       await loadWords();
       const { createMapView } = await import("@/map/map-view");
@@ -61,6 +63,7 @@ export function AppShell() {
     })();
     return () => {
       isGone = true;
+      settled();
       dark.removeEventListener("change", darkChanged);
       window.removeEventListener("popstate", readAddress);
       setMapControl(null);

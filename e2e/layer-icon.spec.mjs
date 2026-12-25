@@ -36,8 +36,8 @@ test("General lists the layer's icon and sets another, read back from the phone"
   await expect(
     row.getByRole("group", { name: "Icon", exact: true }).locator("[data-symbol='bus.fill']"),
   ).toHaveAttribute("aria-pressed", "true");
+  // 366 the reload finds the layer still open
   await page.reload();
-  await page.locator(`#editBody [data-layer='${ski}']`).getByRole("button", { name: "Options" }).click();
   await expect(
     page
       .locator(`#editBody [data-layer='${ski}']`)

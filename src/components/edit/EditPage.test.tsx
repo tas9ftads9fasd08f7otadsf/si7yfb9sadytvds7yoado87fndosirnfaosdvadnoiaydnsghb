@@ -52,6 +52,23 @@ describe("Edit map's tabs", () => {
     expect(screen.getByRole("tab", { name: "Layers" }).getAttribute("aria-selected")).toBe("true");
   });
 
+  // 371 a phone sends a taken map's repository twice, and General drew a card for each
+  it("draws one repository card whichever of the two fields a phone sends", () => {
+    const listed = { host: "github", name: "me/maps", branch: "main", path: "a.mapson", changedHere: false } as const;
+    const origin = { host: "github", repository: "me/maps", branch: "main", path: "a.mapson", changedHere: false };
+    const from = (repository?: typeof listed) => ({ ...device, maps: [{ ...device.maps[0]!, repository }] });
+    useViewer.setState({ route: { screen: "edit", map: "a", tab: "general" } });
+    render(<EditPage />);
+    const cards = () => document.querySelectorAll("#repositoryOrigin").length;
+    expect(cards()).toBe(0);
+    act(() => useViewer.setState({ device: from(listed), portable: { ...portable, origin } }));
+    expect(cards()).toBe(1);
+    act(() => useViewer.setState({ device: from() }));
+    expect(cards()).toBe(1);
+    act(() => useViewer.setState({ device: from(listed), portable }));
+    expect(cards()).toBe(1);
+  });
+
   // 3701 the site offers no offline download, so its address falls back to Layers
   it("leaves Offline out where the target offers no offline download", () => {
     vi.spyOn(backend, "offers").mockImplementation((feature) => feature !== "offline");

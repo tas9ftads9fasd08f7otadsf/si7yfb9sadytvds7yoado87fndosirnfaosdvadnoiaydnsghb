@@ -128,5 +128,6 @@ test("the Details editor opens at its address beside its settings and preview", 
 
   await page.locator("#detailsDone").click();
   await expect(page.locator("#details")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/edit\/layers#/);
+  // 366 back to the layer it was opened from
+  await expect(page).toHaveURL(new RegExp(`/edit/layers/${layer}/details#`));
 });

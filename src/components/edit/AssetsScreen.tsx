@@ -20,7 +20,7 @@ export function AssetsScreen() {
   }, [layerID, loaded, mapID]);
   if (route.screen !== "assets") return null;
   const layout = found?.sections.find((each) => each.kind === "details")?.layout;
-  const back = () => go({ screen: "edit", map: route.map, tab: "layers" });
+  const back = () => go({ screen: "edit", map: route.map, tab: "layers", layer: route.layer, part: "details" });
   return (
     <main id="assets" aria-labelledby="assetsTitle">
       <div className="pane-head">

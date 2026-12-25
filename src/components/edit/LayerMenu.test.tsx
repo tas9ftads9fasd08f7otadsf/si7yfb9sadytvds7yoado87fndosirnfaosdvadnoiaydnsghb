@@ -44,9 +44,13 @@ describe("a layer row's menu", () => {
   it("offers Show on a hidden layer and Close on an open one", () => {
     fireEvent.contextMenu(row("H"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Open" }));
-    expect(useViewer.getState().optionsOpen.has("H")).toBe(true);
+    // 366 Open leads to the layer's address
+    expect(useViewer.getState().route).toMatchObject({ screen: "edit", map: "a", layer: "H", part: "general" });
+    expect(options("H").getAttribute("aria-expanded")).toBe("true");
     fireEvent.contextMenu(row("H"));
     expect(items().slice(0, 2)).toEqual(["Show", "Close"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Close" }));
+    expect(useViewer.getState().route).toEqual({ screen: "edit", map: "a", tab: "layers" });
   });
 
   it("moves a layer, and not past the list's ends", () => {

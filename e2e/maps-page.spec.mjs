@@ -55,9 +55,9 @@ test("a card draws the sharing, offline and size pills, the version line, and no
   await expect(historicka.getByRole("link", { name: "Edit map" })).toHaveCount(0);
   await expect(tile(page, "Fitness").locator("[data-offline=update]")).toHaveText("Update");
   await expect(tile(page, "Trains in Slovakia").locator("[data-offline=partly]")).toHaveText("Partly offline");
-  // a map the phone sent no new fields for draws none of them
+  // a map the phone sent no new fields for draws none of them; 371 its repository is told apart
   const bratislava = tile(page, "Bratislava");
-  await expect(bratislava.locator(".pill-tag")).toHaveCount(0);
+  await expect(bratislava.locator(".pill-tag:not([data-repository])")).toHaveCount(0);
 });
 
 // 148: the field, the three filters, the sort and the Category filter reorder and narrow the cards.

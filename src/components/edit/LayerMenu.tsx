@@ -1,7 +1,7 @@
 "use client";
 
 import type { StackLayer } from "@/lib/types";
-import { change, removeLayer, toggleOptions, useViewer } from "@/store/viewer";
+import { change, openLayerOf, removeLayer, toggleOptions, useViewer } from "@/store/viewer";
 import { ContextMenu, type OpenMenu } from "../ui/ContextMenu";
 
 /** 344 A layer row's menu: what its switch, its › and its General part already do. */
@@ -23,7 +23,7 @@ export function LayerMenu({
 }) {
   const words = useViewer((state) => state.words);
   const isHidden = useViewer((state) => state.hidden.has(layer.id));
-  const isOpen = useViewer((state) => state.optionsOpen.has(layer.id));
+  const isOpen = useViewer((state) => openLayerOf(state) === layer.id.toUpperCase());
   const actions = [
     {
       id: "shown",

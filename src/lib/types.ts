@@ -70,6 +70,8 @@ export interface RepositoryOrigin {
   branch: string;
   path: string;
   changedHere: boolean;
+  /** The file's page on the host, where the map's own `origin` names it. */
+  url?: string;
 }
 
 export type MapRole = "own" | "edit" | "view";
@@ -127,7 +129,7 @@ export interface Portable {
   note?: string;
   /** 142 The owner's own label, as the phone cleaned it. */
   category?: string;
-  /** 333 Where a repository map came from (`readOrigin`); absent for any other map, and on older phones. */
+  /** 333 Where a repository map came from, read by `readOrigin`; absent for any other map, and on older phones. */
   origin?: unknown;
   symbol?: string;
   iconTintHex?: string | null;
