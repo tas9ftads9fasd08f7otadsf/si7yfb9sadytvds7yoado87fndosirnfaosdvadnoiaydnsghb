@@ -131,6 +131,24 @@ describe("Add layer's avalanche bulletin", () => {
     expect(change.mock.calls[0]![2]).toEqual({ kind: "addAvalanche", continents: [] });
   });
 
+  // 368 the page stayed a skeleton for ever where the phone did not answer
+  it("offers to read the continents again where the phone did not answer", async () => {
+    phone(
+      ok(listing(offer())),
+      { ok: false, status: 503, said: "Busy" },
+      { ok: false, status: 503, said: "Still busy" },
+      ok(listing(offer(ticking(["europe"])))),
+    );
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Read again" }));
+    await waitFor(() => expect(useViewer.getState().notice).toBe("Still busy"));
+    expect(add().disabled).toBe(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Read again" }));
+    await waitFor(() => expect(pressed("Europe")).toBe("true"));
+    expect(screen.queryByRole("button", { name: "Read again" })).toBeNull();
+    expect(add().disabled).toBe(false);
+  });
+
   it("asks again for unread continents when its page is opened again", async () => {
     phone(ok(listing(offer())), ok(listing(offer(unread))), ok(listing(offer(ticking(["europe"])))));
     await open();

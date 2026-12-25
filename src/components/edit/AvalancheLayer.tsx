@@ -11,9 +11,15 @@ export function AvalancheLayer() {
   const words = useViewer((state) => state.words);
   const offer = useViewer((state) => state.packages?.avalanche);
   const [adding, setAdding] = useState(false);
+  const [isUnanswered, setUnanswered] = useState(false);
   const isUnasked = offer != null && offer.continents == null;
+  const read = async () => {
+    setUnanswered(false);
+    await askAvalanche();
+    setUnanswered(true);
+  };
   useEffect(() => {
-    if (isUnasked) void askAvalanche();
+    if (isUnasked) void askAvalanche().then(() => setUnanswered(true));
   }, [isUnasked]);
   useEffect(() => {
     // An index not read before may be by now, so the page asks again each time it opens.
@@ -40,6 +46,10 @@ export function AvalancheLayer() {
             {continents.footnote}
           </div>
         </>
+      ) : isUnanswered ? (
+        <button type="button" className="action" id="avalancheReadAgain" onClick={read}>
+          {words.readAgain}
+        </button>
       ) : (
         <Skeleton />
       )}
