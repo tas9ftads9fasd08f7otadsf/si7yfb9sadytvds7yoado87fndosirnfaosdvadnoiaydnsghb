@@ -11,6 +11,15 @@ const TABLE: [string, Route][] = [
   ["/maps/M1/search/Hlavn%C3%A1%20stanica", { screen: "search", map: "M1", text: "Hlavná stanica" }],
   ["/maps/M1/place/L1/F9", { screen: "place", map: "M1", layer: "L1", feature: "F9" }],
   ["/maps/M1/edit/layers", { screen: "edit", map: "M1", tab: "layers" }],
+  // 366 an opened layer and its part have a page of their own; a layer may be called anything
+  ...(["general", "styling", "details", "data"] as const).map((part): [string, Route] => [
+    `/maps/M1/edit/layers/L1/${part}`,
+    { screen: "edit", map: "M1", tab: "layers", layer: "L1", part },
+  ]),
+  [
+    "/maps/M1/edit/layers/a%2Fb%20%C4%8D/data",
+    { screen: "edit", map: "M1", tab: "layers", layer: "a/b č", part: "data" },
+  ],
   ["/maps/M1/edit/general", { screen: "edit", map: "M1", tab: "general" }],
   ["/maps/M1/edit/styling", { screen: "edit", map: "M1", tab: "styling" }],
   ["/maps/M1/edit/styling/S2", { screen: "edit", map: "M1", tab: "styling", style: "S2" }],
@@ -69,6 +78,13 @@ describe("readRoute and pathOf", () => {
     expect(readRoute("/data/maps")).toEqual({ screen: "data", tab: "layers" });
     expect(readRoute("/data/nothing")).toEqual({ screen: "data", tab: "layers" });
     expect(readRoute("/maps/M1/edit")).toEqual({ screen: "edit", map: "M1", tab: "layers" });
+    // 366 a layer without its part, or with one the page has not, opens on General
+    const general = { screen: "edit", map: "M1", tab: "layers", layer: "L1", part: "general" };
+    expect(readRoute("/maps/M1/edit/layers/L1")).toEqual(general);
+    expect(readRoute("/maps/M1/edit/layers/L1/")).toEqual(general);
+    expect(readRoute("/maps/M1/edit/layers/L1/colours")).toEqual(general);
+    expect(pathOf({ screen: "edit", map: "M1", tab: "layers", layer: "L1" })).toBe("/maps/M1/edit/layers/L1/general");
+    expect(pathOf({ screen: "edit", map: "M1", tab: "general", layer: "L1" })).toBe("/maps/M1/edit/general");
     expect(readRoute("/maps/M1/edit/colours")).toEqual({ screen: "edit", map: "M1", tab: "layers" });
     expect(readRoute("/maps/M1/style")).toEqual({ screen: "map", map: "M1" });
     expect(readRoute("/maps/M1/place/L1")).toEqual({ screen: "map", map: "M1" });

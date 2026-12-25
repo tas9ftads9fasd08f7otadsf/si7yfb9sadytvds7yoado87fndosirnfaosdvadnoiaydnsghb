@@ -5,17 +5,30 @@ import { resetViewer, useViewer } from "@/store/viewer";
 import { DetailsScreen } from "./DetailsScreen";
 import { OptionsPanel } from "./OptionsPanel";
 
-const layout: DetailsLayout = { sections: [{ name: "Section 1", blocks: [
-  { handle: "t1", kind: "text", name: "Text", value: "{note}", counts: true }] }],
-  used: 1, limit: 10, parts: [], keys: [], offers: [], words: { header: "Header", used: "1 of 10 content blocks used" },
-  header: { title: "{line}", symbol: null, layerSymbol: "tram" } };
-const options = { layers: [{ id: "L1", sections: [{ kind: "details", layerScoped: true, layout }] }] } as unknown as LayerOptions;
+const layout: DetailsLayout = {
+  sections: [
+    { name: "Section 1", blocks: [{ handle: "t1", kind: "text", name: "Text", value: "{note}", counts: true }] },
+  ],
+  used: 1,
+  limit: 10,
+  parts: [],
+  keys: [],
+  offers: [],
+  words: { header: "Header", used: "1 of 10 content blocks used" },
+  header: { title: "{line}", symbol: null, layerSymbol: "tram" },
+};
+const options = {
+  layers: [{ id: "L1", sections: [{ kind: "details", layerScoped: true, layout }] }],
+} as unknown as LayerOptions;
 const portable: Portable = { id: "a", name: "Trams", stack: [{ id: "L1", name: "Trams", isEnabled: true }] };
 
 describe("Details editor", () => {
   beforeEach(() => {
     resetViewer();
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     useViewer.setState({ mapID: "a", portable, layerOptions: options, editToken: "t" });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -29,7 +42,7 @@ describe("Details editor", () => {
     expect(useViewer.getState().route).toEqual({ screen: "details", map: "a", layer: "L1" });
   });
 
-  // 95 the three panes, the header picked first; Done goes back to Edit map's layers
+  // 95 the three panes, the header picked first; Done goes back to the layer
   it("shows the layout, the header's settings and the preview, and Done goes back", () => {
     useViewer.setState({ route: { screen: "details", map: "a", layer: "L1" } });
     render(<DetailsScreen />);
@@ -38,6 +51,13 @@ describe("Details editor", () => {
     expect(document.querySelector(".settings-pane [data-part=header]")).toBeTruthy();
     expect(document.querySelector(".preview-pane .sheet")).toBeTruthy();
     act(() => fireEvent.click(screen.getByRole("button", { name: "Done" })));
-    expect(useViewer.getState().route).toEqual({ screen: "edit", map: "a", tab: "layers" });
+    // 366 and to the layer it was opened from
+    expect(useViewer.getState().route).toEqual({
+      screen: "edit",
+      map: "a",
+      tab: "layers",
+      layer: "L1",
+      part: "details",
+    });
   });
 });

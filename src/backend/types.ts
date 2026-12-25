@@ -337,6 +337,7 @@ export interface Backend {
     layer: string,
     service: string | undefined,
     tile: { z: number; x: number; y: number },
+    take?: string,
   ): Promise<Answer<Blob>>;
   importServers(file: Blob): Promise<Answer<ServerList>>;
   exportServers(id?: string): Promise<Answer<Saved>>;

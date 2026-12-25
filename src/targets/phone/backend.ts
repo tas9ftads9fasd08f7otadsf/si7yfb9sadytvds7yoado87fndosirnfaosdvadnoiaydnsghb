@@ -280,7 +280,7 @@ export const backend: Backend = {
   },
   serverPreview: (server, layer, service) =>
     editing(`${ROOT}/server-preview?${new URLSearchParams({ server, layer, ...(service ? { service } : {}) })}`, "GET"),
-  serverPreviewTile: (server, layer, service, { z, x, y }) =>
+  serverPreviewTile: (server, layer, service, { z, x, y }, take) =>
     editing(
       `${ROOT}/server-preview?${new URLSearchParams({
         server,
@@ -289,6 +289,7 @@ export const backend: Backend = {
         z: String(z),
         x: String(x),
         y: String(y),
+        ...(take ? { take } : {}),
       })}`,
       "GET",
       undefined,
