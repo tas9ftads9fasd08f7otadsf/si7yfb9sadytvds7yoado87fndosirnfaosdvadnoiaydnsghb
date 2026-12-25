@@ -8,12 +8,13 @@ test.beforeEach(async ({ request }) => {
 });
 
 // 301: the name stands over the kind and the tile is as large wherever the card is drawn
+// 369 bug: read one by one while the page slid in, the boxes were of different moments
 async function expectCardRead(card) {
-  const tile = await card.locator(".mark").boundingBox();
+  const [tile, name, kind] = await card.evaluate((element) =>
+    [".mark", "b", "small"].map((part) => element.querySelector(part).getBoundingClientRect().toJSON()),
+  );
   expect(Math.round(tile.width)).toBe(44);
   expect(Math.round(tile.height)).toBe(44);
-  const name = await card.locator("b").boundingBox();
-  const kind = await card.locator("small").boundingBox();
   expect(kind.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
   // the words sit beside the tile, not under it
   expect(name.x).toBeGreaterThan(tile.x + tile.width);
