@@ -78,6 +78,7 @@ import { mapControl } from "@/map/control";
 import { type NameHit, findNames, indexedPlaces, pointOn, withPhoneHits, worthAsking } from "@/lib/search";
 import { textValues } from "@/lib/feature";
 import { sameFeature } from "@/lib/live";
+import { standingRoute } from "@/lib/standing-route";
 import { markChangedHere } from "@/lib/repository";
 
 export type Theme = "auto" | "light" | "dark";
@@ -164,9 +165,6 @@ export interface ViewerState {
   /** 294 Counts each saved change of that look, so the page's rows and maps are read again. */
   serverLookEpoch: number;
   layerOptions: LayerOptions | null;
-  optionsOpen: Set<string>;
-  /** 289 The part of each open layer's page that is shown; a refused change draws the page anew. */
-  layerPart: Map<string, LayerPart>;
   /** 58 The sources whose layers are folded open; each opening of Edit map starts closed, as the app's. */
   originsOpen: Set<string>;
   switches: MapSwitches | null;
@@ -274,8 +272,6 @@ const firstState = (): ViewerState => ({
   serverLook: null,
   serverLookEpoch: 0,
   layerOptions: null,
-  optionsOpen: new Set(),
-  layerPart: new Map(),
   directAllowed: false,
   tilesDirect: false,
   switches: null,
@@ -326,6 +322,8 @@ const busy = {
   savedMarks: false,
   inSaved: false,
   savedDrawn: false,
+  /** 366 The layer an address opened, until its row is brought into view. */
+  arrival: null as string | null,
   placeLive: undefined as ReturnType<typeof setTimeout> | undefined,
   /** 129 The maps whose phone answered 404 to the places search, which an older phone does. */
   noPlacesSearch: new Set<string>(),
@@ -351,6 +349,7 @@ export function resetViewer() {
     savedMarks: false,
     inSaved: false,
     savedDrawn: false,
+    arrival: null,
   });
   clearTimeout(busy.search);
   set(firstState(), true);
@@ -589,6 +588,8 @@ export function readAddress() {
 }
 
 function followRoute(route: Route) {
+  const open = openLayerOf({ route });
+  if (open !== openLayerOf(get())) busy.arrival = open ?? null;
   // 151 The layer switcher is open exactly where the address says so, /maps/<map>/layers.
   set({
     route,
@@ -605,6 +606,25 @@ function followRoute(route: Route) {
   if (wanted && wanted !== mapID && device.maps.some((each) => each.id === wanted)) void pickMap(wanted, style ?? null);
   else if (wanted === mapID && style && style !== styleID) pickStyle(style);
   else remember();
+}
+
+/** 366 The layer whose settings Edit map shows, in the ids' own upper case. */
+export const openLayerOf = ({ route }: Pick<ViewerState, "route">): string | undefined =>
+  route.screen === "edit" ? route.layer?.toUpperCase() : undefined;
+
+/** 366 Whether `id` waits to be brought into view; `isLast` ends the wait. */
+export function takeArrival(id: string, isLast: boolean): boolean {
+  if (busy.arrival !== id.toUpperCase()) return false;
+  if (isLast) busy.arrival = null;
+  return true;
+}
+
+/** 366 An address naming what is not there moves to the nearest page that is, once that is known. */
+export function settleAddress() {
+  const { route, mapID, portable, picking, standing, editToken, edits, layerOptions } = get();
+  if (standing !== "admitted" || picking || !portable || mapOf(route) !== mapID) return;
+  const next = standingRoute(route, { portable, options: layerOptions, mayEdit: editToken != null || edits });
+  if (next !== route) go(next, { replace: true });
 }
 
 const defaultStyleOf = (portable: Portable | null) => portable?.selectedStyleID || portable?.styles?.[0]?.id;
@@ -716,8 +736,6 @@ export async function pickMap(id: string, styleID: string | null) {
     serverTuning: null,
     serviceRead: null,
     layerOptions: null,
-    optionsOpen: new Set(),
-    layerPart: new Map(),
     originsOpen: new Set(),
   });
   let portable: Portable | null = null;
@@ -1503,14 +1521,27 @@ export function toggleOrigin(key: string) {
   set({ originsOpen });
 }
 
-export function showLayerPart(id: string, part: LayerPart) {
-  set({ layerPart: new Map(get().layerPart).set(id, part) });
+export function openOrigin(key: string) {
+  if (!get().originsOpen.has(key)) toggleOrigin(key);
 }
 
-export function toggleOptions(id: string) {
-  const optionsOpen = new Set(get().optionsOpen);
-  if (!optionsOpen.delete(id)) optionsOpen.add(id);
-  set({ optionsOpen });
+/** 366 A part takes the place of the one before, so Back leaves the layer in one step. */
+export function showLayerPart(layer: string, part: LayerPart) {
+  const { mapID } = get();
+  if (mapID) go({ screen: "edit", map: mapID, tab: "layers", layer, part }, { replace: true });
+}
+
+/** 366 Opens a layer's settings at their address, or goes back to the list from them. */
+export function toggleOptions(layer: string) {
+  const { mapID } = get();
+  if (!mapID) return;
+  if (openLayerOf(get()) === layer.toUpperCase()) {
+    showEditTab("layers");
+    return;
+  }
+  go({ screen: "edit", map: mapID, tab: "layers", layer, part: "general" });
+  // The row pressed is in view already.
+  busy.arrival = null;
 }
 
 /** Read again with the last answer left on screen, so an open panel does not blink out. */

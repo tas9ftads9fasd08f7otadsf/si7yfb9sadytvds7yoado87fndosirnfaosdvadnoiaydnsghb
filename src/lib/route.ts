@@ -1,4 +1,5 @@
 import { BASE } from "@base";
+import { LAYER_PARTS, type LayerPart } from "./layer-parts";
 
 /** Every screen's address, made of path segments; the camera stays in the fragment. */
 export type EditTab = "layers" | "general" | "styling" | "sharing" | "offline";
@@ -19,7 +20,7 @@ export type Screen =
   | { screen: "map"; map: string; style?: string; panel?: "layers" }
   | { screen: "search"; map: string; text: string }
   | { screen: "place"; map: string; layer: string; feature: string }
-  | { screen: "edit"; map: string; tab: EditTab; style?: string }
+  | { screen: "edit"; map: string; tab: EditTab; style?: string; layer?: string; part?: LayerPart }
   | { screen: "details"; map: string; layer: string }
   | { screen: "assets"; map: string; layer: string }
   | { screen: "data"; tab: DataTab }
@@ -59,7 +60,7 @@ export function mapOf(route: Route): string | undefined {
 }
 
 function readMap(map: string, rest: string[]): Route {
-  const [part, first, second] = rest;
+  const [part, first, second, third] = rest;
   switch (part) {
     case undefined:
       return { screen: "map", map };
@@ -79,6 +80,9 @@ function readMap(map: string, rest: string[]): Route {
       return first && second ? { screen: "place", map, layer: first, feature: second } : { screen: "map", map };
     case "edit": {
       const tab: EditTab = isOneOf(EDIT_TABS, first) ? first : "layers";
+      if (tab === "layers" && second) {
+        return { screen: "edit", map, tab, layer: second, part: isOneOf(LAYER_PARTS, third) ? third : "general" };
+      }
       return tab === "styling" && second ? { screen: "edit", map, tab, style: second } : { screen: "edit", map, tab };
     }
     default:
@@ -147,6 +151,9 @@ function screenPath(route: Screen): string {
     case "place":
       return join("maps", route.map, "place", route.layer, route.feature);
     case "edit":
+      if (route.tab === "layers" && route.layer) {
+        return join("maps", route.map, "edit", "layers", route.layer, route.part ?? "general");
+      }
       return route.tab === "styling" && route.style
         ? join("maps", route.map, "edit", "styling", route.style)
         : join("maps", route.map, "edit", route.tab);

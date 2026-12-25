@@ -45,10 +45,12 @@ test("a layer is switched and moved within its group", async ({ page }) => {
   await page.locator(PACKAGES).click();
   const rail = page.locator(`[data-layer="${RAIL}"]`);
   // 94 a row's moves are in its settings
+  const ski = page.locator(`[data-layer="${SKI}"]`);
+  // 366 one layer is open at a time
+  await ski.getByRole("button", { name: "Options" }).click();
+  await expect(ski.getByRole("button", { name: "Move down" })).toBeDisabled();
   await rail.getByRole("button", { name: "Options" }).click();
-  await page.locator(`[data-layer="${SKI}"]`).getByRole("button", { name: "Options" }).click();
   await expect(rail.getByRole("button", { name: "Move up" })).toBeDisabled();
-  await expect(page.locator(`[data-layer="${SKI}"]`).getByRole("button", { name: "Move down" })).toBeDisabled();
 
   let asked = sent(page);
   await rail.getByRole("switch", { name: "Railways", exact: true }).click();
@@ -58,5 +60,6 @@ test("a layer is switched and moved within its group", async ({ page }) => {
   asked = sent(page);
   await rail.getByRole("button", { name: "Move down" }).click();
   expect((await asked).order.split(",").slice(0, 2)).toEqual([SKI, RAIL]);
-  await expect(page.locator(`[data-layer="${SKI}"]`).getByRole("button", { name: "Move up" })).toBeDisabled();
+  await ski.getByRole("button", { name: "Options" }).click();
+  await expect(ski.getByRole("button", { name: "Move up" })).toBeDisabled();
 });

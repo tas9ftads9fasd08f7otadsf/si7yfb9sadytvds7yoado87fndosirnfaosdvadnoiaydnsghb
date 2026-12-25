@@ -29,7 +29,7 @@ describe("Details editor", () => {
     expect(useViewer.getState().route).toEqual({ screen: "details", map: "a", layer: "L1" });
   });
 
-  // 95 the three panes, the header picked first; Done goes back to Edit map's layers
+  // 95 the three panes, the header picked first; Done goes back to the layer
   it("shows the layout, the header's settings and the preview, and Done goes back", () => {
     useViewer.setState({ route: { screen: "details", map: "a", layer: "L1" } });
     render(<DetailsScreen />);
@@ -38,6 +38,8 @@ describe("Details editor", () => {
     expect(document.querySelector(".settings-pane [data-part=header]")).toBeTruthy();
     expect(document.querySelector(".preview-pane .sheet")).toBeTruthy();
     act(() => fireEvent.click(screen.getByRole("button", { name: "Done" })));
-    expect(useViewer.getState().route).toEqual({ screen: "edit", map: "a", tab: "layers" });
+    // 366 and to the layer it was opened from
+    expect(useViewer.getState().route).toEqual(
+      { screen: "edit", map: "a", tab: "layers", layer: "L1", part: "details" });
   });
 });
