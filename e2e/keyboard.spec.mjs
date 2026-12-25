@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { openViewer, phone, reset } from "./phone.mjs";
+import { layerPart, openViewer, phone, pickPart, reset } from "./phone.mjs";
 
 const TATRAS = "6F1E2A10-0000-4000-8000-000000000001";
 const SKI = "6F1E2A10-0000-4000-8000-0000000000F1";
+const LAID_OUT = "6F1E2A10-0000-4000-8000-0000000000A5";
+const BULLETIN = "6F1E2A10-0000-4000-8000-0000000000AC";
 const MOST_STOPS = 250;
 
 test.beforeEach(async ({ page, request }) => {
@@ -53,7 +55,7 @@ async function tabThrough(page) {
   const missed = await page.evaluate(() =>
     [
       ...(document.querySelector("dialog[open]") ?? document).querySelectorAll(
-        "a[href], button, input, select, textarea, label, [tabindex='0']",
+        "a[href], button, input, select, textarea, summary, label, [tabindex='0']",
       ),
     ]
       .filter((one) => one.checkVisibility({ visibilityProperty: true }))
@@ -184,6 +186,28 @@ test("Add layer's window takes focus, keeps it, and gives it back to Edit map", 
   await expect(dialog).toHaveCount(0);
   await expect(page.locator("#editBody")).toBeVisible();
   await focused(page, "#addLayer");
+});
+
+// 340
+test("Tab reaches every part and setting of a layer's Details", async ({ page, request }) => {
+  await phone(request, "laid-out-layer");
+  await phone(request, "request-button");
+  await openViewer(page, "/e/7q4-k29");
+  await page.goto(`/maps/${TATRAS}/layers/${LAID_OUT}/details`);
+  await pickPart(page, "Action buttons");
+  expect(await tabThrough(page)).toEqual(EVERY_ONE);
+});
+
+// 340
+test("Tab reaches every tick and field of an avalanche layer's Data", async ({ page, request }) => {
+  await phone(request, "avalanche-layer");
+  await openViewer(page, "/e/7q4-k29");
+  await page.goto(`/maps/${TATRAS}/edit/layers`);
+  const row = page.locator(`#editBody [data-layer='${BULLETIN}']`);
+  await row.locator(".icon-button.settings").click();
+  await layerPart(row, "Data");
+  await row.getByRole("group", { name: "Continents" }).waitFor();
+  expect(await tabThrough(page)).toEqual(EVERY_ONE);
 });
 
 // 340 bug: the file and picture pickers were labels of hidden fields, which only a mouse opened
