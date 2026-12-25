@@ -85,6 +85,8 @@ for (const [who, prepare, address, said] of [
     await openViewer(page, address);
     let asked = 0;
     page.on("request", (each) => (asked += each.url().includes("add-file") ? 1 : 0));
+    // 352 the page moves to the shown map after it has loaded, so its address is read then
+    await page.waitForURL(/\/maps\//);
     const at = placeOf(page);
     const dataTransfer = await carried(page);
     await page.locator("#map").dispatchEvent("dragover", { dataTransfer });
