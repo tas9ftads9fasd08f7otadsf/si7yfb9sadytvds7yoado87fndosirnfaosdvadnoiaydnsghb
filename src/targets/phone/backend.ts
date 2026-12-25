@@ -199,6 +199,9 @@ export const backend: Backend = {
       picture,
     ),
   history: (mapID) => editing(`${ROOT}/maps/${mapID}/history`, "GET"),
+  undo: (mapID, redo) => editing(`${ROOT}/maps/${mapID}/undo${redo ? "?redo=1" : ""}`),
+  undoState: (mapID) => editing(`${ROOT}/maps/${mapID}/undo`, "GET"),
+
   restoreChange: (mapID, change) =>
     editing(`${ROOT}/maps/${mapID}/history?${new URLSearchParams({ restore: change })}`),
   people: (of) => editing(`${ROOT}/${peoplePathOf(of)}`, "GET"),

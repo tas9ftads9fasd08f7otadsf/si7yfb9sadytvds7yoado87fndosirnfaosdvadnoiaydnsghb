@@ -5,6 +5,7 @@ import { EditPage, EditTabs } from "./edit/EditPage";
 import { MapMark } from "./MapShelf";
 import { MapsPage } from "./MapsPage";
 import { ServerPage } from "./Servers";
+import { UndoButtons } from "./edit/UndoButtons";
 import { Sym } from "./ui/Sym";
 
 export function SideBar() {
@@ -25,6 +26,7 @@ export function SideBar() {
             </button>
             {shown ? <MapMark shared={shown} /> : null}
             <h1><small id="editTitle">{editing ? words.edit : ""}</small><span id="editSub">{editing ? portableName : ""}</span></h1>
+            {editing ? <UndoButtons /> : null}
             <button type="button" className="done" id="editDone" onClick={() => showEdit(false)}>{words.done}</button>
           </div>
           {editing ? <EditTabs /> : null}

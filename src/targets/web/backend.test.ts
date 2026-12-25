@@ -801,6 +801,19 @@ describe("WebBackend's edits", () => {
     ]);
   });
 
+  // 377 the page asks how many steps the site holds: one back, none forward
+  it("counts its one step and makes none again", async () => {
+    const { backend, saves } = stack();
+    const steps = async () => (await backend.undoState!(TATRAS)) as { value: unknown };
+    expect((await steps()).value).toEqual({ undo: 0, redo: 0 });
+    await backend.change(TATRAS, null, rename);
+    expect((await steps()).value).toEqual({ undo: 1, redo: 0 });
+    expect(await backend.undo!(TATRAS, true)).toMatchObject({ ok: false, status: 404 });
+    expect(saves).toHaveBeenCalledTimes(1);
+    await backend.undo!(TATRAS);
+    expect((await steps()).value).toEqual({ undo: 0, redo: 0 });
+  });
+
   it("deletes what the change created and restores what it removed, when it is undone", async () => {
     const { backend, saves, held } = stack({
       apply: () => ({

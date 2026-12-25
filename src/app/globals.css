@@ -266,6 +266,10 @@ textarea:focus-visible {
   padding: 0;
   width: 40px;
 }
+.tool.round:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .tool.tinted {
   background: var(--cs-water);
   color: var(--c-water);

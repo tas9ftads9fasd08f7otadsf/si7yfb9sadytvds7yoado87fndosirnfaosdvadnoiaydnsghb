@@ -1300,6 +1300,21 @@ export async function change(edit: Edit, refused?: (said: string) => void): Prom
   return true;
 }
 
+/** 377 An undone map is taken in as an edit's answer is, and every field and card read again. */
+export async function takeUndone(mapID: string, portable: Portable) {
+  if (get().mapID !== mapID) return;
+  set({ portable, coverage: null });
+  keepPictures(mapID, picturesOf(portable));
+  const { device } = get();
+  if (device) set({ device: markChangedHere(device, mapID) });
+  await refreshDevice();
+  const stands = (portable.styles ?? []).some((style) => style.id === get().styleID);
+  pickStyle(stands ? get().styleID : (portable.selectedStyleID ?? null));
+  if (get().switches) await loadSwitches();
+  if (get().layerOptions) await rereadLayerOptions();
+  set({ editEpoch: get().editEpoch + 1 });
+}
+
 /** 50 Availability and the Styles card's rows, read again after each change they may follow. */
 export async function loadSwitches() {
   const { mapID } = get();

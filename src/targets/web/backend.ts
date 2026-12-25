@@ -5,6 +5,7 @@ import {
   type Backend,
   type ChangedElsewhere,
   type Feature,
+  type UndoState,
 } from "@/backend/types";
 import { siteSymbolURL } from "./symbols";
 import { createRegionPackages } from "./regions/packages";
@@ -614,8 +615,14 @@ export function createBackend(given: Parts): Backend {
   };
 
   /** The rows put back as they were, if nothing else has touched them since. */
-  const undo = async (mapID: string): Promise<Answer<Portable>> => {
-    const last = undoing;
+  /** 377 The site keeps one change back and makes none again. */
+  const undoState = async (mapID: string): Promise<Answer<UndoState>> => ({
+    ok: true,
+    value: { undo: undoing?.mapID === mapID ? 1 : 0, redo: 0 },
+  });
+
+  const undo = async (mapID: string, redo?: boolean): Promise<Answer<Portable>> => {
+    const last = redo ? null : undoing;
     if (!last || last.mapID !== mapID) return refused(say("nothingToUndo"), 404);
     let owner = "";
     return commit(
@@ -732,6 +739,7 @@ export function createBackend(given: Parts): Backend {
 
     change,
     undo,
+    undoState,
 
     /** 175 What Edit map and Styles switch, as the core reads the map's rows. */
     async switches(mapID) {

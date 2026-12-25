@@ -240,6 +240,24 @@ describe("the phone backend", () => {
     expect(await backend.publishOffer("M")).toEqual({ ok: false, status: 401, said: "" });
   });
 
+  // 377 the steps are read and taken with the token, redo named in the query
+  it("reads and takes the undo steps", async () => {
+    const fetcher = vi.fn(async () => new Response('{"undo":1,"redo":0}', { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    expect(await backend.undoState!("M")).toEqual({ ok: true, value: { undo: 1, redo: 0 } });
+    await backend.undo!("M");
+    await backend.undo!("M", true);
+    const calls = fetcher.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([path, init]) => `${init.method} ${path}`)).toEqual([
+      "GET /riki/v1/maps/M/undo",
+      "POST /riki/v1/maps/M/undo",
+      "POST /riki/v1/maps/M/undo?redo=1",
+    ]);
+    backend.useToken(() => null);
+    expect(await backend.undoState!("M")).toMatchObject({ ok: false, status: 401 });
+  });
+
   // 135 the saved places are read with the token, the list and one feature by its id
   it("reads the saved places and one saved feature with the token", async () => {
     const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));

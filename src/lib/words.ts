@@ -605,6 +605,9 @@ export const ENGLISH = {
   historyUndoAsk: "Undo this change?",
   historyUndoNote:
     "Everyone sharing the map sees it as it was before this change. The undo is kept in the history too.",
+  editUndo: "Undo",
+  editRedo: "Redo",
+  undoChanged: "The map has been changed since, so nothing was undone.",
   inviteSomeone: "Invite someone",
   askToInvite: "Ask to invite",
   aloneHeadline: "This map is yours alone.",
