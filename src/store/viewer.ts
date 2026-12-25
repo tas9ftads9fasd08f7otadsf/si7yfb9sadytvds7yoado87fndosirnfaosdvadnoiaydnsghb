@@ -1397,8 +1397,9 @@ export async function serverPreviewTile(
   server: string,
   { layer, service }: ServerLayerKey,
   tile: { z: number; x: number; y: number },
+  take?: string,
 ): Promise<Blob | null> {
-  const answer = await editing(() => backend.serverPreviewTile(server, layer, service, tile), { quiet: true });
+  const answer = await editing(() => backend.serverPreviewTile(server, layer, service, tile, take), { quiet: true });
   return answer?.ok ? answer.value : null;
 }
 
