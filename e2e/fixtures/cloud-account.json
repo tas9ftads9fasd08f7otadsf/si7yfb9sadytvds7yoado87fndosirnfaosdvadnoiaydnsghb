@@ -154,6 +154,35 @@
       ]
     }]
   },
+  "serverRecords": [
+    { "recordName": "server-tiles", "recordType": "CD_ServerRecord", "recordChangeTag": "sa",
+      "fields": {
+        "CD_entityName": { "value": "ServerRecord", "type": "STRING" },
+        "CD_id": { "value": "0A000000-0000-4000-8000-000000000001", "type": "STRING" },
+        "CD_rank": { "value": "a", "type": "STRING" },
+        "CD_updatedAt": { "value": 1789000000000, "type": "TIMESTAMP" },
+        "CD_schemaVersion": { "value": 1, "type": "INT64" },
+        "CD_payload": { "value": "eyJpZCI6IjBBMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsIm5hbWUiOiJFeGFtcGxlIHRpbGVzIiwia2luZCI6InRpbGVzIiwidXJsIjoiaHR0cHM6Ly90aWxlcy5leGFtcGxlLm9yZy97en0ve3h9L3t5fS5wbmcifQ==", "type": "BYTES" }
+      } },
+    { "recordName": "server-esri", "recordType": "CD_ServerRecord", "recordChangeTag": "sb",
+      "fields": {
+        "CD_entityName": { "value": "ServerRecord", "type": "STRING" },
+        "CD_id": { "value": "0A000000-0000-4000-8000-000000000002", "type": "STRING" },
+        "CD_rank": { "value": "b", "type": "STRING" },
+        "CD_updatedAt": { "value": 1789000000000, "type": "TIMESTAMP" },
+        "CD_schemaVersion": { "value": 1, "type": "INT64" },
+        "CD_payload": { "value": "eyJpZCI6IjBBMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsIm5hbWUiOiJFeGFtcGxlIEVzcmkiLCJraW5kIjoiYXJjZ2lzIiwidXJsIjoiaHR0cHM6Ly9naXMuZXhhbXBsZS5vcmcvYXJjZ2lzL3Jlc3Qvc2VydmljZXMifQ==", "type": "BYTES" }
+      } },
+    { "recordName": "server-shops", "recordType": "CD_ServerRecord", "recordChangeTag": "sc",
+      "fields": {
+        "CD_entityName": { "value": "ServerRecord", "type": "STRING" },
+        "CD_id": { "value": "0A000000-0000-4000-8000-000000000003", "type": "STRING" },
+        "CD_rank": { "value": "c", "type": "STRING" },
+        "CD_updatedAt": { "value": 1789000000000, "type": "TIMESTAMP" },
+        "CD_schemaVersion": { "value": 1, "type": "INT64" },
+        "CD_payload": { "value": "eyJpZCI6IjBBMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMyIsIm5hbWUiOiJFeGFtcGxlIHNob3BzIiwia2luZCI6ImFwaSIsInVybCI6Imh0dHBzOi8vYXBpLmV4YW1wbGUub3JnL3Nob3BzLmpzb24ifQ==", "type": "BYTES" }
+      } }
+  ],
   "core": {
     "riki_maps": {
       "name": "",
@@ -232,6 +261,100 @@
     "riki_style": {
       "version": 8, "sources": {},
       "layers": [{ "id": "ground", "type": "background", "paint": { "background-color": "#ddd" } }]
-    }
+    },
+    "riki_servers": {
+      "database": "private",
+      "zone": "com.apple.coredata.cloudkit.zone",
+      "cookieAges": [],
+      "write": [],
+      "remove": [],
+      "servers": [
+        {
+          "id": "0A000000-0000-4000-8000-000000000001",
+          "name": "Example tiles",
+          "line": "tiles.example.org · Tile server",
+          "kind": "Tile server",
+          "kindID": "tiles",
+          "address": "https://tiles.example.org/{z}/{x}/{y}.png",
+          "takesLayers": true,
+          "rows": [
+            {
+              "kind": "layer",
+              "title": "Street tiles",
+              "subtitle": "Raster tiles",
+              "depth": 0,
+              "pick": {"layer": "0"}
+            }
+          ]
+        },
+        {
+          "id": "0A000000-0000-4000-8000-000000000002",
+          "name": "Example Esri",
+          "line": "Esri / ArcGIS · 1 service",
+          "kind": "Esri / ArcGIS",
+          "kindID": "arcgis",
+          "address": "https://gis.example.org/arcgis/rest/services",
+          "takesLayers": false,
+          "rows": [
+            {"kind": "heading", "title": "Transport", "depth": 0, "pick": {"layer": ""}},
+            {
+              "kind": "layer",
+              "title": "Roads",
+              "subtitle": "Feature layer",
+              "depth": 1,
+              "pick": {"layer": "0", "service": "Transport/Roads"},
+              "takes": [
+                {"id": "live", "title": "Live", "explains": "Asked as the map moves."},
+                {"id": "image", "title": "Image", "explains": "A picture."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "0A000000-0000-4000-8000-000000000003",
+          "name": "Example shops",
+          "line": "api.example.org · API",
+          "kind": "API",
+          "kindID": "api",
+          "address": "https://api.example.org/shops.json",
+          "takesLayers": true,
+          "rows": [
+            {
+              "kind": "layer",
+              "title": "Shops",
+              "depth": 0,
+              "endpoint": "https://api.example.org/shops.json",
+              "pick": {"layer": "shops"}
+            },
+            {
+              "kind": "layer",
+              "title": "Cafes",
+              "depth": 0,
+              "endpoint": "https://api.example.org/cafes.json",
+              "byHand": true,
+              "pick": {"layer": "cafes"}
+            }
+          ]
+        }
+      ]
+    },
+    "riki_server_layer": {
+      "name": "Shops",
+      "serverName": "Example shops",
+      "address": "https://api.example.org/shops.json",
+      "look": [{"part": "styling", "title": "Styling"}],
+      "maps": [
+        {
+          "id": "6F1E2A10-0000-4000-8000-000000000001",
+          "name": "High Tatras",
+          "state": "upToDate",
+          "stateTitle": "Up to date",
+          "line": "1 layer"
+        }
+      ],
+      "footnote": "Kept on the server."
+    },
+    "riki_server_layers": {"layers": [{"id": "S1", "name": "Roads"}]},
+    "riki_server_file": {"name": "Example servers.servson", "text": "{\"servers\":[]}"}
   }
 }

@@ -7,6 +7,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { PAGE_SEGMENTS } from "../src/lib/segments.ts";
+import { stationChartsAnswer, stationProperties, stationSheet } from "./station-phone.mjs";
 import { readRealMap, realStyle, serveReal } from "./real-map.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -165,6 +166,8 @@ let phone = {
   liveWindow: 120,
   liveAnsweredAt: null,
   rowsOnly: false,
+  station: null,
+  stationAsks: [],
   searchAsks: [],
   searchMissing: false,
   apiAdds: [],
@@ -183,6 +186,8 @@ let phone = {
   serverLookTests: [],
   serverLookDetailsAsked: [],
   apiAnswerEdits: [],
+  continentEdits: [],
+  continentsUnread: false,
   legendEverywhere: true,
   ownsSettings: true,
   shares: freshShares(),
@@ -382,6 +387,8 @@ function reset() {
     liveWindow: 120,
     liveAnsweredAt: null,
     rowsOnly: false,
+    station: null,
+    stationAsks: [],
     searchAsks: [],
     searchMissing: false,
     apiAdds: [],
@@ -400,6 +407,8 @@ function reset() {
     serverLookTests: [],
     serverLookDetailsAsked: [],
     apiAnswerEdits: [],
+    continentEdits: [],
+    continentsUnread: false,
     legendEverywhere: true,
     ownsSettings: true,
     shares: freshShares(),
@@ -988,7 +997,7 @@ function newFields(each) {
     note: each.note || undefined,
     role: each.role ?? (share?.role === "reader" ? "view" : share?.role === "editor" ? "edit" : "own"),
     people: each.people ?? others,
-    isLocked: each.isLocked ?? false,
+    isLocked: each.isLocked ?? each.locked === true,
     offline: each.offlineState,
     bytes: each.bytes,
     changedAt: each.changedAt,
@@ -1397,6 +1406,49 @@ const API_RATES = [
   ["86400", "1 day"],
 ];
 
+// 343: the built-in avalanche layer's continents, as `PeerWebLayerOptions+Avalanche` lists them and
+// `AvalancheIndex.toggled` ticks them: none chosen is every one, and the last one stays.
+const CONTINENTS = [
+  ["europe", "Europe", 4],
+  ["asia", "Asia", 1],
+  ["north-america", "North America", 2],
+];
+const CONTINENTS_OFFLINE = "The continents could not be read. Try again when online.";
+const readsContinent = (layer, id) => !layer.continents?.length || layer.continents.includes(id);
+
+function continentSections(layer) {
+  if (!layer.avalanche) return [];
+  const offered = phone.continentsUnread ? [] : CONTINENTS;
+  const read = offered.filter(([id]) => readsContinent(layer, id));
+  const size = read.reduce((sum, [, , megabytes]) => sum + megabytes, 0);
+  return [
+    {
+      kind: "ticks",
+      title: "Continents",
+      footnote: offered.length ? `${read.map(([, name]) => name).join(", ")} · ${size} MB` : CONTINENTS_OFFLINE,
+      key: "avalancheContinent",
+      layerScoped: true,
+      items: offered.map(([id, title]) => ({ id, title, light: "", dark: "", isOn: readsContinent(layer, id) })),
+    },
+  ];
+}
+
+function tickContinent(layer, query) {
+  const id = query.get("avalancheContinent");
+  const ticked = query.get("ticked");
+  if (ticked !== "1" && ticked !== "0") return [400, ""];
+  if (!layer?.avalanche) return [409, "This map cannot draw that layer beside what it draws"];
+  if (phone.continentsUnread) return [409, CONTINENTS_OFFLINE];
+  if (!CONTINENTS.some(([each]) => each === id)) return [409, "Edit layer offers no such setting for this layer"];
+  phone.continentEdits.push(Object.fromEntries(query));
+  if (readsContinent(layer, id) === (ticked === "1")) return null;
+  const next = CONTINENTS.map(([each]) => each).filter((each) =>
+    each === id ? ticked === "1" : readsContinent(layer, each),
+  );
+  if (next.length) layer.continents = next;
+  return null;
+}
+
 function coverageWords(coverage) {
   const named = [
     coverage?.world ? "Whole world" : null,
@@ -1411,6 +1463,7 @@ function coverageWords(coverage) {
 
 function apiAnswerSections(layer) {
   return [
+    ...continentSections(layer),
     {
       kind: "choice",
       title: "Asks again",
@@ -2618,6 +2671,10 @@ const LAYOUT_WORDS = {
   subject: "Subject",
   body: "Message",
   hidesButton: "Hide when a key is empty",
+  requestExample: '{"steps":[{"method":"POST","url":"https://example.com/send","form":{"name":"{name}"}}]}',
+  requestProblem: "These requests do not read yet.",
+  requestPDF: "Show the answer as a PDF",
+  requestPDFNote: "The page the requests end on opens as an A4 PDF.",
   textIcon: "A note icon before the text",
   hidesText: "Hide when empty",
   nameAndValue: "Name and value",
@@ -2780,7 +2837,11 @@ function detailsSections(layer) {
           isOn: !(layer.tapsOff ?? []).includes(kind),
         })),
         symbols: ["tram.fill", "star.fill"],
-        choices: layer.takesPlace ? { ...LAYOUT_CHOICES, ...PLACE_CHOICES } : LAYOUT_CHOICES,
+        choices: {
+          ...LAYOUT_CHOICES,
+          ...(layer.takesPlace ? PLACE_CHOICES : {}),
+          ...(layer.olderButtons ? { requestKind: undefined } : {}),
+        },
         // 80: an older phone sends none of the groups, so the page offers no row icon.
         ...(phone.listsRowIcons === false
           ? {}
@@ -2887,6 +2948,12 @@ function filledSheet(layer, values) {
         ? { kind: "text", title: block.heading, text, warning: block.style === "warning" || undefined }
         : null;
     }
+    // 342: as `PeerWebDetails` words a button only the app can answer
+    if (settings.button?.action === "request") {
+      return settings.button.recipe
+        ? { kind: "rows", rows: [{ title: settings.button.label, value: "Works in the app" }] }
+        : null;
+    }
     return block.part === "allTags" ? { kind: "allTags" } : null;
   };
   const sections = layer.layout
@@ -2919,6 +2986,8 @@ const LAYOUT_CHOICES = {
     { id: "call", title: "Call", detail: "Number" },
     { id: "email", title: "Email", detail: "Address" },
   ],
+  // 342 told apart, as the page of a phone before 563 would send it without a recipe
+  requestKind: [{ id: "request", title: "Send requests", detail: "Requests" }],
   buttonLooks: [
     { id: "filled", title: "Filled" },
     { id: "tinted", title: "Tinted" },
@@ -3020,17 +3089,25 @@ function settleLayout(layer, query, held) {
     const item = layer.actions?.items.find((one) => one.id === query.get("button"));
     const button = item?.button ?? held()?.settings?.button;
     if (!button) return false;
+    // 342: a phone before maps-core 563 takes a kind it does not list for a link
+    const kinds = [...LAYOUT_CHOICES.buttonKinds, ...(layer.olderButtons ? [] : LAYOUT_CHOICES.requestKind)];
+    const kind = kinds.find((one) => one.id === query.get("action")) ?? kinds[0];
+    if (kind.id === "request" && query.get("recipe")) {
+      const written = writtenRecipe(query.get("recipe"));
+      if (!written) return refusal(400, "");
+      button.recipe = written;
+    }
     Object.assign(button, {
       label: query.get("label"),
       symbol: query.get("symbol") || null,
       look: query.get("look"),
-      action: query.get("action"),
+      action: kind.id,
       template: query.get("template") || null,
       subject: query.get("subject") || null,
       body: query.get("body") || null,
       hides: on("hides"),
     });
-    if (item) Object.assign(item, { name: button.label });
+    if (item) Object.assign(item, { name: button.label, note: kind.title });
   } else if (op === "showWhen") {
     // 260: the rules are sent whole; an empty mode takes them away.
     const item = query.has("button") ? layer.actions?.items.find((one) => one.id === query.get("button")) : null;
@@ -3166,6 +3243,28 @@ function translate(layer, query, held) {
 }
 
 const NO_LANGUAGE = "The app has no such language";
+
+// 342: a recipe as `DetailRequest.written` lists it, keys sorted; null where it cannot run.
+function writtenRecipe(text) {
+  const sorted = (value) =>
+    Array.isArray(value)
+      ? value.map(sorted)
+      : value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map((key) => [key, sorted(value[key])]),
+          )
+        : value;
+  try {
+    const recipe = JSON.parse(text);
+    return recipe.steps?.length && recipe.steps.every((step) => step.url)
+      ? JSON.stringify(sorted(recipe), null, 2)
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 // 80: the icon is judged before the handle, as the phone judges it.
 function refusedSymbol(held, query) {
@@ -3335,6 +3434,7 @@ const DATA_KEYS = [
   "test",
   "header",
   ...API_ANSWER_KEYS,
+  "avalancheContinent",
 ];
 const DATA_KINDS = ["links", "connection", "headers", "probe", "coverage"];
 const partOf = (one) =>
@@ -4141,6 +4241,12 @@ function edit(each, query, response) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.drawn && !layer?.esri) return send(response, 404, "This change does not fit the map");
     editFeatures(layer, query, featured);
+  } else if (query.has("layer") && query.has("avalancheContinent")) {
+    const refusal = tickContinent(
+      each.layers.find((one) => one.id === query.get("layer")),
+      query,
+    );
+    if (refusal) return send(response, ...refusal);
   } else if (answered) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.apiPoints) return send(response, 409, "This change does not fit the map");
@@ -4948,6 +5054,9 @@ async function answer(request, response) {
     // 21: as `PeerWebDetails` answers: the layer's layout filled from the feature, or nothing.
     const values = JSON.parse(url.searchParams.get("values") || "{}");
     phone.detailsAsked.push({ layer: url.searchParams.get("layer"), values });
+    if (phone.station && (url.searchParams.get("layer") || "").toUpperCase() === SEARCHED_TRAINS) {
+      return json(response, stationSheet(SEARCHED_TRAINS, phone.station));
+    }
     if ((url.searchParams.get("layer") || "").toUpperCase() === "6F1E2A10-0000-4000-8000-0000000000E1") {
       return json(response, trainSheet(values));
     }
@@ -4971,6 +5080,15 @@ async function answer(request, response) {
         { title: "Source", blocks: [{ kind: "allTags" }] },
       ],
     });
+  }
+  if (method === "GET" && parts[4] === "station-charts" && parts.length === 5) {
+    // 345: any browser the phone let in; `PeerWebStationChartsRoute`
+    phone.stationAsks.push(Object.fromEntries(url.searchParams));
+    const said = stationChartsAnswer(url.searchParams, SEARCHED_TRAINS, phone.station);
+    if (said.json) return json(response, said.json);
+    if (!said.png) return send(response, said.status, said.text ?? "");
+    response.writeHead(200, { "Content-Type": "image/png" });
+    return response.end(said.png);
   }
   if (method === "GET" && parts[4] === "identify" && parts.length === 5) {
     // 3001: as `PeerWebIdentify` answers: every feature of the first layer whose server knows one.
@@ -5468,7 +5586,9 @@ function live(each, layerID, query, response) {
       features: [
         {
           type: "Feature",
-          properties: { Nazov: "Os 4314", Line: "4314", Delay: String(phone.trainDelay) },
+          properties: phone.station
+            ? stationProperties
+            : { Nazov: "Os 4314", Line: "4314", Delay: String(phone.trainDelay) },
           geometry: { type: "Point", coordinates: point },
         },
       ],
@@ -5750,6 +5870,25 @@ function testControl(route, query, response) {
         ],
       };
       break;
+    // 343: the built-in Avalanche bulletin layer; `unread` is a phone that could not read the index.
+    case "/__test/avalanche-layer":
+      phone.continentsUnread = query.has("unread");
+      if (!phone.maps[0].layers.some((one) => one.avalanche)) {
+        phone.maps[0].layers.push({
+          id: "6F1E2A10-0000-4000-8000-0000000000AC",
+          name: "Avalanche bulletin",
+          kind: "API",
+          symbol: "snowflake",
+          isEnabled: true,
+          drawn: true,
+          apiPoints: true,
+          avalanche: true,
+          keepsAnswer: true,
+        });
+      }
+      break;
+    case "/__test/continent-edits":
+      return json(response, phone.continentEdits);
     case "/__test/api-answer-edits":
       return json(response, phone.apiAnswerEdits);
     case "/__test/server-look-answers":
@@ -5949,6 +6088,43 @@ function testControl(route, query, response) {
         ],
       });
       break;
+    case "/__test/request-button": {
+      // 342: a button that sends requests, among the action buttons and below the rows
+      const layer = phone.maps[0].layers.find((one) => one.layout);
+      const recipe = writtenRecipe(
+        JSON.stringify({
+          lookups: [{ url: "https://geo.example.org/{lat}", key: "area", path: "a.b" }],
+          steps: [
+            { url: "https://forms.example.org/start" },
+            { method: "POST", url: "https://forms.example.org/pick", form: { name: "{line}" }, carry: ["*"] },
+          ],
+        }),
+      );
+      const made = (id, label) => ({
+        id,
+        label,
+        look: "tinted",
+        action: "request",
+        hides: false,
+        ...(query.has("older") ? {} : { recipe }),
+      });
+      layer.olderButtons = query.has("older");
+      layer.actions = {
+        labels: "iconAndLabel",
+        highlightsFirst: false,
+        items: [
+          { id: "q1", name: "Who owns it", note: "Send requests", isOn: true, button: made("q1", "Who owns it") },
+        ],
+      };
+      layer.layout[0].blocks.push({
+        handle: "q2",
+        kind: "button",
+        name: "Order a copy",
+        counts: true,
+        settings: { button: made("q2", "Order a copy") },
+      });
+      break;
+    }
     case "/__test/details-place-copy": {
       // 288: the laid out layer takes a place card and has two layers from its source
       const layer = phone.maps[0].layers.find((one) => one.layout);
@@ -6116,6 +6292,11 @@ function testControl(route, query, response) {
     case "/__test/live-window":
       phone.liveWindow = Number(query.get("seconds"));
       break;
+    case "/__test/station":
+      phone.station = query.get("state");
+      break;
+    case "/__test/station-asked":
+      return json(response, phone.stationAsks);
     case "/__test/rows-only":
       phone.rowsOnly = true;
       break;

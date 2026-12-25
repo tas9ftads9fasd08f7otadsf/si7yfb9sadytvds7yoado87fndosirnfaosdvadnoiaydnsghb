@@ -11,6 +11,7 @@ import type {
   Packages,
   Portable,
   RoadSigns,
+  ServerLayerPage,
 } from "@/lib/types";
 import {
   Cloud,
@@ -37,7 +38,10 @@ import {
   type Made,
   type MapsonFile,
   type PeopleRead,
+  type CoreRefusal,
   type ReadAsk,
+  type ServersAsk,
+  type ServersSaid,
   type Shelved,
   type TilesAsk,
   type TilesRead,
@@ -46,9 +50,22 @@ import { queryOf } from "@/lib/edit";
 import { createBackend } from "./backend";
 import { requestHeaders, setRequestHeaders } from "@/lib/request-headers";
 import type { Reach } from "./reach";
+import type { CoreRow, CoreWrite } from "./records";
+import { bytesOfText, textOfBytes } from "./mirror";
 import type { Keeping } from "./zones";
 import { fakeOpfs } from "./regions/fake-opfs";
 import { opfsStore, type PackageStore } from "./regions/store";
+
+/** 346 A list of no change, and one server's layer page. */
+const servedList: ServersSaid = {
+  database: "private",
+  zone: "com.apple.coredata.cloudkit.zone",
+  servers: [{ id: "S1", name: "Hills", line: "1 layer", rows: [] }],
+  cookieAges: [{ value: "day", title: "A day" }],
+  write: [],
+  remove: [],
+};
+const layerPage: ServerLayerPage = { name: "Contours", serverName: "Hills", footnote: "", look: [], maps: [] };
 
 // 76 WebBackend reads against recorded CloudKit answers and a fake core
 const assets = account.assets as Record<string, string>;
@@ -104,6 +121,13 @@ interface Options {
   typed?: string;
   /** CloudKit gives no name. */
   nameless?: boolean;
+  /** 346 What the core answers about the servers, and whether the module has the calls at all. */
+  served?: (ask: ServersAsk) => ServersSaid | CoreRefusal;
+  servesNone?: boolean;
+  layerPage?: () => ServerLayerPage | CoreRefusal;
+  servson?: () => MapsonFile | CoreRefusal;
+  servsonIn?: (rows: CoreRow[], text: string) => ServersSaid | CoreRefusal;
+  taken?: () => { layers: unknown[] } | CoreRefusal;
   /** Answers the saves; the default applies them to the account, as the server would. */
   saving?: (records: CKSave[]) => CKBatchResult | undefined;
 }
@@ -251,7 +275,18 @@ function stack(options: Options = {}) {
     async () => config,
   );
   const seen: unknown[][] = [];
+  /** 346 A module from before maps-core 565 throws this for each of the server calls. */
+  const serving = <T>(answer: () => T) => {
+    if (options.servesNone) throw new CoreNotReady("riki-core.wasm has no riki_servers yet");
+    return answer();
+  };
   const core: Core = {
+    hasServers: !options.servesNone,
+    servers: vi.fn((ask) => serving(() => options.served?.(ask) ?? servedList)),
+    serverLayer: vi.fn(() => serving(() => options.layerPage?.() ?? layerPage)),
+    serverLayers: vi.fn(() => serving(() => options.taken?.() ?? { layers: [{ id: "taken" }] })),
+    serverFile: vi.fn(() => serving(() => options.servson?.() ?? { name: "Servers.servson", text: "{}" })),
+    importServers: vi.fn((rows, text) => serving(() => options.servsonIn?.(rows, text) ?? servedList)),
     maps: (rows) => {
       seen.push(rows);
       return account.core.riki_maps as unknown as Device;
@@ -1569,12 +1604,23 @@ describe("WebBackend's parts not built yet", () => {
   it("offers none of the parts it does not answer, and refuses their calls as not on the site", async () => {
     const { backend } = stack();
     // 198 Duplicate map is the site's since riki_duplicate, 199 New map since riki_new_map, 201 the shelf since riki_shelve, 202 pictures since riki_apply takes them, 203 From your maps since riki_copies, 204 the Riki packages since riki_packages
-    const parts: Feature[] = ["addFile", "addAPI", "servers", "coverage"];
+    // 346 servers are the site's since riki_servers; reading a server's address is the phone's
+    const parts: Feature[] = ["addFile", "addAPI", "serverReading", "coverage"];
     expect(parts.filter((part) => backend.offers(part))).toEqual([]);
     // 86 only the tile address and a service's layers are added from the site so far
     expect(backend.offers("addLayer")).toBe(true);
     // 201 the shelf is the site's since riki_shelve, 207 layer options since riki_layer_options
-    await expect(backend.servers()).rejects.toBeInstanceOf(NotOnSite);
+    for (const call of [
+      () => backend.addServer("tiles", "https://t/x", "n"),
+      () => backend.findServers("https://t"),
+      () => backend.sendLayerToServers("M", "L"),
+      () => backend.saveServerForm("S", {} as never),
+      () => backend.serverLook("S", "0"),
+      () => backend.serverPreview("S", "0"),
+    ]) {
+      await expect(call()).rejects.toBeInstanceOf(NotOnSite);
+    }
+    expect(await backend.serverLookDetails("S", "0", undefined, {})).toBeNull();
     await expect(backend.addAPI("M", "https://t/x", { kind: "x" } as never, "n")).rejects.toBeInstanceOf(NotOnSite);
   });
 });
@@ -1854,5 +1900,237 @@ describe("WebBackend's tap card", () => {
     expect(await stack().backend.details(TATRAS, LAYER, {})).toBeNull();
     const missing = stack({ details: () => ({ refused: "noSuchMap", status: 404 }) });
     expect(await missing.backend.details("nope", LAYER, {})).toBeNull();
+  });
+});
+
+// 346 saved servers are the account's ServerRecord rows, changed by the core's rules
+describe("WebBackend's servers", () => {
+  const TATRAS = "6F1E2A10-0000-4000-8000-000000000001";
+  const MIRROR_ZONE = "com.apple.coredata.cloudkit.zone";
+  const ID = "6F1E2A10-0000-4000-8000-0000000000AA";
+
+  const record = (name: string, payload: unknown, tag = "s1"): CKRecord => ({
+    recordName: name,
+    recordType: "CD_ServerRecord",
+    recordChangeTag: tag,
+    fields: {
+      CD_id: { value: ID, type: "STRING" },
+      CD_payload: { value: bytesOfText(JSON.stringify(payload)), type: "BYTES" },
+      CD_rank: { value: "a", type: "STRING" },
+    },
+  });
+  const said = (more: Partial<ServersSaid>): ServersSaid => ({ ...servedList, ...more });
+  const written = (id: string, name: string): CoreWrite => ({
+    entity: "ServerRecord",
+    id,
+    fields: { payload: JSON.stringify({ name }), updatedAt: 1789000000000 },
+  });
+  const holding = (options: Options = {}) => {
+    const made = stack(options);
+    made.held.private[0]!.records.push(record("srv-1", { name: "Hills" }));
+    return made;
+  };
+
+  it("offers servers and lists them from every row, writing nothing", async () => {
+    const { backend, core, saves } = holding();
+    expect(backend.offers("servers")).toBe(true);
+    expect(await backend.servers()).toEqual({
+      ok: true,
+      value: { servers: servedList.servers, cookieAges: servedList.cookieAges, opened: undefined },
+    });
+    const [ask] = vi.mocked(core.servers).mock.calls[0]!;
+    expect(ask.action).toBeUndefined();
+    expect(ask.rows.find((row) => row.id === "srv-1")?.fields.payload).toBe('{"name":"Hills"}');
+    expect(saves).not.toHaveBeenCalled();
+  });
+
+  it("asks each change as the phone's routes do, leaving out what was not set", async () => {
+    const { backend, core } = holding();
+    await backend.editServer("S1", { name: "New", tintHex: "" });
+    await backend.duplicateServer("S1");
+    await backend.deleteServer("S1");
+    await backend.addServerLayer("S1", { name: "Sat", number: 0 });
+    await backend.removeServerLayer("S1", "contours");
+    const asked = vi.mocked(core.servers).mock.calls.map(([ask]) => ({ ...ask, rows: undefined }));
+    expect(asked).toEqual([
+      { action: "edit", server: "S1", query: { name: "New", tint: "" } },
+      { action: "duplicate", server: "S1" },
+      { action: "delete", server: "S1" },
+      { action: "add-layer", server: "S1", query: { name: "Sat", number: "0" } },
+      { action: "remove-layer", server: "S1", query: { layer: "contours" } },
+    ]);
+  });
+
+  it("saves a changed row with its tag and only its changed fields, in the mirror zone", async () => {
+    const { backend, saves, held } = holding({ served: () => said({ write: [written("srv-1", "New")] }) });
+    expect((await backend.editServer(ID, { name: "New" })).ok).toBe(true);
+    const [records, where, removals] = saves.mock.calls[0]!;
+    expect(where).toEqual({ zoneID: { zoneName: MIRROR_ZONE }, atomic: true });
+    expect(removals).toEqual([]);
+    expect(records).toEqual([
+      {
+        recordName: "srv-1",
+        recordType: "CD_ServerRecord",
+        recordChangeTag: "s1",
+        fields: {
+          CD_payload: { value: bytesOfText('{"name":"New"}'), type: "BYTES" },
+          CD_updatedAt: { value: 1789000000000, type: "TIMESTAMP" },
+        },
+      },
+    ]);
+    const stored = held.private[0]!.records.find((each) => each.recordName === "srv-1")!;
+    expect(textOfBytes(stored.fields!.CD_payload!.value as string)).toBe('{"name":"New"}');
+  });
+
+  it("creates a duplicate's row with its entity and no tag, opening it", async () => {
+    const copy = { entity: "ServerRecord", id: "srv-2", fields: { id: ID, payload: "{}", rank: "b" } };
+    const { backend, saves } = holding({ served: () => said({ write: [copy], opened: ID }) });
+    const answer = await backend.duplicateServer("S1");
+    expect(answer.ok && answer.value.opened).toBe(ID);
+    const [records] = saves.mock.calls[0]!;
+    expect(records[0]!.recordChangeTag).toBeUndefined();
+    expect(records[0]!.fields.CD_entityName).toEqual({ value: "ServerRecord", type: "STRING" });
+  });
+
+  it("deletes the record the core names with the tag it was read at, and tells no one of a changed map", async () => {
+    const { backend, saves, held, notify } = holding({ served: () => said({ remove: ["srv-1"] }) });
+    const told = vi.fn();
+    backend.onChanged(told);
+    await backend.maps();
+    await backend.deleteServer(ID);
+    expect(saves.mock.calls[0]![2]).toEqual([{ recordName: "srv-1", recordChangeTag: "s1" }]);
+    expect(held.private[0]!.records.map((each) => each.recordName)).not.toContain("srv-1");
+    notify();
+    await vi.waitFor(() => expect(told).toHaveBeenCalledWith([]));
+  });
+
+  it("asks again on freshly read rows after a conflict, saving with the new tag", async () => {
+    const made = holding({
+      served: (ask) => {
+        const tag = ask.rows.find((row) => row.id === "srv-1")!.tag;
+        if (tag === "s1") made.elsewhere("srv-1", {});
+        return said({ write: [written("srv-1", "New")] });
+      },
+    });
+    expect((await made.backend.editServer(ID, { name: "New" })).ok).toBe(true);
+    expect(made.core.servers).toHaveBeenCalledTimes(2);
+    expect(made.saves.mock.calls[1]![0][0]!.recordChangeTag).toBe("s1x");
+  });
+
+  it("gives up after three conflicts, saying the change was refused", async () => {
+    const { backend, saves } = holding({
+      served: () => said({ write: [written("srv-1", "New")] }),
+      saving: () => ({ hasErrors: true, errors: [{ recordName: "srv-1", ckErrorCode: "CONFLICT" }] }),
+    });
+    await backend.words();
+    expect(await backend.editServer(ID, {})).toEqual({ ok: false, status: 412, said: "Mapa sa zmenila inde." });
+    expect(saves).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not hide another error of the server", async () => {
+    const { backend } = holding({
+      served: () => said({ remove: ["srv-1"] }),
+      saving: () => ({ hasErrors: true, errors: [{ ckErrorCode: "QUOTA_EXCEEDED", reason: "Full" }] }),
+    });
+    await expect(backend.deleteServer(ID)).rejects.toThrow("Full");
+  });
+
+  it("shows the words of a refusal, or its name where it has none, and writes nothing", async () => {
+    const worded = holding({ served: () => ({ refused: "badServerEdit", status: 409, said: "Name it" }) });
+    expect(await worded.backend.editServer(ID, {})).toEqual({ ok: false, status: 409, said: "Name it" });
+    const bare = holding({ served: () => ({ refused: "noSuchServer", status: 404 }) });
+    expect(await bare.backend.deleteServer(ID)).toEqual({ ok: false, status: 404, said: "noSuchServer" });
+    expect(worded.saves).not.toHaveBeenCalled();
+    expect(bare.saves).not.toHaveBeenCalled();
+  });
+
+  it("writes a payload that was an asset in the field itself and clears the asset", async () => {
+    const made = stack({
+      served: () => said({ write: [written("srv-1", "New")] }),
+      fetching: () => new Response('{"name":"Big"}'),
+    });
+    const big = record("srv-1", {});
+    big.fields = { CD_payload_ckAsset: { value: { downloadURL: "https://assets.example/${f}" } } };
+    made.held.private[0]!.records.push(big);
+    await made.backend.editServer(ID, { name: "New" });
+    const [ask] = vi.mocked(made.core.servers).mock.calls[0]!;
+    expect(ask.rows.find((row) => row.id === "srv-1")?.fields.payload).toBe('{"name":"Big"}');
+    expect(made.saves.mock.calls[0]![0][0]!.fields.CD_payload_ckAsset).toEqual({ value: null });
+  });
+
+  it("answers one server's layer page, and the core's refusal", async () => {
+    const { backend, core } = holding();
+    expect(await backend.serverLayer("S1", "0", "svc")).toEqual({ ok: true, value: layerPage });
+    expect(vi.mocked(core.serverLayer).mock.calls[0]!.slice(1)).toEqual(["S1", "0", "svc"]);
+    const gone = holding({ layerPage: () => ({ refused: "noSuchServer", status: 404 }) });
+    expect(await gone.backend.serverLayer("S1", "0")).toEqual({ ok: false, status: 404, said: "noSuchServer" });
+  });
+
+  it("takes picked layers into a map in one save of its rows and history", async () => {
+    const { backend, core, saves } = holding();
+    const picks = [{ layer: "0", server: "S1" }];
+    expect((await backend.addServerLayers(TATRAS, picks)).ok).toBe(true);
+    expect(vi.mocked(core.serverLayers).mock.calls[0]!.slice(1)).toEqual([TATRAS, picks]);
+    expect(vi.mocked(core.apply).mock.calls[0]![0].layers).toEqual([{ id: "taken" }]);
+    expect(saves).toHaveBeenCalledTimes(1);
+    expect(saves.mock.calls[0]![0].map((each) => each.recordType)).toContain("CD_SharedMapChange");
+  });
+
+  it("says why layers were not taken, or that there is no such map, and adds nothing", async () => {
+    const no = holding({ taken: () => ({ refused: "notTaken", status: 409, said: "Already there" }) });
+    expect(await no.backend.addServerLayers(TATRAS, [])).toEqual({ ok: false, status: 409, said: "Already there" });
+    const gone = holding({ taken: () => ({ refused: "noSuchMap", status: 404 }) });
+    await gone.backend.words();
+    expect(await gone.backend.addServerLayers(TATRAS, [])).toEqual({
+      ok: false,
+      status: 404,
+      said: "Taká mapa nie je",
+    });
+    expect(await gone.backend.addServerLayers("nothing", [])).toMatchObject({ ok: false, status: 404 });
+    expect(no.saves).not.toHaveBeenCalled();
+    expect(gone.saves).not.toHaveBeenCalled();
+  });
+
+  it("imports the file's text and saves the servers it adds", async () => {
+    const added = { entity: "ServerRecord", id: "srv-9", fields: { payload: "{}" } };
+    const { backend, core, saves } = holding({ servsonIn: () => said({ write: [added] }) });
+    expect((await backend.importServers(new Blob(['{"servers":[]}']))).ok).toBe(true);
+    expect(vi.mocked(core.importServers).mock.calls[0]![1]).toBe('{"servers":[]}');
+    expect(saves.mock.calls[0]![0].map((each) => each.recordName)).toEqual(["srv-9"]);
+  });
+
+  it("passes on why a file holds no servers", async () => {
+    const { backend } = holding({ servsonIn: () => ({ refused: "notServers", status: 409, said: "Not a list" }) });
+    expect(await backend.importServers(new Blob(["x"]))).toEqual({ ok: false, status: 409, said: "Not a list" });
+  });
+
+  it("exports all servers or one as a JSON file under its name, and passes on a refusal", async () => {
+    const { backend, core } = holding();
+    const answer = await backend.exportServers();
+    if (!answer.ok) throw new Error(answer.said);
+    expect(answer.value.name).toBe("Servers.servson");
+    expect(answer.value.blob.type).toBe("application/json");
+    expect(await answer.value.blob.text()).toBe("{}");
+    await backend.exportServers("S1");
+    expect(vi.mocked(core.serverFile).mock.calls.map((call) => call[1])).toEqual([undefined, "S1"]);
+    const gone = holding({ servson: () => ({ refused: "noSuchServer", status: 404 }) });
+    expect(await gone.backend.exportServers("S1")).toEqual({ ok: false, status: 404, said: "noSuchServer" });
+  });
+
+  it("stops offering servers once the module is seen to have no calls, and says they are not ready", async () => {
+    const { backend } = holding({ servesNone: true });
+    await backend.maps();
+    expect(backend.offers("servers")).toBe(false);
+    expect(backend.offers("shelf")).toBe(true);
+    for (const call of [
+      () => backend.servers(),
+      () => backend.deleteServer("S1"),
+      () => backend.serverLayer("S1", "0"),
+      () => backend.addServerLayers(TATRAS, []),
+      () => backend.importServers(new Blob(["x"])),
+      () => backend.exportServers(),
+    ]) {
+      await expect(call()).rejects.toBeInstanceOf(CoreNotReady);
+    }
   });
 });

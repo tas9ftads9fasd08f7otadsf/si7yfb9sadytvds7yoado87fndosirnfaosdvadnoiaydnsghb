@@ -143,6 +143,14 @@ The API token (CloudKit Console, the container's API Access) needs two settings:
 `postMessage`, and the site's origin (scheme, host and port) in its allowed origins, once per address. CloudKit JS keeps the sign-in in a cookie scoped to the page's path, so a site under `/editor/` and
 its nested routes are worth checking in a real browser once, signing in on a nested screen and reloading it.
 
+### Saved servers (item 346)
+
+With a core from maps-core 565 on (`riki_servers`, `riki_server_layer`, `riki_server_layers`, `riki_server_file`), the
+site lists the account's saved servers; renames, restyles, duplicates and deletes them; adds and removes layers typed
+in by hand; shows a layer's page; adds their layers to a map; and imports and exports `.servson`, without header values.
+An older module leaves Servers out. What reads a server's address is still the phone's: adding one by address or from a
+website, its address, headers and login form, the preview, Test, Send to Servers and an API layer's look editor.
+
 ### Region packages (item 112)
 
 A map whose style draws from Riki region data the browser does not hold says so over the map and in Edit map ("Download

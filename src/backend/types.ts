@@ -59,6 +59,8 @@ import type {
   ChangesHistory,
   RegionNeed,
   RegionRow,
+  StationCharts,
+  StationChartsOffer,
 } from "@/lib/types";
 
 /** 260 A picture added to a layer: a file, a link or a copy of one it holds, under a name. */
@@ -101,6 +103,8 @@ export type Feature =
   /** 241 WMS and WMTS rows of their own, read by the kind the row names. */
   | "readService"
   | "servers"
+  /** 346 Reading a server's address: the phone, as a browser has no keychain or network leave. */
+  | "serverReading"
   | "fromMaps"
   | "coverage"
   | "pairing"
@@ -398,6 +402,12 @@ export interface Backend {
     values: Record<string, string>,
     preview?: boolean,
   ): Promise<DetailsSheet | null>;
+  /** 345 A station's charts over a span, which the phone reads from the station's service. */
+  stationCharts(mapID: string, offer: StationChartsOffer, span: string): Promise<StationCharts>;
+  /** 345 How big the season's file is, in words, said before it is asked for. */
+  stationSeasonSize(mapID: string, offer: StationChartsOffer): Promise<string | null>;
+  /** 345 The service's own chart of a span, passed on by the phone. */
+  stationPictureURL(mapID: string, offer: StationChartsOffer, span: string): string;
   /** 129 The phone's places for the words, near where the map looks; null from a phone that has no such answer. */
   search(mapID: string, text: string, near: { lat: number; lng: number } | null): Promise<PhonePlace[] | null>;
   phoneLocation(): Promise<{ lat: number; lon: number }>;

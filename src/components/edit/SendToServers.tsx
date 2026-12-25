@@ -9,7 +9,8 @@ export function SendToServers({ layer }: { layer: string }) {
   const words = useViewer((state) => state.words);
   const [asking, setAsking] = useState(false);
   const [sent, setSent] = useState(false);
-  if (!offers("servers")) return null;
+  // 346 The layer's address is read before it is kept
+  if (!offers("serverReading")) return null;
   const send = async () => {
     setAsking(true);
     setSent(await sendLayerToServers(layer));

@@ -43,6 +43,7 @@ import {
   tuneServerRow,
   useViewer,
 } from "@/store/viewer";
+import { takeFile, useArrival } from "@/store/arrivals";
 import { mapControl } from "@/map/control";
 import { filledIn } from "@/lib/words";
 import { Skeleton } from "../Overlays";
@@ -92,7 +93,7 @@ const SLOTS = ["{z}", "{x}", "{y}", "{s}", "{r}", "{quadkey}"];
 /** 111 W11: a tile address with its slots, and one tile of it where the map looks, at zoom 14. */
 function TileAddress() {
   const words = useViewer((state) => state.words);
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(() => useArrival.getState().address);
   const [works, setWorks] = useState<string | null>(null);
   const camera = mapControl()?.camera();
   const preview = camera ? tileAt(address.trim(), camera.lng, camera.lat, 14) : null;
@@ -222,7 +223,7 @@ interface Drawing {
   reading: DXFReading;
 }
 
-/** 2995 A file picked here or dropped on the map while Add layer is open. */
+/** 2995 A file picked here, or 344 dropped anywhere on the map page. */
 function FileLayer() {
   const words = useViewer((state) => state.words);
   const [drawing, setDrawing] = useState<Drawing | null>(null);
@@ -235,21 +236,11 @@ function FileLayer() {
     const reading = await readDXF(file);
     if (reading) setDrawing({ file, reading });
   });
+  const dropped = useArrival((state) => state.file);
   useEffect(() => {
-    const over = (event: DragEvent) => event.preventDefault();
-    const drop = (event: DragEvent) => {
-      const file = event.dataTransfer?.files[0];
-      if (!file) return;
-      event.preventDefault();
-      void take.current(file);
-    };
-    window.addEventListener("dragover", over);
-    window.addEventListener("drop", drop);
-    return () => {
-      window.removeEventListener("dragover", over);
-      window.removeEventListener("drop", drop);
-    };
-  }, []);
+    const file = dropped && takeFile();
+    if (file) void take.current(file);
+  }, [dropped]);
   return (
     <>
       <h2 className="title">{words.files}</h2>
@@ -332,7 +323,7 @@ function ServiceLayers() {
 function ServiceAddress({ kind }: { kind: ServiceKind }) {
   const words = useViewer((state) => state.words);
   const isRead = useViewer((state) => state.serviceRead?.kind === kind);
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(() => useArrival.getState().address);
   const [reading, setReading] = useState(false);
   const read = async () => {
     setReading(true);
@@ -376,7 +367,7 @@ export function wholeTitle(words: { wholeFile: string; wholeFileSize: string }, 
 /** 241 The GeoJSON and PMTiles / MBTiles rows: a file the phone fetches by its address. */
 function AddressFile({ wanted }: { wanted: AddressFileKind }) {
   const words = useViewer((state) => state.words);
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(() => useArrival.getState().address);
   const [look, setLook] = useState<AddressLook | null>(null);
   const [working, setWorking] = useState(false);
   const doing = async (work: () => Promise<unknown>) => {
@@ -753,15 +744,17 @@ function Servers() {
       </div>
       <div className="title-row">
         <h2 className="title">{words.yourServers}</h2>
-        <button
-          type="button"
-          className="text-button"
-          id="serverNew"
-          onClick={() => document.getElementById("serverAddress")?.focus()}
-        >
-          <Sym name="plus" />
-          {words.newServer}
-        </button>
+        {offers("serverReading") ? (
+          <button
+            type="button"
+            className="text-button"
+            id="serverNew"
+            onClick={() => document.getElementById("serverAddress")?.focus()}
+          >
+            <Sym name="plus" />
+            {words.newServer}
+          </button>
+        ) : null}
       </div>
       {servers.servers.length === 0 ? (
         <div className="foot-note">{words.noServers}</div>
@@ -980,7 +973,7 @@ function ServersPart() {
   ) : (
     <>
       <Servers />
-      <NewServer />
+      {offers("serverReading") ? <NewServer /> : null}
     </>
   );
 }
