@@ -22,6 +22,7 @@ import { inPart, isAppearance, type LayerPart } from "@/lib/layer-parts";
 import { MarkSymbols } from "./MarkSymbols";
 import { ServerLookBanner, ServerLookReview } from "./ServerLook";
 import { Switch } from "../ui/Switch";
+import { useSentValue } from "./useSentCard";
 import { Sym } from "../ui/Sym";
 import { ground } from "../ui/ground";
 
@@ -94,12 +95,13 @@ function Slider({ section, send }: { section: OptionSection; send: (value: strin
 /** 273: the zooms a layer is drawn at, `<from>-<to>`; the two ends never cross. */
 function ZoomRange({ section, send }: { section: OptionSection; send: (value: string) => void }) {
   const [least = 0, most = 22] = section.range ?? [];
-  const [from, to] = (section.value ?? "").split("-").map(Number);
+  const [zooms, sendZooms] = useSentValue(section.value ?? "", send);
+  const [from, to] = zooms.split("-").map(Number);
   const lower = from !== undefined && Number.isInteger(from) ? from : least;
   const upper = to !== undefined && Number.isInteger(to) ? to : most;
   const levels = Array.from({ length: most - least + 1 }, (_, index) => least + index);
   const end = (label: string | undefined, value: number, pick: (zoom: number) => string) => (
-    <select aria-label={label} value={value} onChange={(event) => send(pick(Number(event.target.value)))}>
+    <select aria-label={label} value={value} onChange={(event) => sendZooms(pick(Number(event.target.value)))}>
       {levels.map((zoom) => (
         <option key={zoom} value={zoom}>
           {zoom}
@@ -120,7 +122,8 @@ function ZoomRange({ section, send }: { section: OptionSection; send: (value: st
 function ShownIn({ section, send }: { section: OptionSection; send: (value: string) => void }) {
   const words = useViewer((state) => state.words);
   const [query, setQuery] = useState("");
-  const picked = pickedCountries(section.value);
+  const [codes, sendCodes] = useSentValue(section.value ?? "", send);
+  const picked = pickedCountries(codes);
   const isFull = picked.length >= COUNTRY_LIMIT;
   return (
     <>
@@ -134,7 +137,7 @@ function ShownIn({ section, send }: { section: OptionSection; send: (value: stri
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      {listedCountries(section.options ?? [], section.value, query).map((country) => {
+      {listedCountries(section.options ?? [], codes, query).map((country) => {
         const isOn = picked.includes(country.id);
         return (
           <div className="row" key={country.id} data-country={country.id}>
@@ -146,7 +149,7 @@ function ShownIn({ section, send }: { section: OptionSection; send: (value: stri
               isOn={isOn}
               label={country.title}
               isLocked={!isOn && isFull}
-              onChange={(on) => send(countriesAfter(section.value, country.id, on))}
+              onChange={(on) => sendCodes(countriesAfter(codes, country.id, on))}
             />
           </div>
         );
