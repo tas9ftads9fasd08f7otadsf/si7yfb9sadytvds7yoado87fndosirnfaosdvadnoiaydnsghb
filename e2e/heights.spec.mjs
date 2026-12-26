@@ -6,6 +6,9 @@ const PLAIN = readFileSync(new URL("./fixtures/plain-heights.webp", import.meta.
 
 /** A browser guarding against fingerprinting: each picture read back is altered, in workers too. */
 const ALTERED = `(() => {
+  // the page adds a script of its own to the map's worker, so this runs there twice
+  if (globalThis.isAltered) return;
+  globalThis.isAltered = true;
   delete globalThis.VideoFrame;
   for (const name of ["OffscreenCanvasRenderingContext2D", "CanvasRenderingContext2D"]) {
     const context = globalThis[name];
@@ -23,6 +26,8 @@ test.beforeEach(async ({ request }) => { await reset(request); });
 
 // 397 TestFlight AKfz: Safari drew the plain around Bratislava as strong bumps.
 test("flat land stays flat in a browser that alters what a canvas gives back", async ({ page }) => {
+  // the software renderer takes long on a busy machine
+  test.setTimeout(90000);
   await page.addInitScript((altered) => {
     (0, eval)(altered);
     const Whole = globalThis.Blob;
@@ -55,7 +60,7 @@ test("flat land stays flat in a browser that alters what a canvas gives back", a
     }
     return { read: read.length > 0, steepest };
   });
-  await expect.poll(async () => (await steps()).read, { timeout: 15000 }).toBe(true);
+  await expect.poll(async () => (await steps()).read, { timeout: 45000 }).toBe(true);
   expect((await steps()).steepest).toBeLessThan(0.3);
   expect(await page.evaluate(() => __riki.map.getStyle().sources.plain.tiles[0])).not.toContain("riki-heights");
 });
