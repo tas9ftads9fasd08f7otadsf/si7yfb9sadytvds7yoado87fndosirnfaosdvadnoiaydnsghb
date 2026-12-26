@@ -19,7 +19,13 @@ export async function showAllMaps(page) {
 }
 
 // 94 Edit map opens on Layers; the rest of it is under its other tabs.
+// 394 It slides in: a press then releases beside the tab, as Playwright waits for two still frames only.
 export async function editTab(page, name) {
+  await page.locator("body.editing #editTabs").waitFor();
+  await page.locator("#editTabs").evaluate(async (tabs) => {
+    const slides = document.getAnimations().filter((one) => one.effect?.target?.contains(tabs));
+    await Promise.allSettled(slides.map((one) => one.finished));
+  });
   await page.locator("#editTabs").getByRole("tab", { name, exact: true }).click();
   await page.locator(`#editTabs [aria-selected=true]`, { hasText: name }).waitFor();
 }
