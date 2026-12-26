@@ -39,7 +39,9 @@ test("Edit map changes the oldest app and viewer, and a blank asks for none", as
 test("a version that is not numbers and dots is refused in the page", async ({ page }) => {
   await openEdit(page);
   let sent = 0;
-  page.on("request", (request) => { if (request.url().includes("/edit?")) sent += 1; });
+  page.on("request", (request) => {
+    if (request.url().includes("/edit?")) sent += 1;
+  });
   const app = page.getByRole("textbox", { name: "Riki Maps", exact: true });
   await app.fill("0.18.x");
   await app.press("Tab");

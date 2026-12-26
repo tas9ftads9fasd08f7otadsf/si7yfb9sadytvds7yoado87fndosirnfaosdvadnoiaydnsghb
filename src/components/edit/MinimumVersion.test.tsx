@@ -4,8 +4,11 @@ import type { Device } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { MinimumVersion } from "./MinimumVersion";
 
-const phone = (isDebugging?: boolean): Device => ({ name: "iPad", isDebugging, maps: [{ id: "a", name: "Tatras",
-  layers: [], minimumVersion: { app: "0.18.0", nakedEarth: "0.2.0" } }] });
+const phone = (isDebugging?: boolean): Device => ({
+  name: "iPad",
+  isDebugging,
+  maps: [{ id: "a", name: "Tatras", layers: [], minimumVersion: { app: "0.18.0", nakedEarth: "0.2.0" } }],
+});
 const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
 const typeIn = (name: string, text: string) => {
   fireEvent.input(field(name), { target: { value: text } });
@@ -37,8 +40,10 @@ describe("Edit map's Minimum version", () => {
 
   // 393 TestFlight AKZr: all three go together, so none is lost
   it("sends the changed version with the two it leaves", async () => {
-    const fetcher = vi.fn(async (input: RequestInfo | URL) => new Response(JSON.stringify(
-      String(input).includes("/edit?") ? { id: "a", name: "Tatras" } : phone(true))));
+    const fetcher = vi.fn(
+      async (input: RequestInfo | URL) =>
+        new Response(JSON.stringify(String(input).includes("/edit?") ? { id: "a", name: "Tatras" } : phone(true))),
+    );
     vi.stubGlobal("fetch", fetcher);
     render(<MinimumVersion />);
     typeIn("NakedEarth Maps", " 0.3 ");

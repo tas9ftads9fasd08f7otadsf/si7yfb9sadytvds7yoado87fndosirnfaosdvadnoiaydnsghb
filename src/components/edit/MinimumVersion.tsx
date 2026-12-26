@@ -27,22 +27,49 @@ export function MinimumVersion() {
     if (made.app === app && made.browser === browser && made.nakedEarth === nakedEarth) return;
     void change({ kind: "minimumVersion", ...made });
   };
-  const shared = { type: "text", placeholder: words.anyVersion, inputMode: "decimal", autoComplete: "off",
-    spellCheck: false, maxLength: 20 } as const;
+  const shared = {
+    type: "text",
+    placeholder: words.anyVersion,
+    inputMode: "decimal",
+    autoComplete: "off",
+    spellCheck: false,
+    maxLength: 20,
+  } as const;
   if (!isDebugging) return null;
   return (
     <>
       <h2 className="title">{words.minimumVersion}</h2>
       <div className="card" id="minimumVersion">
-        <div className="field"><label htmlFor="minimumApp">Riki Maps</label>
-          <CommitField {...shared} id="minimumApp" value={app} aria-label="Riki Maps"
-            onCommit={(text) => commit("app", text)} /></div>
-        <div className="field"><label htmlFor="minimumNakedEarth">NakedEarth Maps</label>
-          <CommitField {...shared} id="minimumNakedEarth" value={nakedEarth} aria-label="NakedEarth Maps"
-            onCommit={(text) => commit("nakedEarth", text)} /></div>
-        <div className="field"><label htmlFor="minimumBrowser">{words.minimumBrowser}</label>
-          <CommitField {...shared} id="minimumBrowser" value={browser} aria-label={words.minimumBrowser}
-            onCommit={(text) => commit("browser", text)} /></div>
+        <div className="field">
+          <label htmlFor="minimumApp">Riki Maps</label>
+          <CommitField
+            {...shared}
+            id="minimumApp"
+            value={app}
+            aria-label="Riki Maps"
+            onCommit={(text) => commit("app", text)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="minimumNakedEarth">NakedEarth Maps</label>
+          <CommitField
+            {...shared}
+            id="minimumNakedEarth"
+            value={nakedEarth}
+            aria-label="NakedEarth Maps"
+            onCommit={(text) => commit("nakedEarth", text)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="minimumBrowser">{words.minimumBrowser}</label>
+          <CommitField
+            {...shared}
+            id="minimumBrowser"
+            value={browser}
+            aria-label={words.minimumBrowser}
+            onCommit={(text) => commit("browser", text)}
+          />
+        </div>
       </div>
       <div className="foot-note">{words.minimumNote}</div>
     </>
