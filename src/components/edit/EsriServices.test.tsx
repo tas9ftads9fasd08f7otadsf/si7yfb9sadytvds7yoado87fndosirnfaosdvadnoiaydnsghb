@@ -99,6 +99,27 @@ describe("EsriServices", () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  // 377 a second read in one minute has the same label, and the facts stayed the old ones
+  it("lets the old facts go once the service is read again", async () => {
+    const said = (text: string) => ({
+      ok: true as const,
+      value: { name: "Geology", headline: "2 layers", facts: [{ title: "Credit", text }] },
+    });
+    vi.spyOn(backend, "esriServiceInfo")
+      .mockResolvedValueOnce(said("Old survey"))
+      .mockResolvedValue(said("New survey"));
+    vi.spyOn(backend, "esriServices").mockResolvedValue({ ok: true, value: { ...listing, readsInfo: true } });
+    vi.spyOn(backend, "changeEsriService").mockResolvedValue({ ok: false, status: 502, said: "Not now" });
+    useViewer.setState({ esri: { ...listing, readsInfo: true }, esriOpen: "G" });
+    render(<EsriServices />);
+    fireEvent.click(screen.getByRole("button", { name: /Service details/ }));
+    expect(await screen.findByText("Old survey")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Read what it publishes" }));
+    await waitFor(() => expect(screen.queryByText("Old survey")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: /Service details/ }));
+    expect(await screen.findByText("New survey")).toBeTruthy();
+  });
+
   // 376 an older phone and the iCloud site name no such reading
   it("offers no facts where none are read", () => {
     sent();

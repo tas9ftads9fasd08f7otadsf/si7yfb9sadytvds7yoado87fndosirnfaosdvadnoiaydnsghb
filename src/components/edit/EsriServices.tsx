@@ -52,6 +52,8 @@ function ServicePage({ service }: { service: EsriService }) {
   const words = useViewer((state) => state.words);
   const styleID = useViewer((state) => state.styleID);
   const readsInfo = useViewer((state) => state.esri?.readsInfo);
+  // the label's time stays the same for a second read in one minute
+  const [reads, setReads] = useState(0);
   return (
     <div className="card" id="esriServicePage">
       <h3 className="title">
@@ -75,7 +77,7 @@ function ServicePage({ service }: { service: EsriService }) {
           type="button"
           className="row add"
           id="readEsriAgain"
-          onClick={() => void changeEsri(service.id, { kind: "read" })}
+          onClick={() => void changeEsri(service.id, { kind: "read" }).then(() => setReads((count) => count + 1))}
         >
           <Sym name="arrow.clockwise" />
           {service.readAgain}
@@ -92,7 +94,7 @@ function ServicePage({ service }: { service: EsriService }) {
           </button>
         ) : null}
       </div>
-      {readsInfo ? <ServiceInfo service={service.id} key={service.readAgain} /> : null}
+      {readsInfo ? <ServiceInfo service={service.id} key={`${service.readAgain} ${reads}`} /> : null}
       <h3 className="title">{words.layers}</h3>
       <div className="list" id="esriServiceLayers">
         {service.layers.length === 0 ? <div className="row dimmed">{words.noLayerList}</div> : null}
