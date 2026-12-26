@@ -156,3 +156,29 @@ test("a tile layer's countries are set from its Options", async ({ page, request
   expect(await asked).toMatchObject({ layer, countries: "" });
   await expect(panel.getByRole("switch")).toHaveCount(0);
 });
+
+// 391 bug: a second country picked while the phone was still answering brought the first back
+test("two quick countries are both switched off on a slow phone", async ({ page, request }) => {
+  await phone(request, "tile-layer");
+  await openOptions(page, "BEV");
+  const panel = page.locator("[data-options='6F1E2A10-0000-4000-8000-0000000000F3']");
+  const search = panel.getByRole("searchbox", { name: "Search countries" });
+  for (const name of ["Switzerland", "Austria"]) {
+    await search.fill(name);
+    await panel.getByRole("switch", { name }).click();
+    await expect(panel.getByRole("switch", { name })).toBeChecked();
+  }
+  await search.fill("");
+  await expect(panel.getByRole("switch")).toHaveCount(2);
+
+  const lists = [];
+  await page.route("**/edit?**", async (route) => {
+    lists.push(new URL(route.request().url()).searchParams.get("countries"));
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  await panel.getByRole("switch", { name: "Austria" }).click();
+  await panel.getByRole("switch", { name: "Switzerland" }).click();
+  await expect.poll(() => lists).toEqual(["CH", ""]);
+  await expect(panel.getByRole("switch")).toHaveCount(0);
+});

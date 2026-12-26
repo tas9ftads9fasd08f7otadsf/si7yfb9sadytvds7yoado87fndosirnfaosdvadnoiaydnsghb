@@ -56,7 +56,7 @@ function freshMaps() {
       offlineState: "ready",
       bytes: 1_200_000_000,
       changedAt: 1_700_000_000,
-      minimumVersion: { app: "0.18.0", browser: "0.30.0" },
+      minimumVersion: { app: "0.18.0", browser: "0.30.0", nakedEarth: "0.2.0" },
       drawsRelief: true,
       layers: [
         {
@@ -193,6 +193,7 @@ let phone = {
   serverLookDetailsAsked: [],
   apiAnswerEdits: [],
   continentEdits: [],
+  savedFolderEdits: [],
   continentsUnread: false,
   avalancheOffer: {},
   avalancheAsks: [],
@@ -377,6 +378,7 @@ function reset() {
     liveAsks: [],
     regions: freshRegions(),
     location: null,
+    debugging: false,
     tokens: new Set(),
     pairs: new Map(),
     placeAsks: [],
@@ -416,6 +418,7 @@ function reset() {
     serverLookDetailsAsked: [],
     apiAnswerEdits: [],
     continentEdits: [],
+    savedFolderEdits: [],
     continentsUnread: false,
     avalancheOffer: {},
     avalancheAsks: [],
@@ -967,6 +970,7 @@ function catalog() {
     version: 1,
     appVersion: "0.20.0",
     sharesLocation: phone.location ? true : undefined,
+    isDebugging: phone.debugging ? true : undefined,
     maps: phone.maps.map((each) => ({
       id: each.id,
       name: each.name,
@@ -1465,6 +1469,53 @@ function tickContinent(layer, query) {
     each === id ? ticked === "1" : readsContinent(layer, each),
   );
   if (next.length) layer.continents = next;
+  return null;
+}
+
+// 387: the folders a Saved layer draws, as `PeerWebLayerOptions+Saved` lists and `SavedLayerChoice` ticks
+// them: `savedIDs` null is Everything, those made later too.
+const UNFILED = "00000000-0000-0000-0000-000000000000";
+const SAVED_CHOICES = [
+  ["F0000000-0000-4000-8000-000000000001", "Huts"],
+  ["F0000000-0000-4000-8000-000000000002", "Lakes"],
+  [UNFILED, "Unfiled"],
+];
+// `savedFoldersGone` is a phone where Huts was deleted since the page listed it.
+const keptFolders = () => SAVED_CHOICES.slice(phone.savedFoldersGone ? 1 : 0);
+const drawsFolder = (layer, id) => layer.savedIDs === null || layer.savedIDs.includes(id);
+
+function savedFolderSections(layer) {
+  const row = (id, title, isOn) => ({ id, title, light: "", dark: "", isOn });
+  return [
+    {
+      kind: "ticks",
+      title: "Folders",
+      footnote: "Each place, line and area keeps the look it was saved with.",
+      key: "savedFolder",
+      layerScoped: true,
+      items: [
+        row("everything", "Everything", layer.savedIDs === null),
+        ...keptFolders().map(([id, title]) => row(id, title, drawsFolder(layer, id))),
+      ],
+    },
+  ];
+}
+
+function tickSavedFolder(layer, query) {
+  const id = query.get("savedFolder");
+  const isOn = query.get("ticked") === "1";
+  if (layer?.savedIDs === undefined) return [409, "This map cannot draw that layer beside what it draws"];
+  const every = keptFolders().map(([each]) => each);
+  if (id !== "everything" && !every.includes(id)) {
+    return [409, "Edit layer offers no such setting for this layer"];
+  }
+  phone.savedFolderEdits.push(Object.fromEntries(query));
+  if (id === "everything") {
+    if (isOn) layer.savedIDs = null;
+    else if (layer.savedIDs === null) layer.savedIDs = [];
+  } else if (drawsFolder(layer, id) !== isOn) {
+    layer.savedIDs = every.filter((each) => (each === id ? isOn : drawsFolder(layer, each)));
+  }
   return null;
 }
 
@@ -3582,6 +3633,7 @@ const DATA_KEYS = [
   "header",
   ...API_ANSWER_KEYS,
   "avalancheContinent",
+  "savedFolder",
 ];
 const DATA_KINDS = ["links", "connection", "headers", "probe", "coverage"];
 const partOf = (one) =>
@@ -3740,6 +3792,7 @@ function layerOptions(each) {
         },
       ];
     }
+    if (layer.savedIDs !== undefined) return savedFolderSections(layer);
     if (layer.tiles) return [zoomsSection(layer), shownInSection(layer)];
     if (layer.layout) return detailsSections(layer);
     if (layer.place && !isPlaced(layer.place)) {
@@ -4457,6 +4510,12 @@ function edit(each, query, response) {
     const layer = each.layers.find((one) => one.id === query.get("layer"));
     if (!layer?.drawn && !layer?.esri) return send(response, 404, "This change does not fit the map");
     editFeatures(layer, query, featured);
+  } else if (query.has("layer") && query.has("savedFolder")) {
+    const refusal = tickSavedFolder(
+      each.layers.find((one) => one.id === query.get("layer")),
+      query,
+    );
+    if (refusal) return send(response, ...refusal);
   } else if (query.has("layer") && query.has("avalancheContinent")) {
     const refusal = tickContinent(
       each.layers.find((one) => one.id === query.get("layer")),
@@ -4658,6 +4717,8 @@ function edit(each, query, response) {
   } else if (query.has("minimumApp") || query.has("minimumBrowser")) {
     // 2946: as `PeerWebEdit` writes it: a typo refused, blanks dropped, nothing left is none.
     const typed = ["minimumApp", "minimumBrowser"].map((key) => (query.get(key) || "").trim());
+    // 393: a page that does not name NakedEarth's leaves it as it was
+    typed.push((query.get("minimumNakedEarth") ?? each.minimumVersion?.nakedEarth ?? "").trim());
     if (typed.some((text) => text && !/^\d+(\.\d+){0,2}$/.test(text))) {
       return send(response, 409, "Write up to three numbers joined by dots, like 0.18.0");
     }
@@ -4665,6 +4726,7 @@ function edit(each, query, response) {
       [
         ["app", typed[0]],
         ["browser", typed[1]],
+        ["nakedEarth", typed[2]],
       ].filter(([, text]) => text),
     );
     each.minimumVersion = Object.keys(kept).length ? kept : undefined;
@@ -6181,6 +6243,22 @@ function testControl(route, query, response) {
       break;
     case "/__test/avalanche-asks":
       return json(response, phone.avalancheAsks);
+    // 387: `gone` is a phone whose folders were deleted since the page listed them.
+    case "/__test/saved-layer":
+      phone.savedFoldersGone = query.has("gone");
+      if (!phone.maps[0].layers.some((one) => one.savedIDs !== undefined)) {
+        phone.maps[0].layers.push({
+          id: "6F1E2A10-0000-4000-8000-0000000000AD",
+          name: "Saved",
+          kind: "Saved",
+          symbol: "star.fill",
+          isEnabled: true,
+          savedIDs: null,
+        });
+      }
+      break;
+    case "/__test/saved-folder-edits":
+      return json(response, phone.savedFolderEdits);
     case "/__test/continent-edits":
       return json(response, phone.continentEdits);
     case "/__test/api-answer-edits":
@@ -6610,6 +6688,9 @@ function testControl(route, query, response) {
     case "/__test/land":
       phone.regions.drawn.push(...phone.regions.downloading);
       phone.regions.downloading = [];
+      break;
+    case "/__test/debugging":
+      phone.debugging = query.has("on");
       break;
     case "/__test/location":
       phone.location = query.has("lat")

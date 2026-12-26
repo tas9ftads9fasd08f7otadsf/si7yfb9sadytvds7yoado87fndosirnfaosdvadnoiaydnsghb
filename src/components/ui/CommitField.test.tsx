@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { CommitField } from "./CommitField";
 
@@ -22,5 +23,34 @@ describe("CommitField", () => {
     const { rerender } = render(<CommitField value="a" aria-label="URL" onCommit={() => {}} />);
     rerender(<CommitField value="b" aria-label="URL" onCommit={() => {}} />);
     expect((screen.getByLabelText("URL") as HTMLInputElement).value).toBe("b");
+  });
+
+  // 388 it listened only after the first paint, so on a busy machine an edit made at once was lost
+  it("hears a change made the moment it appears", async () => {
+    const scope = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const wasActing = scope.IS_REACT_ACT_ENVIRONMENT;
+    // act would run the late effects before the test could be too early for them
+    scope.IS_REACT_ACT_ENVIRONMENT = false;
+    const send = vi.fn();
+    const box = document.createElement("div");
+    const root = createRoot(box);
+    try {
+      const appeared = new Promise<void>((done) => {
+        const watch = new MutationObserver(() => {
+          watch.disconnect();
+          const field = box.querySelector("input")!;
+          field.value = "typed";
+          field.dispatchEvent(new Event("change", { bubbles: true }));
+          done();
+        });
+        watch.observe(box, { childList: true });
+      });
+      root.render(<CommitField value="a" onCommit={send} />);
+      await appeared;
+      expect(send).toHaveBeenCalledWith("typed");
+    } finally {
+      root.unmount();
+      scope.IS_REACT_ACT_ENVIRONMENT = wasActing;
+    }
   });
 });
