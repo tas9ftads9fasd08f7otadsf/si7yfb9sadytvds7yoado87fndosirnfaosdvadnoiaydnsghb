@@ -41,12 +41,13 @@ test("a Saved layer's folders are ticked one by one, or all at once", async ({ p
   ]);
 });
 
-// 387: a folder deleted on the phone since the page listed it is refused, and nothing moves.
-test("a folder gone from the phone is said and changes nothing", async ({ page, request }) => {
+// 387: a folder deleted on the phone since the page listed it is refused, and leaves the list.
+test("a folder gone from the phone is said and no longer listed", async ({ page, request }) => {
   const folders = await openFolders(page);
   await phone(request, "saved-layer", { gone: "1" });
   await folders.getByRole("button", { name: "Huts" }).click();
   await expect(page.locator("#notice")).toContainText("Edit layer offers no such setting for this layer");
-  await expect(ticked(folders)).toHaveCount(4);
+  await expect(ticked(folders)).toHaveText(["Everything", "Lakes", "Unfiled"]);
+  await expect(folders.getByRole("button", { name: "Huts" })).toHaveCount(0);
   expect(await phone(request, "saved-folder-edits")).toEqual([]);
 });

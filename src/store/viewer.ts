@@ -1289,6 +1289,8 @@ export async function change(edit: Edit, refused?: (said: string) => void): Prom
           : answer.said,
     );
     set({ editEpoch: get().editEpoch + 1 });
+    // the phone no longer offers what was picked, so its list has moved on
+    if (answer.status === 409 && edit.kind === "layerOptions") await rereadLayerOptions();
     return false;
   }
   const portable = answer.value;

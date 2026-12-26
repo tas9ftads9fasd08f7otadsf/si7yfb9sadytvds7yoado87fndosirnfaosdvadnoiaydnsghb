@@ -1478,6 +1478,8 @@ const SAVED_CHOICES = [
   ["F0000000-0000-4000-8000-000000000002", "Lakes"],
   [UNFILED, "Unfiled"],
 ];
+// `savedFoldersGone` is a phone where Huts was deleted since the page listed it.
+const keptFolders = () => SAVED_CHOICES.slice(phone.savedFoldersGone ? 1 : 0);
 const drawsFolder = (layer, id) => layer.savedIDs === null || layer.savedIDs.includes(id);
 
 function savedFolderSections(layer) {
@@ -1491,7 +1493,7 @@ function savedFolderSections(layer) {
       layerScoped: true,
       items: [
         row("everything", "Everything", layer.savedIDs === null),
-        ...SAVED_CHOICES.map(([id, title]) => row(id, title, drawsFolder(layer, id))),
+        ...keptFolders().map(([id, title]) => row(id, title, drawsFolder(layer, id))),
       ],
     },
   ];
@@ -1501,8 +1503,8 @@ function tickSavedFolder(layer, query) {
   const id = query.get("savedFolder");
   const isOn = query.get("ticked") === "1";
   if (layer?.savedIDs === undefined) return [409, "This map cannot draw that layer beside what it draws"];
-  const every = SAVED_CHOICES.map(([each]) => each);
-  if (id !== "everything" && (phone.savedFoldersGone || !every.includes(id))) {
+  const every = keptFolders().map(([each]) => each);
+  if (id !== "everything" && !every.includes(id)) {
     return [409, "Edit layer offers no such setting for this layer"];
   }
   phone.savedFolderEdits.push(Object.fromEntries(query));
