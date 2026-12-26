@@ -56,7 +56,7 @@ function freshMaps() {
       offlineState: "ready",
       bytes: 1_200_000_000,
       changedAt: 1_700_000_000,
-      minimumVersion: { app: "0.18.0", browser: "0.30.0" },
+      minimumVersion: { app: "0.18.0", browser: "0.30.0", nakedEarth: "0.2.0" },
       drawsRelief: true,
       layers: [
         {
@@ -378,6 +378,7 @@ function reset() {
     liveAsks: [],
     regions: freshRegions(),
     location: null,
+    debugging: false,
     tokens: new Set(),
     pairs: new Map(),
     placeAsks: [],
@@ -969,6 +970,7 @@ function catalog() {
     version: 1,
     appVersion: "0.20.0",
     sharesLocation: phone.location ? true : undefined,
+    isDebugging: phone.debugging ? true : undefined,
     maps: phone.maps.map((each) => ({
       id: each.id,
       name: each.name,
@@ -4715,6 +4717,8 @@ function edit(each, query, response) {
   } else if (query.has("minimumApp") || query.has("minimumBrowser")) {
     // 2946: as `PeerWebEdit` writes it: a typo refused, blanks dropped, nothing left is none.
     const typed = ["minimumApp", "minimumBrowser"].map((key) => (query.get(key) || "").trim());
+    // 393: a page that does not name NakedEarth's leaves it as it was
+    typed.push((query.get("minimumNakedEarth") ?? each.minimumVersion?.nakedEarth ?? "").trim());
     if (typed.some((text) => text && !/^\d+(\.\d+){0,2}$/.test(text))) {
       return send(response, 409, "Write up to three numbers joined by dots, like 0.18.0");
     }
@@ -4722,6 +4726,7 @@ function edit(each, query, response) {
       [
         ["app", typed[0]],
         ["browser", typed[1]],
+        ["nakedEarth", typed[2]],
       ].filter(([, text]) => text),
     );
     each.minimumVersion = Object.keys(kept).length ? kept : undefined;
@@ -6683,6 +6688,9 @@ function testControl(route, query, response) {
     case "/__test/land":
       phone.regions.drawn.push(...phone.regions.downloading);
       phone.regions.downloading = [];
+      break;
+    case "/__test/debugging":
+      phone.debugging = query.has("on");
       break;
     case "/__test/location":
       phone.location = query.has("lat")

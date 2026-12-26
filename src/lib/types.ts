@@ -6,6 +6,8 @@ export type Box = [number, number, number, number];
 export interface MinimumVersion {
   app?: string | null;
   browser?: string | null;
+  /** 393 NakedEarth Maps' own; older phones neither send nor keep it. */
+  nakedEarth?: string | null;
 }
 
 export interface SharedLayer {
@@ -81,6 +83,8 @@ export interface Device {
   name: string;
   appVersion?: string;
   sharesLocation?: boolean;
+  /** 393 Its debug mode is on; older phones leave it out. */
+  isDebugging?: boolean;
   maps: SharedMap[];
 }
 

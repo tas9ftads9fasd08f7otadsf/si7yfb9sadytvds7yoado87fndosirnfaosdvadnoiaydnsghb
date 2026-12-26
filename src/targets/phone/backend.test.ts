@@ -36,8 +36,9 @@ const EDITS: [Edit, Record<string, string>][] = [
   [{ kind: "addStyle", name: "New style 2" }, { addStyle: "New style 2" }],
   [{ kind: "removeStyle", style: "S" }, { removeStyle: "S" }],
   [
-    { kind: "minimumVersion", app: "0.18", browser: "" },
-    { minimumApp: "0.18", minimumBrowser: "" },
+    // 393: the third goes along, or a phone would keep the one it had
+    { kind: "minimumVersion", app: "0.18", browser: "", nakedEarth: "0.2" },
+    { minimumApp: "0.18", minimumBrowser: "", minimumNakedEarth: "0.2" },
   ],
   [
     { kind: "start", start: { kind: "country", country: "SK" } },
