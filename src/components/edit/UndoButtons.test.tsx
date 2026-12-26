@@ -43,7 +43,7 @@ describe("Edit map's Undo and Redo", () => {
   it("disables Undo with no step and shows no Redo", async () => {
     holding(0, 0);
     render(<UndoButtons />);
-    expect((await screen.findByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(((await screen.findByRole("button", { name: "Undo" })) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Redo" })).toBeNull();
   });
 

@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { openViewer, phone, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 const GEOLOGY = "6F1E2A10-0000-4000-8000-0000000000E6";
 

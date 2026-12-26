@@ -5,12 +5,31 @@ import type { EsriListing } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { EsriServices } from "./EsriServices";
 
-const listing: EsriListing = { services: [{ id: "G", name: "Geology", subtitle: "gis.example.org · 2 layers · Features",
-  detail: "1 of 2 in this map · Features", url: "https://gis.example.org/Geology/MapServer", take: "Features",
-  readAgain: "Read what it publishes", footnote: "A layer ticked here is added and its features are downloaded in the queue.",
-  style: "S", layers: [{ id: 0, name: "Rocks", symbol: "mappin", subtitle: "Areas · 40", layer: "L" },
-    { id: 1, name: "Shading", symbol: "mappin", subtitle: "The service does not let this one be asked",
-      refusal: "The service does not let this one be asked" }] }] };
+const listing: EsriListing = {
+  services: [
+    {
+      id: "G",
+      name: "Geology",
+      subtitle: "gis.example.org · 2 layers · Features",
+      detail: "1 of 2 in this map · Features",
+      url: "https://gis.example.org/Geology/MapServer",
+      take: "Features",
+      readAgain: "Read what it publishes",
+      footnote: "A layer ticked here is added and its features are downloaded in the queue.",
+      style: "S",
+      layers: [
+        { id: 0, name: "Rocks", symbol: "mappin", subtitle: "Areas · 40", layer: "L" },
+        {
+          id: 1,
+          name: "Shading",
+          symbol: "mappin",
+          subtitle: "The service does not let this one be asked",
+          refusal: "The service does not let this one be asked",
+        },
+      ],
+    },
+  ],
+};
 
 const sent = () => {
   const asked = vi.fn((input: RequestInfo | URL) => new Promise<Response>(() => void input));
@@ -63,7 +82,8 @@ describe("EsriServices", () => {
 
   // 376 a silent service is told in the phone's words and may be asked again; an empty one says so
   it("tells a silent service and an empty one", async () => {
-    const read = vi.spyOn(backend, "esriServiceInfo")
+    const read = vi
+      .spyOn(backend, "esriServiceInfo")
       .mockResolvedValueOnce({ ok: false, status: 502, said: "The service did not answer" })
       .mockResolvedValue({ ok: true, value: { name: "Geology", headline: "2 layers", facts: [] } });
     vi.spyOn(backend, "esriServices").mockResolvedValue({ ok: true, value: { ...listing, readsInfo: true } });

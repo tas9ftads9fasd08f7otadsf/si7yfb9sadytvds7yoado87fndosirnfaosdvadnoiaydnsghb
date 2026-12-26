@@ -100,7 +100,9 @@ let again: (listed: DetailsLayout) => void;
 
 const show = (shown: DetailsLayout) => {
   useViewer.setState({ mapID: "a", editToken: "t" });
-  const panel = (now: DetailsLayout) => <DetailsLayoutPanel layout={now} scoped={(query) => ({ layer: "L", ...query })} />;
+  const panel = (now: DetailsLayout) => (
+    <DetailsLayoutPanel layout={now} scoped={(query) => ({ layer: "L", ...query })} />
+  );
   const { rerender } = render(panel(shown));
   again = (listed) => rerender(panel(listed));
   fireEvent.click(screen.getByRole("button", { name: /^Text/ }));

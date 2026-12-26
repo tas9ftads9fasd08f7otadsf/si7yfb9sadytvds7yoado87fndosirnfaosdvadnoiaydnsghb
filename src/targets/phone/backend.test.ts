@@ -522,7 +522,11 @@ describe("offlineQueryOf", () => {
 
   // 374 a drawn area goes as one list, longitude first, to a metre
   it("writes a drawn area", () => {
-    const outline: [number, number][] = [[17.1234567, 48], [17.4, 48], [17.123, 48.4]];
+    const outline: [number, number][] = [
+      [17.1234567, 48],
+      [17.4, 48],
+      [17.123, 48.4],
+    ];
     expect(offlineQueryOf({ box: [17.123, 48, 17.4, 48.4], chosen: true, outline })).toEqual({
       box: "17.123,48,17.4,48.4",
       chosen: "1",

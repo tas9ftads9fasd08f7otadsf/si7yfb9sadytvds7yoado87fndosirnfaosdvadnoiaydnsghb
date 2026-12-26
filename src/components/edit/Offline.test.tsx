@@ -6,14 +6,47 @@ import { useTrace } from "@/store/trace";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { Offline, formatBytes } from "./Offline";
 
-const plan: OfflinePlan = { area: "43 km²", box: [17, 48, 17.2, 48.2], minZoom: 8, maxZoom: 19, zoom: 16,
-  zoomLabel: "z 16 · street level", limits: "", toFetch: "≈ 900 tiles to fetch", held: "None of it is here yet",
-  free: "2 GB free", total: "≈ 9 MB", exceedsSpace: false, isQueued: false, cancel: null,
-  rows: [{ id: "T", name: "Trails", isDownloadable: true, isIncluded: true, detail: "https://t/{z}", bytes: 9_000_000,
-    stored: 0 },
-  { id: "H", name: "Huts", isDownloadable: false, isIncluded: false, detail: "Uploaded files · nothing to download",
-    bytes: 0, stored: 2000, storedLine: "2 KB stored", discard: { ask: "Delete what Huts has stored?",
-      note: "This frees 2 KB. The layer stays on the map and can download again." } }] };
+const plan: OfflinePlan = {
+  area: "43 km²",
+  box: [17, 48, 17.2, 48.2],
+  minZoom: 8,
+  maxZoom: 19,
+  zoom: 16,
+  zoomLabel: "z 16 · street level",
+  limits: "",
+  toFetch: "≈ 900 tiles to fetch",
+  held: "None of it is here yet",
+  free: "2 GB free",
+  total: "≈ 9 MB",
+  exceedsSpace: false,
+  isQueued: false,
+  cancel: null,
+  rows: [
+    {
+      id: "T",
+      name: "Trails",
+      isDownloadable: true,
+      isIncluded: true,
+      detail: "https://t/{z}",
+      bytes: 9_000_000,
+      stored: 0,
+    },
+    {
+      id: "H",
+      name: "Huts",
+      isDownloadable: false,
+      isIncluded: false,
+      detail: "Uploaded files · nothing to download",
+      bytes: 0,
+      stored: 2000,
+      storedLine: "2 KB stored",
+      discard: {
+        ask: "Delete what Huts has stored?",
+        note: "This frees 2 KB. The layer stays on the map and can download again.",
+      },
+    },
+  ],
+};
 
 const never = () => new Promise<Response>(() => {});
 
@@ -58,7 +91,11 @@ describe("Offline", () => {
     vi.stubGlobal("fetch", vi.fn(never));
     const showTraced = vi.fn();
     setMapControl({ showTraced } as unknown as MapControl);
-    const outline: [number, number][] = [[17, 48], [17.2, 48], [17, 48.2]];
+    const outline: [number, number][] = [
+      [17, 48],
+      [17.2, 48],
+      [17, 48.2],
+    ];
     useViewer.setState({ offlineOpen: true, offlineAsk: { box: plan.box, chosen: true, outline } });
     const { unmount } = render(<Offline />);
     expect(showTraced).toHaveBeenLastCalledWith(outline);

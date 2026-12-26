@@ -18,12 +18,20 @@ async function drawSquare(page, side) {
   const [x, y] = [box.x + box.width / 2 - side / 2, box.y + box.height / 2 - side / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();
-  for (const [dx, dy] of [[side, 0], [side, side], [0, side], [0, 6]]) await page.mouse.move(x + dx, y + dy, { steps: 6 });
+  for (const [dx, dy] of [
+    [side, 0],
+    [side, side],
+    [0, side],
+    [0, 6],
+  ])
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
   await page.mouse.up();
 }
 
-const asked = (page, method) => page.waitForRequest((request) => request.url().includes("/tile-download?")
-  && request.method() === method).then((request) => Object.fromEntries(new URL(request.url()).searchParams));
+const asked = (page, method) =>
+  page
+    .waitForRequest((request) => request.url().includes("/tile-download?") && request.method() === method)
+    .then((request) => Object.fromEntries(new URL(request.url()).searchParams));
 
 // 374 the area drawn is counted, kept through a zoom and queued; the view chosen again ends it
 test("an area drawn on the map is counted and downloaded", async ({ page }) => {

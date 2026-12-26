@@ -149,11 +149,17 @@ test("a quick second change is kept while the phone still answers", async ({ pag
   await expect(panel.getByRole("button", { name: "Rules: Only when · 0 rules" })).toBeVisible();
 
   let release;
-  const released = new Promise((resolve) => { release = resolve; });
-  await page.route("**/edit?*match=any*", async (route) => {
-    await released;
-    await route.continue();
-  }, { times: 1 });
+  const released = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/edit?*match=any*",
+    async (route) => {
+      await released;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   const firstRead = page.waitForResponse((response) => response.url().includes("/layer-options"));
   await panel.getByRole("button", { name: "Add a rule" }).click();
   await panel.getByRole("combobox", { name: "Match" }).selectOption("any");

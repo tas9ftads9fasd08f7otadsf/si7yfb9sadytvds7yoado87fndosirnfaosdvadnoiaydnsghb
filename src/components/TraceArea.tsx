@@ -79,7 +79,12 @@ function TraceSurface() {
       </svg>
       <div className="glass" role="status">
         {wasTooSmall && !path.length ? words.traceTooSmall : words.traceHint}
-        <button type="button" className="text-button" onPointerDown={(event) => event.stopPropagation()} onClick={endTrace}>
+        <button
+          type="button"
+          className="text-button"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={endTrace}
+        >
           {words.cancel}
         </button>
       </div>

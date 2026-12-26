@@ -4360,8 +4360,16 @@ function arranged(each, query) {
 
 // 377 As `PeerWebUndoSteps`: each browser's edits of each map, ten back, in memory.
 const UNDO_DEPTH = 10;
-const OUTSIDE_THE_MAP = ["addPackages", "addAvalanche", "address", "header", "removeHeader", "route", "take",
-  "roadShields"];
+const OUTSIDE_THE_MAP = [
+  "addPackages",
+  "addAvalanche",
+  "address",
+  "header",
+  "removeHeader",
+  "route",
+  "take",
+  "roadShields",
+];
 const stepsOf = (request, map) => {
   phone.undoSteps ??= new Map();
   const key = `${map.id} ${request.headers.authorization}`;

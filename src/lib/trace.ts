@@ -12,7 +12,9 @@ export function isLargeEnough(path: Spot[]): boolean {
   if (path.length < 3) return false;
   const across = path.map((spot) => spot.x);
   const down = path.map((spot) => spot.y);
-  return Math.max(...across) - Math.min(...across) >= LEAST_ACROSS && Math.max(...down) - Math.min(...down) >= LEAST_ACROSS;
+  return (
+    Math.max(...across) - Math.min(...across) >= LEAST_ACROSS && Math.max(...down) - Math.min(...down) >= LEAST_ACROSS
+  );
 }
 
 function offLine(spot: Spot, from: Spot, to: Spot): number {

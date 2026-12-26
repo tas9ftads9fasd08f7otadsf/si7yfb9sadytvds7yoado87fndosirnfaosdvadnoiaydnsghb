@@ -22,17 +22,28 @@ export function EsriServices() {
       <h2 className="title">{words.esriServices}</h2>
       <div className="list" id="esriServices">
         {esri.services.map((service) => (
-          <button type="button" className="row" key={service.id} data-service={service.id}
-            aria-expanded={open === service.id} onClick={() => openEsri(open === service.id ? null : service.id)}>
+          <button
+            type="button"
+            className="row"
+            key={service.id}
+            data-service={service.id}
+            aria-expanded={open === service.id}
+            onClick={() => openEsri(open === service.id ? null : service.id)}
+          >
             <Sym name="globe" />
-            <div className="words">{service.name}<small>{service.detail}</small></div>
+            <div className="words">
+              {service.name}
+              <small>{service.detail}</small>
+            </div>
             <Sym name={open === service.id ? "chevron.down" : "chevron.right"} />
           </button>
         ))}
       </div>
-      {esri.services.filter((service) => service.id === open).map((service) => (
-        <ServicePage service={service} key={service.id} />
-      ))}
+      {esri.services
+        .filter((service) => service.id === open)
+        .map((service) => (
+          <ServicePage service={service} key={service.id} />
+        ))}
     </>
   );
 }
@@ -43,17 +54,41 @@ function ServicePage({ service }: { service: EsriService }) {
   const readsInfo = useViewer((state) => state.esri?.readsInfo);
   return (
     <div className="card" id="esriServicePage">
-      <h3 className="title">{service.name}<small className="foot-note">{service.subtitle}</small></h3>
+      <h3 className="title">
+        {service.name}
+        <small className="foot-note">{service.subtitle}</small>
+      </h3>
       <div className="list">
-        <div className="row"><div className="words">{words.esriAddress}<small>{service.url}</small></div></div>
-        <div className="row"><div className="words">{words.takenAs}<small>{service.take}</small></div></div>
-        <button type="button" className="row add" id="readEsriAgain"
-          onClick={() => void changeEsri(service.id, { kind: "read" })}>
-          <Sym name="arrow.clockwise" />{service.readAgain}
+        <div className="row">
+          <div className="words">
+            {words.esriAddress}
+            <small>{service.url}</small>
+          </div>
+        </div>
+        <div className="row">
+          <div className="words">
+            {words.takenAs}
+            <small>{service.take}</small>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="row add"
+          id="readEsriAgain"
+          onClick={() => void changeEsri(service.id, { kind: "read" })}
+        >
+          <Sym name="arrow.clockwise" />
+          {service.readAgain}
         </button>
         {service.style && service.style !== styleID ? (
-          <button type="button" className="row add" id="esriServiceStyle" onClick={() => pickStyle(service.style ?? null)}>
-            <Sym name="square.3.layers.3d" />{service.name}
+          <button
+            type="button"
+            className="row add"
+            id="esriServiceStyle"
+            onClick={() => pickStyle(service.style ?? null)}
+          >
+            <Sym name="square.3.layers.3d" />
+            {service.name}
           </button>
         ) : null}
       </div>
@@ -64,17 +99,28 @@ function ServicePage({ service }: { service: EsriService }) {
         {service.layers.map((layer) => (
           <div className="row" key={layer.id} data-esri-layer={layer.id} data-locked={layer.refusal ? "" : undefined}>
             <Sym name={layer.symbol} />
-            <div className="words">{layer.name}<small>{layer.subtitle}</small></div>
-            <Switch isOn={layer.layer != null} isLocked={layer.refusal != null}
+            <div className="words">
+              {layer.name}
+              <small>{layer.subtitle}</small>
+            </div>
+            <Switch
+              isOn={layer.layer != null}
+              isLocked={layer.refusal != null}
               label={words.drawOnMap.replace("{name}", layer.name)}
-              onChange={(drawn) => void changeEsri(service.id, { kind: drawn ? "add" : "remove", layer: layer.id })} />
+              onChange={(drawn) => void changeEsri(service.id, { kind: drawn ? "add" : "remove", layer: layer.id })}
+            />
           </div>
         ))}
       </div>
       <div className="foot-note">{service.footnote}</div>
-      <button type="button" className="action" id="forgetEsriService"
-        onClick={() => void changeEsri(service.id, { kind: "forget" })}>
-        <Sym name="trash" />{words.forgetService}
+      <button
+        type="button"
+        className="action"
+        id="forgetEsriService"
+        onClick={() => void changeEsri(service.id, { kind: "forget" })}
+      >
+        <Sym name="trash" />
+        {words.forgetService}
       </button>
     </div>
   );
@@ -101,13 +147,23 @@ function ServiceInfo({ service }: { service: string }) {
     <div className="list" id="esriServiceInfo">
       <button type="button" className="row" aria-expanded={open} disabled={reading} onClick={() => void toggle()}>
         <Sym name="info.circle" />
-        <div className="words">{words.serviceDetails}{info ? <small>{info.headline}</small> : null}</div>
+        <div className="words">
+          {words.serviceDetails}
+          {info ? <small>{info.headline}</small> : null}
+        </div>
         <Sym name={open ? "chevron.down" : "chevron.right"} />
       </button>
       {open && info && !info.facts.length ? <div className="row dimmed">{words.noServiceDetails}</div> : null}
-      {open ? info?.facts.map((fact) => (
-        <div className="row" key={fact.title}><div className="words">{fact.title}<small>{fact.text}</small></div></div>
-      )) : null}
+      {open
+        ? info?.facts.map((fact) => (
+            <div className="row" key={fact.title}>
+              <div className="words">
+                {fact.title}
+                <small>{fact.text}</small>
+              </div>
+            </div>
+          ))
+        : null}
     </div>
   );
 }

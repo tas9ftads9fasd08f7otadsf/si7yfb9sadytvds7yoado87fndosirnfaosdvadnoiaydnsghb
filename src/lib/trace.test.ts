@@ -11,9 +11,26 @@ describe("a traced area", () => {
   // 374 a tap, a line and a slip are no area
   it("needs a fingertip across and down", () => {
     expect(isLargeEnough([])).toBe(false);
-    expect(isLargeEnough([{ x: 0, y: 0 }, { x: 90, y: 90 }])).toBe(false);
-    expect(isLargeEnough([{ x: 0, y: 0 }, { x: 90, y: 10 }, { x: 40, y: 43 }])).toBe(false);
-    expect(isLargeEnough([{ x: 0, y: 0 }, { x: 44, y: 10 }, { x: 40, y: 44 }])).toBe(true);
+    expect(
+      isLargeEnough([
+        { x: 0, y: 0 },
+        { x: 90, y: 90 },
+      ]),
+    ).toBe(false);
+    expect(
+      isLargeEnough([
+        { x: 0, y: 0 },
+        { x: 90, y: 10 },
+        { x: 40, y: 43 },
+      ]),
+    ).toBe(false);
+    expect(
+      isLargeEnough([
+        { x: 0, y: 0 },
+        { x: 44, y: 10 },
+        { x: 40, y: 44 },
+      ]),
+    ).toBe(true);
   });
 
   // 374 a short path is sent as drawn, a long one within the address

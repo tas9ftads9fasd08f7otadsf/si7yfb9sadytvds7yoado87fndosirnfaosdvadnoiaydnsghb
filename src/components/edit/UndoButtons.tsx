@@ -11,8 +11,11 @@ const NOT_TYPED = new Set(["checkbox", "radio", "range", "button", "color", "fil
 export function typesInto(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target instanceof HTMLInputElement) return !NOT_TYPED.has(target.type);
-  return target.tagName === "TEXTAREA" || target.isContentEditable
-    || target.closest("[contenteditable]:not([contenteditable=false])") != null;
+  return (
+    target.tagName === "TEXTAREA" ||
+    target.isContentEditable ||
+    target.closest("[contenteditable]:not([contenteditable=false])") != null
+  );
 }
 
 /** ⌘Z or Ctrl+Z is "undo"; ⇧⌘Z, Ctrl+Shift+Z or Ctrl+Y is "redo". */
@@ -53,13 +56,29 @@ export function UndoButtons() {
   if (!steps) return null;
   return (
     <>
-      <button type="button" className="tool round" id="editUndo" aria-label={words.editUndo} title={words.editUndo}
-        aria-keyshortcuts="Control+Z Meta+Z" disabled={busy || !steps.undo} onClick={() => void undoStep()}>
+      <button
+        type="button"
+        className="tool round"
+        id="editUndo"
+        aria-label={words.editUndo}
+        title={words.editUndo}
+        aria-keyshortcuts="Control+Z Meta+Z"
+        disabled={busy || !steps.undo}
+        onClick={() => void undoStep()}
+      >
         <Sym name="arrow.uturn.backward" />
       </button>
       {steps.redo ? (
-        <button type="button" className="tool round" id="editRedo" aria-label={words.editRedo} title={words.editRedo}
-          aria-keyshortcuts="Control+Y Meta+Shift+Z" disabled={busy} onClick={() => void undoStep(true)}>
+        <button
+          type="button"
+          className="tool round"
+          id="editRedo"
+          aria-label={words.editRedo}
+          title={words.editRedo}
+          aria-keyshortcuts="Control+Y Meta+Shift+Z"
+          disabled={busy}
+          onClick={() => void undoStep(true)}
+        >
           <Sym name="arrow.uturn.forward" />
         </button>
       ) : null}

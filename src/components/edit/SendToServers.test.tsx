@@ -36,7 +36,9 @@ describe("Send to Servers", () => {
     });
     vi.spyOn(backend, "sendLayerToServers").mockResolvedValue({ ok: true, value: { server: "S" } });
     vi.spyOn(backend, "servers").mockResolvedValue({ ok: true, value: listed("tiles.test", "server.rack") });
-    const edit = vi.spyOn(backend, "editServer").mockResolvedValue({ ok: true, value: listed("Aerial", "server.rack") });
+    const edit = vi
+      .spyOn(backend, "editServer")
+      .mockResolvedValue({ ok: true, value: listed("Aerial", "server.rack") });
     const words = { ...useViewer.getState().words, serverSymbols: "server.rack,globe" };
     useViewer.setState({ editToken: "t", mapID: "M", words });
     render(<SendToServers layer="L1" />);

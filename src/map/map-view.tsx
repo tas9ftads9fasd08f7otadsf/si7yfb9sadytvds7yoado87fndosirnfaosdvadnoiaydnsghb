@@ -449,8 +449,18 @@ export function createMapView(container: HTMLElement): MapControl {
       }
       map.addSource(TRACED, { type: "geojson", data });
       const ink = "#2f6fde";
-      map.addLayer({ id: `${TRACED}-area`, type: "fill", source: TRACED, paint: { "fill-color": ink, "fill-opacity": 0.15 } });
-      map.addLayer({ id: `${TRACED}-line`, type: "line", source: TRACED, paint: { "line-color": ink, "line-width": 3 } });
+      map.addLayer({
+        id: `${TRACED}-area`,
+        type: "fill",
+        source: TRACED,
+        paint: { "fill-color": ink, "fill-opacity": 0.15 },
+      });
+      map.addLayer({
+        id: `${TRACED}-line`,
+        type: "line",
+        source: TRACED,
+        paint: { "line-color": ink, "line-width": 3 },
+      });
     } catch {
       /* the style is not ready; its next load draws it */
     }
@@ -468,7 +478,12 @@ export function createMapView(container: HTMLElement): MapControl {
     ];
     const found = map
       .queryRenderedFeatures(box)
-      .filter((feature) => !feature.source.startsWith(SAVED) && feature.source !== TRACED && Object.keys(feature.properties ?? {}).length);
+      .filter(
+        (feature) =>
+          !feature.source.startsWith(SAVED) &&
+          feature.source !== TRACED &&
+          Object.keys(feature.properties ?? {}).length,
+      );
     return found.find((feature) => feature.source.startsWith(CUSTOM)) ?? found[0] ?? null;
   }
 
