@@ -1,4 +1,9 @@
-import maplibregl, { type MapGeoJSONFeature, type PointLike, type StyleSpecification } from "maplibre-gl";
+import maplibregl, {
+  type MapGeoJSONFeature,
+  type PointLike,
+  type RequestParameters,
+  type StyleSpecification,
+} from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { leftOpening, OPENING } from "@/lib/camera";
 import { drawable, needsOf, undrawnOf } from "@/lib/drawable";
@@ -12,8 +17,8 @@ import { setNeeds } from "@/store/regions";
 import { textValues } from "@/lib/feature";
 import { type ShownFeature, drawStyle, failed, isDark, notice, showPlace, shownMapOf, useViewer } from "@/store/viewer";
 import type { MapControl, SavedMark } from "./control";
+import { HEIGHTS, mapRequest, readHeightsExactly } from "./heights";
 import { heightModel, threeDView } from "./three-d";
-import { requestHeaders } from "@/lib/request-headers";
 import { clipOf } from "@/lib/split";
 
 const PICK = 6;
@@ -28,10 +33,10 @@ export function createMapView(container: HTMLElement): MapControl {
   const protocol = new Protocol();
   maplibregl.addProtocol("pmtiles", protocol.tilev4);
   // 112 A sprite sheet of a region package the browser holds is read from where it keeps it.
-  maplibregl.addProtocol(
-    "riki-store",
-    (params) => backend.stored?.load(params) ?? Promise.reject(new Error("no stored packages")),
-  );
+  const stored = (params: RequestParameters) =>
+    backend.stored?.load(params) ?? Promise.reject(new Error("no stored packages"));
+  maplibregl.addProtocol("riki-store", stored);
+  readHeightsExactly({ pmtiles: protocol.tilev4, "riki-store": stored });
   // 46: vector tiles are fetched in MapLibre's workers, so they are counted there.
   void maplibregl.importScriptInWorkers(workerCounter()).catch(() => {});
   const stopTraffic = watchTraffic((traffic) => useViewer.setState({ traffic }));
@@ -48,10 +53,7 @@ export function createMapView(container: HTMLElement): MapControl {
     attributionControl: false,
     maxPitch: 85,
     // A layer's header keys go to its own host only.
-    transformRequest: (url) => {
-      const headers = requestHeaders(url);
-      return headers ? { url, headers } : { url };
-    },
+    transformRequest: mapRequest,
   });
   // Among the map's own controls, where a browser's location button is looked for.
   const phoneButton = document.createElement("button");
@@ -627,10 +629,7 @@ export function createMapView(container: HTMLElement): MapControl {
       maxPitch: 85,
       attributionControl: false,
       validateStyle: false,
-      transformRequest: (url) => {
-        const headers = requestHeaders(url);
-        return headers ? { url, headers } : { url };
-      },
+      transformRequest: mapRequest,
     });
     const drawing = new Set<string>();
     other.on("styleimagemissing", (event) => {
@@ -691,10 +690,7 @@ export function createMapView(container: HTMLElement): MapControl {
       interactive: false,
       attributionControl: false,
       validateStyle: false,
-      transformRequest: (url) => {
-        const headers = requestHeaders(url);
-        return headers ? { url, headers } : { url };
-      },
+      transformRequest: mapRequest,
     });
     small.on("styleimagemissing", (event) => {
       if (!small.hasImage(event.id)) void drawIcon(event.id, small);
@@ -764,6 +760,7 @@ export function createMapView(container: HTMLElement): MapControl {
       stopTraffic();
       maplibregl.removeProtocol("pmtiles");
       maplibregl.removeProtocol("riki-store");
+      maplibregl.removeProtocol(HEIGHTS);
       map.remove();
     },
   };
