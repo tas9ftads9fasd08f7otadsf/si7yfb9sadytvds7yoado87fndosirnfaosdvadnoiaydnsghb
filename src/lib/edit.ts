@@ -22,7 +22,7 @@ export type Edit =
   | { kind: "styleNote"; style: string; note: string }
   | { kind: "styleNameIn"; style: string; language: string; name: string }
   | { kind: "resetStyle"; style: string }
-  | { kind: "minimumVersion"; app: string; browser: string }
+  | { kind: "minimumVersion"; app: string; browser: string; nakedEarth: string }
   | { kind: "start"; start: Start }
   // Kept as typed, so the place written is the one the person sees.
   | { kind: "startAt"; lat: string; lon: string; zoom: string }
@@ -127,7 +127,7 @@ export function queryOf(edit: Edit): Record<string, string> {
     case "resetStyle":
       return { resetStyle: edit.style };
     case "minimumVersion":
-      return { minimumApp: edit.app, minimumBrowser: edit.browser };
+      return { minimumApp: edit.app, minimumBrowser: edit.browser, minimumNakedEarth: edit.nakedEarth };
     case "start":
       return startQuery(edit.start);
     case "startAt":
