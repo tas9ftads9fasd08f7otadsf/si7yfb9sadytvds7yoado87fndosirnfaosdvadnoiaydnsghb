@@ -48,7 +48,7 @@ function Changes({ rows }: { rows: ChangeRow[] }) {
               <button
                 type="button"
                 className="icon-button"
-                aria-label={words.historyUndo}
+                aria-label={`${words.historyUndo}: ${row.lines[0] ?? ""}`}
                 title={words.historyUndo}
                 disabled={restoring != null}
                 onClick={() => void restoreChange(row.id)}
