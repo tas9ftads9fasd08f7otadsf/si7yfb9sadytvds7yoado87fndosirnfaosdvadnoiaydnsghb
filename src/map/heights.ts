@@ -1,4 +1,5 @@
 import maplibregl, { type GetResourceResponse, type RequestParameters } from "maplibre-gl";
+import { OtherKind } from "@/lib/pixels/other-kind";
 import { type Pixels, pixelsOf } from "@/lib/pixels/pixels";
 import { requestHeaders } from "@/lib/request-headers";
 
@@ -35,9 +36,15 @@ export function heightLoader(loaders: Record<string, Loader>): Loader {
     const bytes = answer.data ? new Uint8Array(answer.data as ArrayBuffer) : null;
     // shading ends where the archive does: as an error, the coarse tile above would be drawn
     if (!bytes?.length) return { ...answer, data: null };
-    const picture = new Image();
-    pixelsBehind.set(picture, pixelsOf(bytes));
-    return { ...answer, data: picture };
+    try {
+      const picture = new Image();
+      pixelsBehind.set(picture, pixelsOf(bytes));
+      return { ...answer, data: picture };
+    } catch (error) {
+      // a server's own lossy or 16-bit heights are left to MapLibre: inexact, but drawn
+      if (error instanceof OtherKind) return answer;
+      throw error;
+    }
   };
 }
 
@@ -59,7 +66,7 @@ export function readHeightsExactly(loaders: Record<string, Loader>): void {
   const source = maplibregl.RasterDEMTileSource.prototype;
   if (Object.hasOwn(source, "readsExactly")) return;
   Object.defineProperty(source, "readsExactly", { value: true });
-  const loadTile = source.loadTile;
+  const { loadTile, readImageNow } = source;
   source.loadTile = function loadExactly(tile) {
     const tiles = this.tiles;
     // it reads the addresses before it first waits, so the style never shows these
@@ -70,9 +77,8 @@ export function readHeightsExactly(loaders: Record<string, Loader>): void {
       this.tiles = tiles;
     }
   };
-  source.readImageNow = async (picture) => {
+  source.readImageNow = async function readExactly(picture) {
     const pixels = pixelsBehind.get(picture);
-    if (!pixels) throw new Error("a height tile the page did not read");
-    return bordered(pixels);
+    return pixels ? bordered(pixels) : readImageNow.call(this, picture);
   };
 }

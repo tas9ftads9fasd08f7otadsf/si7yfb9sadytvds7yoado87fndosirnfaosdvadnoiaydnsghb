@@ -1,4 +1,5 @@
 import { unzlibSync } from "fflate";
+import { OtherKind } from "./other-kind";
 import type { Pixels } from "./pixels";
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -47,7 +48,7 @@ export function pngPixels(bytes: Uint8Array): Pixels {
       width = view.getUint32(at + 8);
       height = view.getUint32(at + 12);
       kind = body[9]!;
-      if (body[8] !== 8 || body[12] !== 0) throw new Error("a PNG that is interlaced or not of 8 bits");
+      if (body[8] !== 8 || body[12] !== 0) throw new OtherKind("a PNG that is interlaced or not of 8 bits");
     } else if (name === "PLTE") palette = body;
     else if (name === "tRNS") clear = body;
     else if (name === "IDAT") parts.push(body);

@@ -1,3 +1,4 @@
+import { OtherKind } from "./other-kind";
 import type { Pixels } from "./pixels";
 
 /** The order in which a lossless WebP writes the lengths of its code lengths. */
@@ -372,7 +373,7 @@ function lossless(bytes: Uint8Array, start: number, end: number): Pixels {
 export const isWebP = (bytes: Uint8Array): boolean =>
   bytes.length > 20 && String.fromCharCode(...bytes.subarray(0, 4), ...bytes.subarray(8, 12)) === "RIFFWEBP";
 
-/** The exact pixels of a lossless WebP; a lossy one holds no heights and is refused. */
+/** The exact pixels of a lossless WebP; a lossy one is of another kind. */
 export function webpPixels(bytes: Uint8Array): Pixels {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   for (let at = 12; at + 8 <= bytes.length;) {
@@ -381,5 +382,5 @@ export function webpPixels(bytes: Uint8Array): Pixels {
     if (name === "VP8L") return lossless(bytes, at + 8, Math.min(bytes.length, at + 8 + size));
     at += 8 + size + (size & 1);
   }
-  throw new Error("not a lossless WebP");
+  throw new OtherKind("not a lossless WebP");
 }
