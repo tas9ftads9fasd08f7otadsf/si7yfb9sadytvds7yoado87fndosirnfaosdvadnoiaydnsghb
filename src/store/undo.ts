@@ -18,7 +18,12 @@ export const useUndo = create<Undoing>(() => FIRST);
 const set = useUndo.setState;
 const get = useUndo.getState;
 
-export const resetUndo = () => set(FIRST, true);
+let last: Promise<void> = Promise.resolve();
+
+export function resetUndo() {
+  last = Promise.resolve();
+  set(FIRST, true);
+}
 
 /** 377 Read after every change; an answer for a map no longer shown is dropped. */
 export async function loadUndo() {
@@ -31,16 +36,26 @@ export async function loadUndo() {
 }
 
 /** 377 One step back, or forward with `redo`; a second press waits for the first. */
-export async function undoStep(redo = false) {
-  const { mapID, steps, busy } = get();
-  if (!mapID || busy || !(redo ? steps?.redo : steps?.undo)) return;
+export function undoStep(redo = false): Promise<void> {
+  const { mapID } = get();
+  const turn = last.then(() => step(mapID, redo));
+  last = turn.catch(() => {});
+  return turn;
+}
+
+async function step(asked: string | null, redo: boolean) {
+  const { mapID, steps } = get();
+  if (!mapID || mapID !== asked || !(redo ? steps?.redo : steps?.undo)) return;
   set({ busy: true });
-  const answer = await editing(() => backend.undo!(mapID, redo));
-  if (answer?.ok) await takeUndone(mapID, answer.value);
-  else if (answer) {
-    const words = useViewer.getState().words;
-    notice(answer.status === 412 ? words.undoChanged : answer.status === 404 ? words.nothingToUndo : answer.said);
+  try {
+    const answer = await editing(() => backend.undo!(mapID, redo));
+    if (answer?.ok) await takeUndone(mapID, answer.value);
+    else if (answer) {
+      const words = useViewer.getState().words;
+      notice(answer.status === 412 ? words.undoChanged : answer.status === 404 ? words.nothingToUndo : answer.said);
+    }
+  } finally {
+    set({ busy: false });
   }
-  set({ busy: false });
   await loadUndo();
 }
