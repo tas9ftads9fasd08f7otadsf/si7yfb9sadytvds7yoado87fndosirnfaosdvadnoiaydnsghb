@@ -59,17 +59,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # 132 The ISO week in a key makes a new cache each Monday, so none outlives a week.
       - id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: Cache the packages
         id: modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
@@ -77,13 +77,13 @@ jobs:
         run: npm ci
       # The site's server: PHPUnit, with the runner's own PHP and Composer.
       - name: Cache the server's packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: server/vendor
           key: composer-${{ runner.os }}-${{ hashFiles('server/composer.lock') }}
       - run: composer install --working-dir=server --no-interaction --no-progress
       - name: Cache pip's downloads
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/pip
           key: pip-${{ runner.os }}-ftps-${{ steps.week.outputs.week }}
@@ -95,7 +95,7 @@ jobs:
       - run: npm run test:ftps
       - run: npm run test:php
       - name: Cache the build's own cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts') }}
@@ -107,7 +107,7 @@ jobs:
       - run: npm run pack:web
         env:
           RIKI_PACK_WITHOUT_CORE: "1"
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: web-editor
           path: dist/web-editor.zip*
@@ -136,23 +136,23 @@ jobs:
     env:
       RIKI_TARGET: ${{ matrix.target == 'web' && 'web' || '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: Cache the packages
         id: modules
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
       - if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
       - name: Cache the server's packages
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: server/vendor
           key: composer-${{ runner.os }}-${{ hashFiles('server/composer.lock') }}
@@ -161,7 +161,7 @@ jobs:
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright's browser
         id: browser
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ steps.week.outputs.week }}
@@ -171,7 +171,7 @@ jobs:
       - if: steps.browser.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - name: Cache the build's own cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts') }}
@@ -183,7 +183,7 @@ jobs:
         env:
           RIKI_PACK_WITHOUT_CORE: "1"
       - run: npx playwright test --shard=${{ matrix.shard }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with:
           name: playwright-report-${{ matrix.target }}-${{ strategy.job-index }}
