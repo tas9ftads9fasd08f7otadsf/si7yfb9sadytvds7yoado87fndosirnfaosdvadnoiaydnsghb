@@ -167,6 +167,26 @@ test("the last style left cannot be deleted", async ({ page }) => {
   await expect(remove).toBeDisabled();
 });
 
+// 394 a click whose press and release land on two sides of the slide presses nothing
+test("a tab is clicked only once Edit map stands still", async ({ page }) => {
+  await openViewer(page, "/e/7q4-k29");
+  // In steps the page stands still between two of them, as on a slow machine.
+  await page.addStyleTag({ content: ".page { transition: transform 1.5s steps(3, end) !important; }" });
+  await page.evaluate(() => {
+    addEventListener(
+      "mousedown",
+      (event) => {
+        const moving = document.getAnimations().some((one) => one.effect?.target?.contains(event.target));
+        if (event.target.closest("#editTabs")) document.body.dataset.pressedWhile = moving ? "sliding" : "still";
+      },
+      true,
+    );
+  });
+  await page.locator("#editButton").click();
+  await editTab(page, "Styling");
+  await expect(page.locator("body")).toHaveAttribute("data-pressed-while", "still");
+});
+
 // 50: a layer's own switch in Edit map, written into the style the browser shows.
 test("a layer is switched off and on in Edit map", async ({ page }) => {
   await openEdit(page);
