@@ -51,7 +51,7 @@ export type Edit =
 export type ArrangeAction = "unite" | "reset" | "stylePerLayer" | "restoreStyles";
 
 /** 50 Availability's switches, as `PeerWebEdit.Availability` names them. */
-export type AvailabilitySwitch = "picker" | "carPlay" | "legend" | "world" | "droppedPoint";
+export type AvailabilitySwitch = "picker" | "carPlay" | "legend" | "world" | "droppedPoint" | "keepInside";
 
 /** 52 One arrangement of the Maps list, a case per `PeerWebShelf.Shelving`. */
 export type Shelving =

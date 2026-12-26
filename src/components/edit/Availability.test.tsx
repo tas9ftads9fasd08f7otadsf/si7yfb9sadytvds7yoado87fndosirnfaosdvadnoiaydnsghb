@@ -69,6 +69,19 @@ describe("Availability", () => {
     expect(screen.queryByRole("switch", { name: "Dropped point" })).toBeNull();
   });
 
+  // 396 AJ_X: offered only where the coverage bounds the map, the owner's to change
+  it("offers to stay inside the coverage only where the phone does", () => {
+    const fenced = { ...shown, keepInsideOffered: true, keepInside: false };
+    const { rerender } = render(<Availability switches={fenced} />);
+    expect(toggle("Stay inside the coverage").checked).toBe(false);
+    expect(toggle("Stay inside the coverage").disabled).toBe(false);
+    rerender(<Availability switches={{ ...fenced, keepInside: true, ownsSettings: false }} />);
+    expect(toggle("Stay inside the coverage").checked).toBe(true);
+    expect(toggle("Stay inside the coverage").disabled).toBe(true);
+    rerender(<Availability switches={{ ...shown, keepInsideOffered: false, keepInside: true }} />);
+    expect(screen.queryByRole("switch", { name: "Stay inside the coverage" })).toBeNull();
+  });
+
   // 50 a switch sends its own key
   it("asks the phone by the switch's key", () => {
     const asked = vi.fn((input: RequestInfo | URL) => new Promise<Response>(() => void input));
