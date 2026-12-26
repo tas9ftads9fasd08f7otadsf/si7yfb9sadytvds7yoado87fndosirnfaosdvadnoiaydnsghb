@@ -674,6 +674,8 @@ export const ENGLISH = {
   esriServices: "Esri services",
   esriService: "Service",
   esriAddress: "Address",
+  serviceDetails: "Service details",
+  noServiceDetails: "This service says nothing about itself.",
   takenAs: "Taken as",
   layerUndrawn: "This service doesn't answer browsers. The app draws it.",
   regionPackages: "Region data",

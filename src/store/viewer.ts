@@ -23,6 +23,7 @@ import type {
   CoveragePlaces,
   EsriChange,
   EsriListing,
+  EsriServiceInfo,
   CoverageSide,
   CoverageSideKey,
   CoverageSummary,
@@ -1743,15 +1744,15 @@ export async function addServer(
   return true;
 }
 
-/** 4684 The layer's address saved as a server; false once the phone's words for a refusal are shown. */
-export async function sendLayerToServers(layerID: string): Promise<boolean> {
+/** 4684 The layer's address saved as a server, by its id; null once the phone's words for a refusal are shown. */
+export async function sendLayerToServers(layerID: string): Promise<string | null> {
   const mapID = get().mapID;
-  if (!mapID) return false;
+  if (!mapID) return null;
   const sent = told(await editing(() => backend.sendLayerToServers(mapID, layerID)));
-  if (!sent) return false;
+  if (!sent) return null;
   // The phone answers with the kept server alone; its list is asked as the Servers page asks it.
   await loadServers();
-  return true;
+  return sent.server;
 }
 
 /** 189 From a website: the phone reads the page and the files it loads, nothing on it run. */
@@ -2065,6 +2066,13 @@ export async function loadEsri() {
   if (!mapID) return;
   const answer = await editing(() => backend.esriServices(mapID), { quiet: true });
   if (answer?.ok && mapID === get().mapID) set({ esri: answer.value });
+}
+
+/** 376 A service's own facts; null once the phone's words for a silent service are shown. */
+export async function loadEsriInfo(serviceID: string): Promise<EsriServiceInfo | null> {
+  const { mapID } = get();
+  if (!mapID || !backend.esriServiceInfo) return null;
+  return told(await editing(() => backend.esriServiceInfo!(mapID, serviceID)));
 }
 
 export const openEsri = (esriOpen: string | null) => set({ esriOpen });

@@ -368,6 +368,8 @@ export const backend: Backend = {
       await file.arrayBuffer(),
     ),
   esriServices: (mapID) => editing(`${ROOT}/maps/${mapID}/esri-services`, "GET"),
+  esriServiceInfo: (mapID, serviceID) =>
+    editing(`${ROOT}/maps/${mapID}/esri-service-info?${new URLSearchParams({ service: serviceID })}`, "GET"),
   changeEsriService: (mapID, serviceID, asked) =>
     editing(`${ROOT}/maps/${mapID}/esri-service?${new URLSearchParams(esriQueryOf(serviceID, asked))}`),
   readAddress: (address, kind) =>

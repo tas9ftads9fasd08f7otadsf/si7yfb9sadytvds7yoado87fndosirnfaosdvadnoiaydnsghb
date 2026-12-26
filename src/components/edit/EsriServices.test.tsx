@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { backend } from "@backend";
 import type { EsriListing } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { EsriServices } from "./EsriServices";
@@ -22,7 +23,10 @@ describe("EsriServices", () => {
     resetViewer();
     useViewer.setState({ mapID: "a", editToken: "t", esri: listing });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   // 67 each service as Edit map rows it; its page opens under it
   it("lists the services and opens one's page", () => {
@@ -34,6 +38,53 @@ describe("EsriServices", () => {
     expect(screen.getByText("https://gis.example.org/Geology/MapServer")).toBeTruthy();
     expect((screen.getByRole("switch", { name: "Draw Rocks on this map" }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole("switch", { name: "Draw Shading on this map" }) as HTMLInputElement).disabled).toBe(true);
+  });
+
+  // 376 the facts are asked for once, on opening, and only where the phone reads them
+  it("shows what the service says about itself", async () => {
+    const read = vi.spyOn(backend, "esriServiceInfo").mockResolvedValue({
+      ok: true,
+      value: { name: "Geology", headline: "2 layers", facts: [{ title: "Credit", text: "Geological Survey" }] },
+    });
+    vi.spyOn(backend, "esriServices").mockResolvedValue({ ok: true, value: { ...listing, readsInfo: true } });
+    useViewer.setState({ esri: { ...listing, readsInfo: true }, esriOpen: "G" });
+    render(<EsriServices />);
+    expect(read).not.toHaveBeenCalled();
+    const details = screen.getByRole("button", { name: /Service details/ });
+    fireEvent.click(details);
+    expect(await screen.findByText("Geological Survey")).toBeTruthy();
+    expect(read).toHaveBeenCalledWith("a", "G");
+    fireEvent.click(details);
+    expect(screen.queryByText("Geological Survey")).toBeNull();
+    fireEvent.click(details);
+    expect(screen.getByText("Geological Survey")).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  // 376 a silent service is told in the phone's words and may be asked again; an empty one says so
+  it("tells a silent service and an empty one", async () => {
+    const read = vi.spyOn(backend, "esriServiceInfo")
+      .mockResolvedValueOnce({ ok: false, status: 502, said: "The service did not answer" })
+      .mockResolvedValue({ ok: true, value: { name: "Geology", headline: "2 layers", facts: [] } });
+    vi.spyOn(backend, "esriServices").mockResolvedValue({ ok: true, value: { ...listing, readsInfo: true } });
+    useViewer.setState({ esri: { ...listing, readsInfo: true }, esriOpen: "G" });
+    render(<EsriServices />);
+    const details = screen.getByRole<HTMLButtonElement>("button", { name: /Service details/ });
+    fireEvent.click(details);
+    await waitFor(() => expect(useViewer.getState().notice).toBe("The service did not answer"));
+    await waitFor(() => expect(details.disabled).toBe(false));
+    expect(details.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(details);
+    expect(await screen.findByText("This service says nothing about itself.")).toBeTruthy();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  // 376 an older phone and the iCloud site name no such reading
+  it("offers no facts where none are read", () => {
+    sent();
+    useViewer.setState({ esriOpen: "G" });
+    render(<EsriServices />);
+    expect(screen.queryByRole("button", { name: /Service details/ })).toBeNull();
   });
 
   // 67 taking a layer off asks first in the phone's words; a no sends nothing

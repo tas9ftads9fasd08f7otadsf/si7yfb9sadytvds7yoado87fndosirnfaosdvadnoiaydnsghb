@@ -5469,6 +5469,22 @@ async function answer(request, response) {
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     return json(response, switches(each));
   }
+  if (parts[4] === "esri-service-info" && parts.length === 5) {
+    // 376: as `PeerWebEsriServices.infoAnswer`: the service read at its own address each time.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const service = (each.esri ?? []).find((one) => one.id === url.searchParams.get("service"));
+    if (!service) return send(response, 404, "");
+    if (service.url.includes("silent")) return send(response, 502, "The service did not answer");
+    return json(response, {
+      name: service.name,
+      headline: `${service.published.length} layers`,
+      facts: [
+        { title: "ArcGIS version", text: "11.1" },
+        { title: "Credit", text: "Geological Survey" },
+      ],
+    });
+  }
   if ((parts[4] === "esri-services" || parts[4] === "esri-service") && parts.length === 5) {
     // 67: as `PeerWebEsriServices` answers: the services still drawn on, one changed at a time.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5892,6 +5908,7 @@ function esriLayer(id, name, kind, symbol) {
 
 function esriListing(each) {
   return {
+    ...(phone.withoutServiceInfo ? {} : { readsInfo: true }),
     services: (each.esri ?? [])
       .filter((service) => Object.keys(service.taken).length)
       .map((service) => ({
@@ -6024,6 +6041,9 @@ function testControl(route, query, response) {
       break;
     case "/__test/one-map":
       phone.maps = phone.maps.slice(0, 1);
+      break;
+    case "/__test/without-service-info":
+      phone.withoutServiceInfo = true;
       break;
     case "/__test/esri-service":
       phone.maps[0].layers.push(esriLayer(ESRI_ROCKS, "Rocks", "Esri features", "square.on.square"));

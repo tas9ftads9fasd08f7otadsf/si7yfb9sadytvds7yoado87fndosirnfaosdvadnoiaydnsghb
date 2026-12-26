@@ -22,10 +22,33 @@ describe("Send to Servers", () => {
     useViewer.setState({ editToken: "t", mapID: "M" });
     render(<SendToServers layer="L1" />);
     fireEvent.click(screen.getByRole("button", { name: /Send to Servers/ }));
-    await waitFor(() => expect(screen.getByRole("button").textContent).toContain("Added"));
+    const button = screen.getByRole<HTMLButtonElement>("button", { name: /Send to Servers/ });
+    await waitFor(() => expect(button.textContent).toContain("Added"));
     expect(String((fetcher.mock.calls[0] as unknown[])[0])).toBe("/riki/v1/maps/M/send-layer-to-servers?layer=L1");
     expect(useViewer.getState().servers?.servers.map((each) => each.name)).toEqual(["tiles.test"]);
-    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
+    expect(button.disabled).toBe(true);
+  });
+
+  // 376 the kept server is named and marked here, as the phone's sheet does before it saves
+  it("lets the kept server be named and marked", async () => {
+    const listed = (name: string, symbol: string) => ({
+      servers: [{ id: "S", name, symbol, line: "Tile server", rows: [] }],
+    });
+    vi.spyOn(backend, "sendLayerToServers").mockResolvedValue({ ok: true, value: { server: "S" } });
+    vi.spyOn(backend, "servers").mockResolvedValue({ ok: true, value: listed("tiles.test", "server.rack") });
+    const edit = vi.spyOn(backend, "editServer").mockResolvedValue({ ok: true, value: listed("Aerial", "server.rack") });
+    const words = { ...useViewer.getState().words, serverSymbols: "server.rack,globe" };
+    useViewer.setState({ editToken: "t", mapID: "M", words });
+    render(<SendToServers layer="L1" />);
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Send to Servers/ }));
+    const name = await screen.findByLabelText<HTMLInputElement>("Name");
+    expect(name.value).toBe("tiles.test");
+    fireEvent.change(name, { target: { value: " Aerial " } });
+    fireEvent.blur(name);
+    await waitFor(() => expect(edit).toHaveBeenCalledWith("S", { name: "Aerial" }));
+    fireEvent.click(screen.getByRole("button", { name: "globe" }));
+    await waitFor(() => expect(edit).toHaveBeenLastCalledWith("S", { symbol: "globe" }));
   });
 
   // 4684 a refusal is shown in the phone's words and the button stays to ask again
