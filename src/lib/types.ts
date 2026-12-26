@@ -1222,6 +1222,9 @@ export interface MapSwitches {
   carPlay: boolean;
   legend: boolean;
   world: boolean;
+  /** AJ_X: absent from an older phone; offered where the coverage bounds something. */
+  keepInside?: boolean;
+  keepInsideOffered?: boolean;
   /** 336 Whether holding the map opens that spot; older phones leave it out. */
   droppedPoint?: boolean;
   legendEverywhere: boolean;

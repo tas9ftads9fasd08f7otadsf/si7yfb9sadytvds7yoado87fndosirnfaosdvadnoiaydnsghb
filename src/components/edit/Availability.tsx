@@ -48,6 +48,15 @@ export function Availability({ switches }: { switches: MapSwitches }) {
       isLocked: !switches.worldEverywhere || !owns,
     },
   ];
+  if (switches.keepInsideOffered) {
+    rows.push({
+      key: "keepInside",
+      title: words.stayInside,
+      note: words.stayInsideNote,
+      isOn: switches.keepInside === true,
+      isLocked: !owns,
+    });
+  }
   // 336 an older phone knows no such switch and would refuse it
   if (switches.droppedPoint !== undefined) {
     rows.push({

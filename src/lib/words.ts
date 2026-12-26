@@ -480,6 +480,8 @@ export const ENGLISH = {
   showLegendNote: "The legend button over this map",
   showWorld: "Show the world around",
   showWorldNote: "Sea, borders and country names around this map",
+  stayInside: "Stay inside the coverage",
+  stayInsideNote: "The map cannot be moved or zoomed out past it",
   droppedPoint: "Dropped point",
   droppedPointNote: "Holding the map opens that spot",
   hiddenEverywhere: "Hidden on every map under Settings › Map",
