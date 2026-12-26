@@ -2156,7 +2156,7 @@ export const openOffline = (offlineOpen: boolean) => set({ offlineOpen });
 /** As the phone's area picker: what the browser frames now is the area. */
 export function chooseOfflineArea() {
   const view = viewAsk(true);
-  if (view) void loadOffline({ ...get().offlineAsk, ...view });
+  if (view) void loadOffline({ ...get().offlineAsk, ...view, outline: undefined });
 }
 
 export function setOfflineZoom(zoom: number) {

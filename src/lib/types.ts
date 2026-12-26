@@ -1321,6 +1321,8 @@ export interface OfflineAsk {
   chosen: boolean;
   zoom?: number;
   layers?: string[];
+  /** 374 The area drawn on the map, longitude first; the box is only its extent. */
+  outline?: [number, number][];
 }
 
 /** 57 One layer of Download tiles, as `PeerWebOffline.Row` writes it. */
@@ -1356,6 +1358,8 @@ export interface OfflinePlan {
   exceedsSpace: boolean;
   isQueued: boolean;
   cancel?: string | null;
+  /** 374 Absent from an older phone, which would store the whole box round a drawn area. */
+  tracesArea?: boolean;
 }
 
 /** 67 One layer an Esri service publishes, as `PeerWebEsriServices.Layer` writes it. */

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflinePlan } from "@/lib/types";
+import { type MapControl, setMapControl } from "@/map/control";
+import { useTrace } from "@/store/trace";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { Offline, formatBytes } from "./Offline";
 
@@ -32,6 +34,37 @@ describe("Offline", () => {
     expect(screen.getByText("43 km²")).toBeTruthy();
     expect(screen.getByText("Uploaded files · nothing to download")).toBeTruthy();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+  });
+
+  // 374 a phone that reads a drawn area offers it; an older one would store the whole box
+  it("offers drawing only where the phone reads a drawn area", () => {
+    vi.stubGlobal("fetch", vi.fn(never));
+    useViewer.setState({ offlineOpen: true });
+    const { unmount } = render(<Offline />);
+    expect(screen.queryByRole("button", { name: "Draw on map" })).toBeNull();
+    unmount();
+    useViewer.setState({ offline: { ...plan, tracesArea: true } });
+    const again = render(<Offline />);
+    const draw = screen.getByRole("button", { name: "Draw on map" });
+    fireEvent.click(draw);
+    expect(draw.getAttribute("aria-pressed")).toBe("true");
+    expect(useTrace.getState().isOn).toBe(true);
+    again.unmount();
+    expect(useTrace.getState().isOn).toBe(false);
+  });
+
+  // 374 the drawn area stays on the map while Download tiles is open, and goes with it
+  it("shows the drawn area while the card is open", () => {
+    vi.stubGlobal("fetch", vi.fn(never));
+    const showTraced = vi.fn();
+    setMapControl({ showTraced } as unknown as MapControl);
+    const outline: [number, number][] = [[17, 48], [17.2, 48], [17, 48.2]];
+    useViewer.setState({ offlineOpen: true, offlineAsk: { box: plan.box, chosen: true, outline } });
+    const { unmount } = render(<Offline />);
+    expect(showTraced).toHaveBeenLastCalledWith(outline);
+    unmount();
+    expect(showTraced).toHaveBeenLastCalledWith(null);
+    setMapControl(null);
   });
 
   // 57 Delete asks Edit map's question first; a no sends nothing

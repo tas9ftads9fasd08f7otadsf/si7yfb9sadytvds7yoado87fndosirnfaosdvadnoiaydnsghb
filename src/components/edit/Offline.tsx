@@ -5,6 +5,7 @@ import { heldSize } from "@/lib/size";
 import type { OfflinePlan, OfflineRow, Region } from "@/lib/types";
 import { chooseOfflineArea, discardStored, downloadRegion, loadOffline, loadRegionList, offlineDownload, openOffline, setOfflineZoom, stopOffline,
   tickOfflineLayer, useViewer } from "@/store/viewer";
+import { endTrace, showTraced, startTrace, useTrace } from "@/store/trace";
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
 
@@ -88,6 +89,13 @@ function StoredRow({ row }: { row: OfflineRow }) {
 function DownloadTiles({ plan }: { plan: OfflinePlan }) {
   const words = useViewer((state) => state.words);
   const ticked = plan.rows.some((row) => row.isIncluded);
+  const isTracing = useTrace((state) => state.isOn);
+  const outline = useViewer((state) => state.offlineAsk?.outline);
+  useEffect(() => {
+    showTraced(outline ?? null);
+    return () => showTraced(null);
+  }, [outline]);
+  useEffect(() => endTrace, []);
   return (
     <div className="card" id="downloadTilesCard">
       <h3 className="title">{words.downloadTiles}</h3>
@@ -98,6 +106,10 @@ function DownloadTiles({ plan }: { plan: OfflinePlan }) {
           <button type="button" className="text-button" id="chooseOfflineArea" onClick={chooseOfflineArea}>
             {words.chooseOnMap}
           </button>
+          {plan.tracesArea ? (
+            <button type="button" className="text-button" id="traceOfflineArea" aria-pressed={isTracing}
+              onClick={isTracing ? endTrace : startTrace}>{words.traceOnMap}</button>
+          ) : null}
         </div>
         <div className="row">
           <div className="words">{words.maximumZoom}<small id="offlineZoom">{plan.zoomLabel}</small>
