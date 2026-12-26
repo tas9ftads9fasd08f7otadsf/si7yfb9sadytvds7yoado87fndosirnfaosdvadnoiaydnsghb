@@ -19,8 +19,12 @@ describe("a layer's options after a change", () => {
   it("stay on screen while the phone's list is read again", async () => {
     const seen: (LayerOptions | null)[] = [];
     const stop = useViewer.subscribe((state) => seen.push(state.layerOptions));
-    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-      url.includes("/layer-options") ? json(options("after")) : url.includes("/edit") ? json(portable) : json(device)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.includes("/layer-options") ? json(options("after")) : url.includes("/edit") ? json(portable) : json(device),
+      ),
+    );
     await setDrawn({ layer: "L", grouping: "1" });
     stop();
     expect(seen).not.toContain(null);
@@ -30,9 +34,16 @@ describe("a layer's options after a change", () => {
   // 48 two changes in a row: the list asked for last is the one kept, whichever answers first
   it("keep the answer to the latest ask when an earlier one comes late", async () => {
     const waiting: ((response: Response) => void)[] = [];
-    vi.stubGlobal("fetch", vi.fn((url: string) => url.includes("/layer-options")
-      ? new Promise<Response>((resolve) => { waiting.push(resolve); })
-      : Promise.resolve(url.includes("/edit") ? json(portable) : json(device))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        url.includes("/layer-options")
+          ? new Promise<Response>((resolve) => {
+              waiting.push(resolve);
+            })
+          : Promise.resolve(url.includes("/edit") ? json(portable) : json(device)),
+      ),
+    );
     const first = setDrawn({ layer: "L", grouping: "1" });
     const second = setDrawn({ layer: "L", grouping: "0" });
     await vi.waitFor(() => expect(waiting).toHaveLength(2));
@@ -49,5 +60,16 @@ describe("a layer's options after a change", () => {
     await setDrawn({ layer: "X", grouping: "1" });
     expect(get().layerOptions).toEqual(options("before"));
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  // 387 a folder deleted on the phone stayed listed, and was refused at every press
+  it("are read again when the phone no longer offers what was picked", async () => {
+    const fetcher = vi.fn(async (url: string) =>
+      url.includes("/layer-options") ? json(options("after")) : new Response("No such setting", { status: 409 }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    await setDrawn({ layer: "L", savedFolder: "F1", ticked: "0" });
+    expect(get().layerOptions).toEqual(options("after"));
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });

@@ -12,3 +12,17 @@ export function useSentCard<T>(listed: T, place: Record<string, string>): [T, (s
   const held = last?.at === at && (isAwaited || last.listing === listing) ? last.value : listed;
   return [held, (value) => setLast({ at, listing, round, value })];
 }
+
+/** 391 An option's value as last sent until all sent is answered, then the phone's, refused or not. */
+export function useSentValue(listed: string, send: (value: string) => void): [string, (value: string) => void] {
+  const { waiting, round } = useViewer((state) => state.optionAsks);
+  const [last, setLast] = useState<{ round: number; value: string } | null>(null);
+  const held = waiting > 0 && last?.round === round ? last.value : listed;
+  return [
+    held,
+    (value) => {
+      setLast({ round, value });
+      send(value);
+    },
+  ];
+}

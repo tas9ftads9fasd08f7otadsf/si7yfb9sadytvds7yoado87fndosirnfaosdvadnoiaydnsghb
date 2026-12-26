@@ -178,6 +178,8 @@ export interface ViewerState {
   offlineOpen: boolean;
   /** 375 Layout changes on their way to the phone, and how often all of them were answered. */
   layoutAsks: { waiting: number; round: number };
+  /** 391 The same of the changes to a layer's options. */
+  optionAsks: { waiting: number; round: number };
   /** 90 The layer switcher over the map, and whether the side bar's map card is folded open. */
   switcherOpen: boolean;
   mapCardOpen: boolean;
@@ -283,6 +285,7 @@ const firstState = (): ViewerState => ({
   offlineAsk: null,
   offlineOpen: false,
   layoutAsks: { waiting: 0, round: 0 },
+  optionAsks: { waiting: 0, round: 0 },
   esri: null,
   esriOpen: null,
   switcherOpen: false,
@@ -1289,6 +1292,8 @@ export async function change(edit: Edit, refused?: (said: string) => void): Prom
           : answer.said,
     );
     set({ editEpoch: get().editEpoch + 1 });
+    // the phone no longer offers what was picked, so its list has moved on
+    if (answer.status === 409 && edit.kind === "layerOptions") await rereadLayerOptions();
     return false;
   }
   const portable = answer.value;
@@ -1598,13 +1603,25 @@ export async function changeAssets(
 }
 
 /** Every choice goes into each style, so the phone's list is read again. */
-export async function setDrawn(fields: Record<string, string>) {
+async function sendDrawn(fields: Record<string, string>) {
   // 294 an API server's layer look takes the same changes, kept on the server and not in a map
   if (get().serverLook) {
     await changeServerLook(fields);
     return;
   }
   if (await change({ kind: "layerOptions", fields })) await rereadLayerOptions();
+}
+
+/** 391 Counted until the phone has answered and been read again, for `useSentValue`. */
+export async function setDrawn(fields: Record<string, string>) {
+  const { optionAsks } = get();
+  set({ optionAsks: { ...optionAsks, waiting: optionAsks.waiting + 1 } });
+  try {
+    await sendDrawn(fields);
+  } finally {
+    const { waiting, round } = get().optionAsks;
+    set({ optionAsks: waiting > 1 ? { waiting: waiting - 1, round } : { waiting: 0, round: round + 1 } });
+  }
 }
 
 /** 69 The signs' key, the phone picking the country under the view unless one is asked. */

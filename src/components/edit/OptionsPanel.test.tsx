@@ -143,6 +143,50 @@ describe("OptionsPanel", () => {
     expect(new URLSearchParams(sent().split("?")[1]).get("countries")).toBe("");
   });
 
+  // 391 bug: each choice sends the whole list, so a quick second one built on the phone's old answer undid the first
+  it("builds a second quick country on the first, unanswered", () => {
+    const ask = vi.fn((input: RequestInfo | URL) => (void input, new Promise<Response>(() => {})));
+    vi.stubGlobal("fetch", ask);
+    show([shownIn("AT,CH")]);
+    fireEvent.click(screen.getByRole("switch", { name: "Austria" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Switzerland" }));
+    const lists = ask.mock.calls.map(([input]) => new URLSearchParams(String(input).split("?")[1]).get("countries"));
+    expect(lists).toEqual(["CH", ""]);
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
+  });
+
+  // 391 bug: the same of a zoom range's two ends
+  it("builds a second quick zoom on the first, unanswered", () => {
+    const ask = vi.fn((input: RequestInfo | URL) => (void input, new Promise<Response>(() => {})));
+    vi.stubGlobal("fetch", ask);
+    show([
+      {
+        kind: "zooms",
+        title: "Shown at zooms",
+        footnote: "",
+        key: "zooms",
+        layerScoped: true,
+        value: "0-22",
+        range: [0, 22],
+        ends: ["Smallest zoom", "Biggest zoom"],
+      },
+    ]);
+    fireEvent.change(screen.getByRole("combobox", { name: "Smallest zoom" }), { target: { value: "12" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Biggest zoom" }), { target: { value: "16" } });
+    const ranges = ask.mock.calls.map(([input]) => new URLSearchParams(String(input).split("?")[1]).get("zooms"));
+    expect(ranges).toEqual(["12-22", "12-16"]);
+  });
+
+  // 391 a refused choice is not kept: the phone's own value is shown once it has answered
+  it("shows the phone's countries again after a refusal", async () => {
+    asked(() => Promise.resolve(new Response("", { status: 409 })));
+    show([shownIn("AT")]);
+    fireEvent.click(screen.getByRole("switch", { name: "Austria" }));
+    expect(screen.queryByRole("switch", { name: "Austria" })).toBeNull();
+    await act(async () => {});
+    await vi.waitFor(() => expect(screen.getByRole("switch", { name: "Austria" })).toBeTruthy());
+  });
+
   // 280 LMK-004C: at the phone's limit an unpicked country cannot be switched on
   it("locks the unpicked countries at the limit", () => {
     const many = Array.from({ length: 60 }, (_, index) => `Q${String(index).padStart(2, "0")}`);
