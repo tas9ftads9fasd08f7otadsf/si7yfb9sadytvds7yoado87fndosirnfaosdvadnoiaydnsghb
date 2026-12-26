@@ -29,6 +29,7 @@ import { AppOffer, Gate, Notice, Offline, RegionOffer, StatusBar, UndrawnNote } 
 import { RegionNeedsNote } from "./RegionPackages";
 import { SideBar } from "./SideBar";
 import { SplitOverlay } from "./SplitView";
+import { TraceArea } from "./TraceArea";
 import { TopBar } from "./TopBar";
 import { Boot, LoadingBar } from "./Overlays";
 
@@ -116,6 +117,7 @@ export function AppShell() {
       <div id="map" ref={mapBox} />
       <LayerSwitcher />
       <SplitOverlay />
+      <TraceArea />
       <LivePreview />
       <PlacePanel />
       <DetailsScreen />

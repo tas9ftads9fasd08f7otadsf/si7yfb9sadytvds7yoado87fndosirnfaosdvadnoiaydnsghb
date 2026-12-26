@@ -22,6 +22,8 @@ const control = () =>
     showSaved: vi.fn(),
     drawSplit: vi.fn(),
     placeSplit: vi.fn(),
+    placeAt: vi.fn(() => [17, 48] as [number, number]),
+    showTraced: vi.fn(),
   }) satisfies MapControl;
 
 beforeEach(() => {

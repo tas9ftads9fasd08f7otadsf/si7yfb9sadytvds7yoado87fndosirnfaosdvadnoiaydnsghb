@@ -28,6 +28,10 @@ export interface MapControl {
   flyTo(lng: number, lat: number, box?: [number, number, number, number]): void;
   /** 135 The saved points, and the open line's or area's shape, in layers of their own; null takes them off. */
   showSaved(marks: SavedMark[] | null, shape: { type: string; coordinates: unknown } | null): void;
+  /** 374 The place under a spot of the map, in pixels from its top left. */
+  placeAt(x: number, y: number): [number, number];
+  /** 374 The traced area to download, over every layer; null takes it off. */
+  showTraced(ring: [number, number][] | null): void;
   /** AEzw The second map, drawn as the store says, or put away. */
   drawSplit(): void;
   /** 339 A still map in `box` of the shown style, a pin at the point; what takes it away. */

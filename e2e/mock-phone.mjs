@@ -5894,7 +5894,7 @@ function offlinePlan(each, query) {
   const total = ticked.reduce((sum, row) => sum + row.bytes, 0);
   const queued = ticked.filter((row) => row.job);
   return {
-    area: query.get("chosen") === "1" ? "120 km²" : "43 km²",
+    area: query.get("outline") ? "61 km²" : query.get("chosen") === "1" ? "120 km²" : "43 km²",
     box: (query.get("box") || "").split(",").map(Number),
     minZoom: 8,
     maxZoom: 19,
@@ -5909,6 +5909,8 @@ function offlinePlan(each, query) {
     exceedsSpace: total > 18_000_000,
     isQueued: queued.length > 0,
     cancel: queued.length ? "Cancel this download" : null,
+    // 374: an older phone names no drawing, and the page then offers none.
+    ...(phone.withoutTracing ? {} : { tracesArea: true }),
   };
 }
 
@@ -5917,6 +5919,9 @@ function testControl(route, query, response) {
   switch (route) {
     case "/__test/reset":
       reset();
+      break;
+    case "/__test/without-tracing":
+      phone.withoutTracing = true;
       break;
     case "/__test/asks-first":
       phone.asksFirst = query.get("on") === "1";
