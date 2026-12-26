@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backend } from "@backend";
 import type { Device, Portable } from "@/lib/types";
-import { resetUndo, undoStep } from "@/store/undo";
+import { resetUndo, undoStep, useUndo } from "@/store/undo";
 import { resetViewer, useViewer } from "@/store/viewer";
 import { typesInto, UndoButtons, undoKey } from "./UndoButtons";
 
@@ -115,6 +115,41 @@ describe("Edit map's Undo and Redo", () => {
       void undoStep(true);
     });
     expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  // 386 bug: a second press while the phone answered the first was dropped, not kept waiting
+  it("takes the presses made while the first waits, in their order, as far as steps go", async () => {
+    let steps = { undo: 2, redo: 0 };
+    vi.spyOn(backend, "undoState").mockImplementation(async () => ({ ok: true, value: steps }));
+    const undo = vi.spyOn(backend, "undo").mockImplementation(async (_, redo) => {
+      steps = redo ? { undo: steps.undo + 1, redo: steps.redo - 1 } : { undo: steps.undo - 1, redo: steps.redo + 1 };
+      return { ok: true, value: { ...portable } };
+    });
+    render(<UndoButtons />);
+    await screen.findByRole("button", { name: "Undo" });
+    await act(async () => {
+      await Promise.all([undoStep(), undoStep(), undoStep(), undoStep(true)]);
+    });
+    expect(undo.mock.calls.map(([, redo]) => redo)).toEqual([false, false, true]);
+  });
+
+  // 386 a press waiting for one map is not spent on the map opened meanwhile
+  it("drops a waiting press once another map is open, and goes on after a failure", async () => {
+    holding(2, 0);
+    let fail = (_: Error) => {};
+    const undo = vi.spyOn(backend, "undo").mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    render(<UndoButtons />);
+    await screen.findByRole("button", { name: "Undo" });
+    await act(async () => {
+      const first = undoStep().catch(() => {});
+      const second = undoStep();
+      await Promise.resolve();
+      useViewer.setState({ mapID: "b" });
+      fail(new Error("gone"));
+      await Promise.all([first, second]);
+    });
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(useUndo.getState().busy).toBe(false);
   });
 
   // 377 which presses are which
