@@ -22,7 +22,9 @@ const ALTERED = `(() => {
   }
 })();`;
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 // 397 TestFlight AKfz: Safari drew the plain around Bratislava as strong bumps.
 test("flat land stays flat in a browser that alters what a canvas gives back", async ({ page }) => {
@@ -44,22 +46,30 @@ test("flat land stays flat in a browser that alters what a canvas gives back", a
     const { map } = __riki;
     map.jumpTo({ center: [17.17, 48.15], zoom: 12 });
     map.addSource("plain", {
-      type: "raster-dem", tiles: [`${location.origin}/heights.test/{z}/{x}/{y}.webp`], encoding: "terrarium",
-      tileSize: 256, maxzoom: 14,
+      type: "raster-dem",
+      tiles: [`${location.origin}/heights.test/{z}/{x}/{y}.webp`],
+      encoding: "terrarium",
+      tileSize: 256,
+      maxzoom: 14,
     });
     map.addLayer({ id: "plain", type: "hillshade", source: "plain" });
   });
-  const steps = () => page.evaluate(() => {
-    const tiles = __riki.map.style.sourceCaches.plain;
-    const read = tiles.getIds().map((id) => tiles.getTileByID(id).dem).filter(Boolean);
-    let steepest = 0;
-    for (const dem of read) {
-      for (let y = 0; y < dem.dim; y += 1) {
-        for (let x = 1; x < dem.dim; x += 1) steepest = Math.max(steepest, Math.abs(dem.get(x, y) - dem.get(x - 1, y)));
+  const steps = () =>
+    page.evaluate(() => {
+      const tiles = __riki.map.style.sourceCaches.plain;
+      const read = tiles
+        .getIds()
+        .map((id) => tiles.getTileByID(id).dem)
+        .filter(Boolean);
+      let steepest = 0;
+      for (const dem of read) {
+        for (let y = 0; y < dem.dim; y += 1) {
+          for (let x = 1; x < dem.dim; x += 1)
+            steepest = Math.max(steepest, Math.abs(dem.get(x, y) - dem.get(x - 1, y)));
+        }
       }
-    }
-    return { read: read.length > 0, steepest };
-  });
+      return { read: read.length > 0, steepest };
+    });
   await expect.poll(async () => (await steps()).read, { timeout: 45000 }).toBe(true);
   expect((await steps()).steepest).toBeLessThan(0.3);
   expect(await page.evaluate(() => __riki.map.getStyle().sources.plain.tiles[0])).not.toContain("riki-heights");

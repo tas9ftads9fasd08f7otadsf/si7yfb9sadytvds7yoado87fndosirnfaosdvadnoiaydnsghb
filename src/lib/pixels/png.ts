@@ -24,8 +24,7 @@ function unfilter(rows: Uint8Array, stride: number, step: number, height: number
       const left = index >= step ? rows[at - step]! : 0;
       const up = row > 0 ? rows[at - stride - 1]! : 0;
       const corner = index >= step && row > 0 ? rows[at - stride - 1 - step]! : 0;
-      const guess = filter === 1 ? left : filter === 2 ? up
-        : filter === 3 ? (left + up) >> 1 : paeth(left, up, corner);
+      const guess = filter === 1 ? left : filter === 2 ? up : filter === 3 ? (left + up) >> 1 : paeth(left, up, corner);
       rows[at] = rows[at]! + guess;
     }
   }
@@ -78,7 +77,7 @@ export function pngPixels(bytes: Uint8Array): Pixels {
       data[to] = isGrey ? first : colour[0]!;
       data[to + 1] = isGrey ? first : colour[1]!;
       data[to + 2] = isGrey ? first : colour[2]!;
-      data[to + 3] = kind === 6 || kind === 4 ? rows[at + step - 1]! : kind === 3 ? clear[first] ?? 255 : 255;
+      data[to + 3] = kind === 6 || kind === 4 ? rows[at + step - 1]! : kind === 3 ? (clear[first] ?? 255) : 255;
     }
   }
   return { width, height, data };

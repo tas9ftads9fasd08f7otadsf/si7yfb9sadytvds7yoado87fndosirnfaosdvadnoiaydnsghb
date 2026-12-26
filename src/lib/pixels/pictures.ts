@@ -14,7 +14,8 @@ const height = (metres: number): number[] => {
 /** What `fixtures/<name>.webp` holds, as `cwebp -lossless -exact` packed it. */
 export const PICTURES: Record<string, Pixels> = {
   hills: drawn(96, 96, (x, y) =>
-    height(380 + 250 * Math.sin(x / 13) * Math.cos(y / 17) + 3 * Math.sin(x * 1.7 + y * 2.3))),
+    height(380 + 250 * Math.sin(x / 13) * Math.cos(y / 17) + 3 * Math.sin(x * 1.7 + y * 2.3)),
+  ),
   plain: drawn(70, 50, (x, y) => height(131 + ((x * 7 + y * 3) % 32) / 32)),
   border: drawn(64, 64, (x, y) => (x + y < 50 ? [0, 0, 0, 0] : height(200 + x + y / 8))),
   two: drawn(37, 21, (x, y) => ((x * y) % 3 ? height(130) : height(131))),

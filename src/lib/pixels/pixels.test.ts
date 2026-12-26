@@ -7,20 +7,43 @@ import { pixelsOf } from "./pixels";
 const fixture = (name: string) =>
   new Uint8Array(readFileSync(new URL(`./fixtures/${name}.webp`, `file://${import.meta.filename}`)));
 
-const same = (one: ArrayLike<number>, two: ArrayLike<number>) => Buffer.from(one as number[]).equals(Buffer.from(two as number[]));
+const same = (one: ArrayLike<number>, two: ArrayLike<number>) =>
+  Buffer.from(one as number[]).equals(Buffer.from(two as number[]));
 
 function chunk(name: string, body: number[] | Uint8Array): number[] {
   const size = body.length;
-  return [size >>> 24, (size >>> 16) & 255, (size >>> 8) & 255, size & 255,
-    ...[...name].map((letter) => letter.charCodeAt(0)), ...body, 0, 0, 0, 0];
+  return [
+    size >>> 24,
+    (size >>> 16) & 255,
+    (size >>> 8) & 255,
+    size & 255,
+    ...[...name].map((letter) => letter.charCodeAt(0)),
+    ...body,
+    0,
+    0,
+    0,
+    0,
+  ];
 }
 
 function png(width: number, kind: number, rows: number[][], extra: number[] = [], depth = 8, laced = 0) {
   const packed = zlibSync(new Uint8Array(rows.flat()));
   const half = packed.length >> 1;
-  return new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-    ...chunk("IHDR", [0, 0, 0, width, 0, 0, 0, rows.length, depth, kind, 0, 0, laced]), ...extra,
-    ...chunk("IDAT", packed.subarray(0, half)), ...chunk("IDAT", packed.subarray(half)), ...chunk("IEND", [])]);
+  return new Uint8Array([
+    0x89,
+    0x50,
+    0x4e,
+    0x47,
+    0x0d,
+    0x0a,
+    0x1a,
+    0x0a,
+    ...chunk("IHDR", [0, 0, 0, width, 0, 0, 0, rows.length, depth, kind, 0, 0, laced]),
+    ...extra,
+    ...chunk("IDAT", packed.subarray(0, half)),
+    ...chunk("IDAT", packed.subarray(half)),
+    ...chunk("IEND", []),
+  ]);
 }
 
 describe("the exact pixels of a lossless WebP", () => {
@@ -52,12 +75,9 @@ describe("the exact pixels of a PNG", () => {
       [4, 0, 1, 0, 0, 0, 0, 5, 0],
     ];
     expect([...pixelsOf(png(2, 6, rows)).data]).toEqual([
-      128, 130, 7, 255, 128, 131, 9, 255,
-      128, 131, 200, 255, 128, 132, 100, 255,
-      128, 131, 200, 255, 128, 132, 100, 255,
-      128, 132, 201, 255, 128, 131, 100, 255,
-      128, 132, 100, 255, 128, 131, 100, 255,
-      128, 133, 100, 255, 128, 132, 105, 255,
+      128, 130, 7, 255, 128, 131, 9, 255, 128, 131, 200, 255, 128, 132, 100, 255, 128, 131, 200, 255, 128, 132, 100,
+      255, 128, 132, 201, 255, 128, 131, 100, 255, 128, 132, 100, 255, 128, 131, 100, 255, 128, 133, 100, 255, 128, 132,
+      105, 255,
     ]);
   });
 

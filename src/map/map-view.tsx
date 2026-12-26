@@ -1,5 +1,8 @@
 import maplibregl, {
-  type MapGeoJSONFeature, type PointLike, type RequestParameters, type StyleSpecification,
+  type MapGeoJSONFeature,
+  type PointLike,
+  type RequestParameters,
+  type StyleSpecification,
 } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 import { leftOpening, OPENING } from "@/lib/camera";
