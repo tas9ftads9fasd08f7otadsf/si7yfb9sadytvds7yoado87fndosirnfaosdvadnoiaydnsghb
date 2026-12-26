@@ -346,6 +346,12 @@ export function builtModule(shown) {
   return path.join(shown.trim().split("\n").pop(), `${CONTRACT.product}.wasm`);
 }
 
+/** What wasm-opt is asked; 396 engines refuse the compact import section binaryen 132 writes. */
+export function wasmOptArgs(built, wasm) {
+  const features = ["--all-features", "--disable-compact-imports"];
+  return ["-Oz", "--strip-debug", "--strip-producers", ...features, built, "-o", wasm];
+}
+
 export async function build({ dir, pin, out, source = SOURCE, env = process.env }) {
   const problem = checkoutProblem(dir, pin.ref, undefined, source);
   if (problem) throw new Error(problem);
@@ -370,9 +376,7 @@ export async function build({ dir, pin, out, source = SOURCE, env = process.env 
   const opt = path.join(ROOT, "node_modules", ".bin", "wasm-opt");
   if (!existsSync(opt)) throw new Error("wasm-opt is not installed: run npm ci");
   const wasm = path.join(out, "riki-core.wasm");
-  execFileSync(opt, ["-Oz", "--strip-debug", "--strip-producers", "--all-features", built, "-o", wasm], {
-    stdio: "inherit",
-  });
+  execFileSync(opt, wasmOptArgs(built, wasm), { stdio: "inherit" });
   await writeFile(path.join(out, "objects.sha256"), await objectSums(path.dirname(built)));
   if (env.RIKI_CORE_OBJECTS) await keepObjects(path.dirname(built), env.RIKI_CORE_OBJECTS);
   const bytes = await readFile(wasm);

@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -24,6 +25,7 @@ import {
   verifyPinned,
   verifySize,
   verifySum,
+  wasmOptArgs,
 } from "./build-core.mjs";
 
 const shimArgs = vi.hoisted(() => []);
@@ -36,6 +38,21 @@ vi.mock("@bjorn3/browser_wasi_shim", async (original) => {
     }
   }
   return { ...real, WASI: Recorded };
+});
+
+// 396 bug: binaryen 132 wrote imports in a form node and browsers refuse to compile
+describe("the module wasm-opt writes", () => {
+  it("compiles with two imports of one module", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "wasm-opt-"));
+    const [built, wasm] = [path.join(dir, "built.wasm"), path.join(dir, "small.wasm")];
+    const imports = [2, 1, 0x6d, 1, 0x61, 0, 0, 1, 0x6d, 1, 0x62, 0, 0];
+    const exports = [2, 1, 0x61, 0, 0, 1, 0x62, 0, 1];
+    const sections = [1, 4, 1, 0x60, 0, 0, 2, imports.length, ...imports, 7, exports.length, ...exports];
+    writeFileSync(built, Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, ...sections]));
+    execFileSync(path.join("node_modules", ".bin", "wasm-opt"), wasmOptArgs(built, wasm));
+    const module = await WebAssembly.compile(readFileSync(wasm));
+    expect(WebAssembly.Module.imports(module).map((each) => each.name)).toEqual(["a", "b"]);
+  }, 60_000);
 });
 
 // 88 the pieces of the core's build that need no Swift
