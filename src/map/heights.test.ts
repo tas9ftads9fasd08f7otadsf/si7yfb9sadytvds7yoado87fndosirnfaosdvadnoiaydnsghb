@@ -83,15 +83,15 @@ describe("heights read by the page", () => {
     expect(fetch).toHaveBeenCalledWith("/riki/v1/atlas/t/terrain/1/2/3", { headers: { key: "one" }, signal: abort.signal });
   });
 
-  // 397 a tile no archive holds stayed loading for ever, so the map never came to rest.
-  it("settle as missing where there is no tile, and say what a server answered", async () => {
+  // 397 as an error, a coarse tile with a hard edge would be drawn past a region's border.
+  it("are nothing where there is no tile, and say what a server refused with", async () => {
     const abort = new AbortController();
     const none = heightLoader({ pmtiles: async () => ({ data: null }) });
-    await expect(none(request("pmtiles://a/1/2/3"), abort)).rejects.toMatchObject({ status: 404 });
+    expect((await none(request("pmtiles://a/1/2/3"), abort)).data).toBeNull();
     vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
     await expect(none(request("https://a.example/1"), abort)).rejects.toMatchObject({ status: 503 });
     vi.stubGlobal("fetch", async () => new Response(null, { status: 204 }));
-    await expect(none(request("https://a.example/1"), abort)).rejects.toMatchObject({ status: 404 });
+    expect((await none(request("https://a.example/1"), abort)).data).toBeNull();
   });
 
   it("keep the header keys of their own host", () => {

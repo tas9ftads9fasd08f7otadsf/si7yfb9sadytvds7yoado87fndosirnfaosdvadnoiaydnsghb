@@ -16,11 +16,6 @@ export function mapRequest(url: string): { url: string; headers?: Record<string,
   return headers ? { url, headers } : { url };
 }
 
-class MissingTile extends Error {
-  /** MapLibre settles a tile answered so, and draws the one above it instead. */
-  readonly status = 404;
-}
-
 async function fetched({ url, headers }: RequestParameters, abort: AbortController) {
   const answer = await fetch(url, { headers, signal: abort.signal });
   if (!answer.ok) throw Object.assign(new Error(`${answer.status} for a height tile`), { status: answer.status });
@@ -38,7 +33,8 @@ export function heightLoader(loaders: Record<string, Loader>): Loader {
     const load = loaders[url.slice(0, Math.max(0, url.indexOf("://")))] ?? fetched;
     const answer = await load({ ...params, url, type: "arrayBuffer" }, abort);
     const bytes = answer.data ? new Uint8Array(answer.data as ArrayBuffer) : null;
-    if (!bytes?.length) throw new MissingTile("no height tile there");
+    // shading ends where the archive does: as an error, the coarse tile above would be drawn
+    if (!bytes?.length) return { ...answer, data: null };
     const picture = new Image();
     pixelsBehind.set(picture, pixelsOf(bytes));
     return { ...answer, data: picture };
