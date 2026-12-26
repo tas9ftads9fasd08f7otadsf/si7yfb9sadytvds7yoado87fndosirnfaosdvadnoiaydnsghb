@@ -168,7 +168,7 @@ describe.skipIf(!ASKED && !existsSync(MODULE))("the real riki-core.wasm on recor
       layer: { name: "Hills" },
     });
     const silent: TilesAsk = { address: "https://tiles.example/{z}/{x}/{y}.png", near: [20, 49], answers: [] };
-    for (let answer = core.readTiles(silent); "kind" in answer && answer.kind === "fetch"; ) {
+    for (let answer = core.readTiles(silent); "kind" in answer && answer.kind === "fetch";) {
       const { url: _, ...tile } = answer.tile;
       silent.answers.push(tile);
       answer = core.readTiles(silent);
