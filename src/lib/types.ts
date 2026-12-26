@@ -1386,6 +1386,15 @@ export interface EsriService {
 
 export interface EsriListing {
   services: EsriService[];
+  /** 376 Absent from the site and an older phone, which read no service's facts. */
+  readsInfo?: boolean | null;
+}
+
+/** 376 A service's own account of itself, as `PeerWebEsriServices.Info` writes it. */
+export interface EsriServiceInfo {
+  name: string;
+  headline: string;
+  facts: { title: string; text: string }[];
 }
 
 /** 67 One thing a service's page does, as `PeerWebEsriServices.asked` reads it. */

@@ -54,3 +54,20 @@ test("a service is read again, its style picked, then forgotten", async ({ page,
   await expect(page.locator("#esriServices")).toHaveCount(0);
   expect((await asks(request)).at(-1)).toEqual({ service: GEOLOGY, forget: "1" });
 });
+
+// 376: the service's own facts, read when opened; an older phone offers none.
+test("a service says what it is once asked", async ({ page, request }) => {
+  await openService(page, request);
+  const info = page.locator("#esriServiceInfo");
+  await info.getByRole("button", { name: /Service details/ }).click();
+  await expect(info).toContainText("Geological Survey");
+  await expect(info).toContainText("3 layers");
+  await info.getByRole("button", { name: /Service details/ }).click();
+  await expect(info).not.toContainText("Geological Survey");
+});
+
+test("an older phone offers no service details", async ({ page, request }) => {
+  await phone(request, "without-service-info");
+  await openService(page, request);
+  await expect(page.locator("#esriServiceInfo")).toHaveCount(0);
+});

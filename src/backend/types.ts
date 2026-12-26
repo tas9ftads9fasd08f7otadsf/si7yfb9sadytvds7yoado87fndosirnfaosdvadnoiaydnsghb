@@ -15,6 +15,7 @@ import type {
   DetailsSheet,
   EsriChange,
   EsriListing,
+  EsriServiceInfo,
   ServiceKind,
   FoundPlace,
   IdentifyListing,
@@ -346,6 +347,8 @@ export interface Backend {
   readDXF(mapID: string, file: File): Promise<Answer<DXFReading>>;
   /** 67 Edit map's Esri services and each one's page. */
   esriServices(mapID: string): Promise<Answer<EsriListing>>;
+  /** 376 What a service says about itself, read from it by the phone; only where the listing `readsInfo`. */
+  esriServiceInfo?(mapID: string, serviceID: string): Promise<Answer<EsriServiceInfo>>;
   /** 67 A layer ticked or taken off, the service read again or forgotten; the map comes back. */
   changeEsriService(mapID: string, serviceID: string, asked: EsriChange): Promise<Answer<Portable>>;
   readAddress(address: string, kind?: ServiceKind): Promise<Answer<{ kind: string }>>;

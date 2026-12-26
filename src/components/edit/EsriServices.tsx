@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import type { EsriService } from "@/lib/types";
-import { changeEsri, loadEsri, openEsri, pickStyle, useViewer } from "@/store/viewer";
+import { useEffect, useState } from "react";
+import type { EsriService, EsriServiceInfo } from "@/lib/types";
+import { changeEsri, loadEsri, loadEsriInfo, openEsri, pickStyle, useViewer } from "@/store/viewer";
 import { Switch } from "../ui/Switch";
 import { Sym } from "../ui/Sym";
 
@@ -40,6 +40,7 @@ export function EsriServices() {
 function ServicePage({ service }: { service: EsriService }) {
   const words = useViewer((state) => state.words);
   const styleID = useViewer((state) => state.styleID);
+  const readsInfo = useViewer((state) => state.esri?.readsInfo);
   return (
     <div className="card" id="esriServicePage">
       <h3 className="title">{service.name}<small className="foot-note">{service.subtitle}</small></h3>
@@ -56,6 +57,7 @@ function ServicePage({ service }: { service: EsriService }) {
           </button>
         ) : null}
       </div>
+      {readsInfo ? <ServiceInfo service={service.id} key={service.readAgain} /> : null}
       <h3 className="title">{words.layers}</h3>
       <div className="list" id="esriServiceLayers">
         {service.layers.length === 0 ? <div className="row dimmed">{words.noLayerList}</div> : null}
@@ -74,6 +76,38 @@ function ServicePage({ service }: { service: EsriService }) {
         onClick={() => void changeEsri(service.id, { kind: "forget" })}>
         <Sym name="trash" />{words.forgetService}
       </button>
+    </div>
+  );
+}
+
+/** 376 The service's own facts, read from it only once asked for. */
+function ServiceInfo({ service }: { service: string }) {
+  const words = useViewer((state) => state.words);
+  const [open, setOpen] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [info, setInfo] = useState<EsriServiceInfo | null>(null);
+  const toggle = async () => {
+    if (open || info) {
+      setOpen(!open);
+      return;
+    }
+    setReading(true);
+    const read = await loadEsriInfo(service);
+    setReading(false);
+    setInfo(read);
+    setOpen(read != null);
+  };
+  return (
+    <div className="list" id="esriServiceInfo">
+      <button type="button" className="row" aria-expanded={open} disabled={reading} onClick={() => void toggle()}>
+        <Sym name="info.circle" />
+        <div className="words">{words.serviceDetails}{info ? <small>{info.headline}</small> : null}</div>
+        <Sym name={open ? "chevron.down" : "chevron.right"} />
+      </button>
+      {open && info && !info.facts.length ? <div className="row dimmed">{words.noServiceDetails}</div> : null}
+      {open ? info?.facts.map((fact) => (
+        <div className="row" key={fact.title}><div className="words">{fact.title}<small>{fact.text}</small></div></div>
+      )) : null}
     </div>
   );
 }
