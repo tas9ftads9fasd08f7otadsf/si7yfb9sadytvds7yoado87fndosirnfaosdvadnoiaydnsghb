@@ -391,7 +391,7 @@ function Fact({ name, value }: { name: string; value?: string }) {
 }
 
 /** 183 As the phone's Look: a name, a mark and its background, each saved as it is picked. */
-function LookCard({ server }: { server: Server }) {
+export function LookCard({ server }: { server: Server }) {
   const words = useViewer((state) => state.words);
   const symbol = server.symbol || "server.rack";
   const tint = (server.iconTintHex ?? "").toUpperCase() || null;

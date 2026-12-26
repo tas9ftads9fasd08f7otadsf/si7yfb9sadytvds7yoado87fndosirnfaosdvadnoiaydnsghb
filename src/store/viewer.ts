@@ -23,6 +23,7 @@ import type {
   CoveragePlaces,
   EsriChange,
   EsriListing,
+  EsriServiceInfo,
   CoverageSide,
   CoverageSideKey,
   CoverageSummary,
@@ -175,6 +176,8 @@ export interface ViewerState {
   offline: OfflinePlan | null;
   offlineAsk: OfflineAsk | null;
   offlineOpen: boolean;
+  /** 375 Layout changes on their way to the phone, and how often all of them were answered. */
+  layoutAsks: { waiting: number; round: number };
   /** 90 The layer switcher over the map, and whether the side bar's map card is folded open. */
   switcherOpen: boolean;
   mapCardOpen: boolean;
@@ -279,6 +282,7 @@ const firstState = (): ViewerState => ({
   offline: null,
   offlineAsk: null,
   offlineOpen: false,
+  layoutAsks: { waiting: 0, round: 0 },
   esri: null,
   esriOpen: null,
   switcherOpen: false,
@@ -1300,6 +1304,21 @@ export async function change(edit: Edit, refused?: (said: string) => void): Prom
   return true;
 }
 
+/** 377 An undone map is taken in as an edit's answer is, and every field and card read again. */
+export async function takeUndone(mapID: string, portable: Portable) {
+  if (get().mapID !== mapID) return;
+  set({ portable, coverage: null });
+  keepPictures(mapID, picturesOf(portable));
+  const { device } = get();
+  if (device) set({ device: markChangedHere(device, mapID) });
+  await refreshDevice();
+  const stands = (portable.styles ?? []).some((style) => style.id === get().styleID);
+  pickStyle(stands ? get().styleID : (portable.selectedStyleID ?? null));
+  if (get().switches) await loadSwitches();
+  if (get().layerOptions) await rereadLayerOptions();
+  set({ editEpoch: get().editEpoch + 1 });
+}
+
 /** 50 Availability and the Styles card's rows, read again after each change they may follow. */
 export async function loadSwitches() {
   const { mapID } = get();
@@ -1616,7 +1635,7 @@ export async function testLayer(layerID: string): Promise<LayerTest | null> {
 }
 
 /** A refused layout change reads the layout again: the phone's may have moved on. */
-export async function setLayout(fields: Record<string, string>) {
+async function sendLayout(fields: Record<string, string>) {
   // 302 the look's layout is kept on its server and read back whole, as a drawn option is
   if (get().serverLook) {
     await changeServerLook(fields);
@@ -1624,6 +1643,18 @@ export async function setLayout(fields: Record<string, string>) {
   }
   await change({ kind: "layerDetails", fields });
   await rereadLayerOptions();
+}
+
+/** 375 Counted until the phone has answered and been read again, for `useSentCard`. */
+export async function setLayout(fields: Record<string, string>) {
+  const { layoutAsks } = get();
+  set({ layoutAsks: { ...layoutAsks, waiting: layoutAsks.waiting + 1 } });
+  try {
+    await sendLayout(fields);
+  } finally {
+    const { waiting, round } = get().layoutAsks;
+    set({ layoutAsks: waiting > 1 ? { waiting: waiting - 1, round } : { waiting: 0, round: round + 1 } });
+  }
 }
 
 // MARK: - Add layer
@@ -1728,15 +1759,15 @@ export async function addServer(
   return true;
 }
 
-/** 4684 The layer's address saved as a server; false once the phone's words for a refusal are shown. */
-export async function sendLayerToServers(layerID: string): Promise<boolean> {
+/** 4684 The layer's address saved as a server, by its id; null once the phone's words for a refusal are shown. */
+export async function sendLayerToServers(layerID: string): Promise<string | null> {
   const mapID = get().mapID;
-  if (!mapID) return false;
+  if (!mapID) return null;
   const sent = told(await editing(() => backend.sendLayerToServers(mapID, layerID)));
-  if (!sent) return false;
+  if (!sent) return null;
   // The phone answers with the kept server alone; its list is asked as the Servers page asks it.
   await loadServers();
-  return true;
+  return sent.server;
 }
 
 /** 189 From a website: the phone reads the page and the files it loads, nothing on it run. */
@@ -2052,6 +2083,13 @@ export async function loadEsri() {
   if (answer?.ok && mapID === get().mapID) set({ esri: answer.value });
 }
 
+/** 376 A service's own facts; null once the phone's words for a silent service are shown. */
+export async function loadEsriInfo(serviceID: string): Promise<EsriServiceInfo | null> {
+  const { mapID } = get();
+  if (!mapID || !backend.esriServiceInfo) return null;
+  return told(await editing(() => backend.esriServiceInfo!(mapID, serviceID)));
+}
+
 export const openEsri = (esriOpen: string | null) => set({ esriOpen });
 
 /** As the service's page: taking a layer off asks first, in its words. */
@@ -2118,7 +2156,7 @@ export const openOffline = (offlineOpen: boolean) => set({ offlineOpen });
 /** As the phone's area picker: what the browser frames now is the area. */
 export function chooseOfflineArea() {
   const view = viewAsk(true);
-  if (view) void loadOffline({ ...get().offlineAsk, ...view });
+  if (view) void loadOffline({ ...get().offlineAsk, ...view, outline: undefined });
 }
 
 export function setOfflineZoom(zoom: number) {

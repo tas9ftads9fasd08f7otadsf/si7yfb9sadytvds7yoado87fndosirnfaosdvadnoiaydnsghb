@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DetailsLayout, ShowWhen } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
@@ -96,9 +96,15 @@ const asked = () => {
   return () => new URLSearchParams(String(ask.mock.calls.at(-1)?.[0]).split("?")[1]);
 };
 
+let again: (listed: DetailsLayout) => void;
+
 const show = (shown: DetailsLayout) => {
   useViewer.setState({ mapID: "a", editToken: "t" });
-  render(<DetailsLayoutPanel layout={shown} scoped={(query) => ({ layer: "L", ...query })} />);
+  const panel = (now: DetailsLayout) => (
+    <DetailsLayoutPanel layout={now} scoped={(query) => ({ layer: "L", ...query })} />
+  );
+  const { rerender } = render(panel(shown));
+  again = (listed) => rerender(panel(listed));
   fireEvent.click(screen.getByRole("button", { name: /^Text/ }));
 };
 
@@ -172,6 +178,34 @@ describe("Show when", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add a rule" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Match" }), { target: { value: "all" } });
     expect(JSON.parse(query().get("rules") ?? "")).toHaveLength(3);
+  });
+
+  // 375 the listing after the first change lacks the second, which the third then dropped
+  it("keeps the second change while the phone has answered only the first", () => {
+    const query = asked();
+    show(layout(rules));
+    fireEvent.click(screen.getByRole("button", { name: /^Rules/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a rule" }));
+    const first: ShowWhen = JSON.parse(`{"mode":"show","match":"any","rules":${query().get("rules")}}`);
+    fireEvent.change(screen.getByRole("combobox", { name: "Match" }), { target: { value: "all" } });
+    again(layout(first));
+    expect((screen.getByRole("combobox", { name: "Match" }) as HTMLSelectElement).value).toBe("all");
+    fireEvent.change(screen.getByRole("combobox", { name: "Operator 3" }), { target: { value: "hasValue" } });
+    expect(query().get("match")).toBe("all");
+    expect(JSON.parse(query().get("rules") ?? "")).toHaveLength(3);
+  });
+
+  // 375 once all is answered the phone's listing is right, whatever was sent
+  it("follows the listing again once the phone has answered all", () => {
+    asked();
+    show(layout(rules));
+    fireEvent.click(screen.getByRole("button", { name: /^Rules/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Match" }), { target: { value: "all" } });
+    act(() => useViewer.setState({ layoutAsks: { waiting: 0, round: 1 } }));
+    again(layout({ ...rules, rules: [rules.rules[0]!] }));
+    expect((screen.getByRole("combobox", { name: "Match" }) as HTMLSelectElement).value).toBe("any");
+    act(() => useViewer.setState({ layoutAsks: { waiting: 1, round: 1 } }));
+    expect((screen.getByRole("combobox", { name: "Match" }) as HTMLSelectElement).value).toBe("any");
   });
 
   it("offers each key with a sample value and takes a rule away", () => {

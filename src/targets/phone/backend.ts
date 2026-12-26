@@ -110,6 +110,8 @@ export function offlineQueryOf(ask: OfflineAsk): Record<string, string> {
   if (ask.chosen) query.chosen = "1";
   if (ask.zoom != null) query.zoom = String(ask.zoom);
   if (ask.layers) query.layers = ask.layers.join(",");
+  // A metre is enough for a tile, and keeps the address short.
+  if (ask.outline) query.outline = ask.outline.map((place) => place.map((each) => each.toFixed(5)).join(",")).join(",");
   return query;
 }
 
@@ -199,6 +201,9 @@ export const backend: Backend = {
       picture,
     ),
   history: (mapID) => editing(`${ROOT}/maps/${mapID}/history`, "GET"),
+  undo: (mapID, redo) => editing(`${ROOT}/maps/${mapID}/undo${redo ? "?redo=1" : ""}`),
+  undoState: (mapID) => editing(`${ROOT}/maps/${mapID}/undo`, "GET"),
+
   restoreChange: (mapID, change) =>
     editing(`${ROOT}/maps/${mapID}/history?${new URLSearchParams({ restore: change })}`),
   people: (of) => editing(`${ROOT}/${peoplePathOf(of)}`, "GET"),
@@ -365,6 +370,8 @@ export const backend: Backend = {
       await file.arrayBuffer(),
     ),
   esriServices: (mapID) => editing(`${ROOT}/maps/${mapID}/esri-services`, "GET"),
+  esriServiceInfo: (mapID, serviceID) =>
+    editing(`${ROOT}/maps/${mapID}/esri-service-info?${new URLSearchParams({ service: serviceID })}`, "GET"),
   changeEsriService: (mapID, serviceID, asked) =>
     editing(`${ROOT}/maps/${mapID}/esri-service?${new URLSearchParams(esriQueryOf(serviceID, asked))}`),
   readAddress: (address, kind) =>

@@ -4358,6 +4358,63 @@ function arranged(each, query) {
   return [];
 }
 
+// 377 As `PeerWebUndoSteps`: each browser's edits of each map, ten back, in memory.
+const UNDO_DEPTH = 10;
+const OUTSIDE_THE_MAP = [
+  "addPackages",
+  "addAvalanche",
+  "address",
+  "header",
+  "removeHeader",
+  "route",
+  "take",
+  "roadShields",
+];
+const stepsOf = (request, map) => {
+  phone.undoSteps ??= new Map();
+  const key = `${map.id} ${request.headers.authorization}`;
+  if (!phone.undoSteps.has(key)) phone.undoSteps.set(key, { undo: [], redo: [] });
+  return phone.undoSteps.get(key);
+};
+const asLeft = (map) => JSON.stringify({ ...map, revision: 0 });
+
+function rememberEdit(request, before, each, query) {
+  const steps = stepsOf(request, each);
+  if (OUTSIDE_THE_MAP.some((key) => query.has(key)) || query.get("arrange") === "restoreStyles") {
+    steps.undo = [];
+    steps.redo = [];
+    return;
+  }
+  if (asLeft(before) === asLeft(each)) return;
+  steps.redo = [];
+  steps.undo = [...steps.undo, { before, after: structuredClone(each) }].slice(-UNDO_DEPTH);
+}
+
+function undoRoute(each, method, request, url, response) {
+  if (phone.withoutUndo) return send(response, method === "POST" ? 405 : 404, "");
+  if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+  if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+  const steps = stepsOf(request, each);
+  if (method !== "POST") {
+    const none = each.locked === true;
+    return json(response, { undo: none ? 0 : steps.undo.length, redo: none ? 0 : steps.redo.length });
+  }
+  if (each.locked) return send(response, 403, "This map is locked on the phone");
+  const redo = url.searchParams.get("redo") === "1";
+  const step = (redo ? steps.redo : steps.undo).pop();
+  if (!step) return send(response, 404, "Nothing to undo");
+  if (asLeft(each) !== asLeft(redo ? step.before : step.after)) {
+    steps.undo = [];
+    steps.redo = [];
+    return send(response, 412, "The map has been changed since, so nothing was undone");
+  }
+  const revision = each.revision + 1;
+  for (const key of Object.keys(each)) delete each[key];
+  Object.assign(each, structuredClone(redo ? step.after : step.before), { revision });
+  (redo ? steps.undo : steps.redo).push(step);
+  return json(response, portable(each));
+}
+
 function edit(each, query, response) {
   const refused = arranged(each, query);
   if (refused?.length) return send(response, refused[0], refused[1]);
@@ -5420,6 +5477,22 @@ async function answer(request, response) {
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
     return json(response, switches(each));
   }
+  if (parts[4] === "esri-service-info" && parts.length === 5) {
+    // 376: as `PeerWebEsriServices.infoAnswer`: the service read at its own address each time.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const service = (each.esri ?? []).find((one) => one.id === url.searchParams.get("service"));
+    if (!service) return send(response, 404, "");
+    if (service.url.includes("silent")) return send(response, 502, "The service did not answer");
+    return json(response, {
+      name: service.name,
+      headline: `${service.published.length} layers`,
+      facts: [
+        { title: "ArcGIS version", text: "11.1" },
+        { title: "Credit", text: "Geological Survey" },
+      ],
+    });
+  }
   if ((parts[4] === "esri-services" || parts[4] === "esri-service") && parts.length === 5) {
     // 67: as `PeerWebEsriServices` answers: the services still drawn on, one changed at a time.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5604,6 +5677,10 @@ async function answer(request, response) {
     each.revision += 1;
     return json(response, portable(each));
   }
+  // 377 what a layer is added from brings more than the map, so nothing before it is undone.
+  if (method === "POST" && /^add-(api|file|file-address|layer|service-layers|tiles|copies)$/.test(parts[4] ?? "")) {
+    phone.undoSteps?.delete(`${each.id} ${request.headers.authorization}`);
+  }
   if (method === "POST" && parts[4] === "picture") {
     // 3002: as `PeerWebPicture` answers: the phone reads it into a JPEG; none takes it away.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5616,6 +5693,7 @@ async function answer(request, response) {
     const isPicture = body.length === 0 || body[0] === 0xff || body[0] === 0x89;
     if (!isPicture) return send(response, 409, "That picture could not be read");
     const picture = body.length ? body.toString("base64") : undefined;
+    const before = structuredClone(each);
     if (kind === "styleIcon") {
       // 65: as `PeerWebPicture` reads a style's own, the style named or refused.
       const style = each.styles.find((one) => one.id === url.searchParams.get("style"));
@@ -5624,6 +5702,7 @@ async function answer(request, response) {
       style.iconPicture = picture;
     } else each[kind + "Picture"] = picture;
     phone.pictureKinds.push(kind + ":" + body.length);
+    rememberEdit(request, before, each, url.searchParams);
     return json(response, portable(each));
   }
   if (method === "POST" && parts[4] === "read-dxf") {
@@ -5726,8 +5805,12 @@ async function answer(request, response) {
     if (url.searchParams.has("lock")) return lockChange(each, url.searchParams, response);
     // 118: a locked map takes no other edit until it is unlocked on the phone.
     if (each.locked) return send(response, 403, "This map is locked on the phone");
-    return edit(each, url.searchParams, response);
+    const before = structuredClone(each);
+    edit(each, url.searchParams, response);
+    if (response.statusCode === 200) rememberEdit(request, before, each, url.searchParams);
+    return;
   }
+  if (parts[4] === "undo" && parts.length === 5) return undoRoute(each, method, request, url, response);
   if (parts.length === 4) return json(response, portable(each));
   if (parts[4] === "style" && each.real) {
     const hidden = new Set((url.searchParams.get("hide") || "").split(",").filter(Boolean));
@@ -5833,6 +5916,7 @@ function esriLayer(id, name, kind, symbol) {
 
 function esriListing(each) {
   return {
+    ...(phone.withoutServiceInfo ? {} : { readsInfo: true }),
     services: (each.esri ?? [])
       .filter((service) => Object.keys(service.taken).length)
       .map((service) => ({
@@ -5894,7 +5978,7 @@ function offlinePlan(each, query) {
   const total = ticked.reduce((sum, row) => sum + row.bytes, 0);
   const queued = ticked.filter((row) => row.job);
   return {
-    area: query.get("chosen") === "1" ? "120 km²" : "43 km²",
+    area: query.get("outline") ? "61 km²" : query.get("chosen") === "1" ? "120 km²" : "43 km²",
     box: (query.get("box") || "").split(",").map(Number),
     minZoom: 8,
     maxZoom: 19,
@@ -5909,6 +5993,8 @@ function offlinePlan(each, query) {
     exceedsSpace: total > 18_000_000,
     isQueued: queued.length > 0,
     cancel: queued.length ? "Cancel this download" : null,
+    // 374: an older phone names no drawing, and the page then offers none.
+    ...(phone.withoutTracing ? {} : { tracesArea: true }),
   };
 }
 
@@ -5917,6 +6003,18 @@ function testControl(route, query, response) {
   switch (route) {
     case "/__test/reset":
       reset();
+      break;
+    case "/__test/without-undo":
+      phone.withoutUndo = true;
+      break;
+    case "/__test/renamed-on-phone": {
+      const map = phone.maps.find((each) => each.id === id);
+      map.name = query.get("name");
+      map.revision += 1;
+      break;
+    }
+    case "/__test/without-tracing":
+      phone.withoutTracing = true;
       break;
     case "/__test/asks-first":
       phone.asksFirst = query.get("on") === "1";
@@ -5956,6 +6054,9 @@ function testControl(route, query, response) {
       break;
     case "/__test/one-map":
       phone.maps = phone.maps.slice(0, 1);
+      break;
+    case "/__test/without-service-info":
+      phone.withoutServiceInfo = true;
       break;
     case "/__test/esri-service":
       phone.maps[0].layers.push(esriLayer(ESRI_ROCKS, "Rocks", "Esri features", "square.on.square"));

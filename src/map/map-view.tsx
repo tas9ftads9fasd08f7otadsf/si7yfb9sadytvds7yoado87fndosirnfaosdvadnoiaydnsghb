@@ -20,6 +20,7 @@ const PICK = 6;
 const MOST_ANSWERS = 20;
 const CUSTOM = "riki-custom-";
 const SAVED = "riki-saved";
+const TRACED = "riki-traced";
 
 export function createMapView(container: HTMLElement): MapControl {
   const get = useViewer.getState;
@@ -424,8 +425,49 @@ export function createMapView(container: HTMLElement): MapControl {
       /* the style is not ready; its next load draws them */
     }
   }
+
+  // 374 The traced area to download, put back after each style as the saved shapes are.
+  let traced: [number, number][] | null = null;
+  function drawTraced() {
+    try {
+      if (!map.getStyle()) return;
+      const source = map.getSource(TRACED) as maplibregl.GeoJSONSource | undefined;
+      if (!traced) {
+        for (const id of [`${TRACED}-line`, `${TRACED}-area`]) if (map.getLayer(id)) map.removeLayer(id);
+        if (source) map.removeSource(TRACED);
+        return;
+      }
+      const ring = [...traced, traced[0]!];
+      const data: GeoJSON.Feature = {
+        type: "Feature",
+        geometry: { type: "Polygon", coordinates: [ring] },
+        properties: {},
+      };
+      if (source) {
+        source.setData(data);
+        return;
+      }
+      map.addSource(TRACED, { type: "geojson", data });
+      const ink = "#2f6fde";
+      map.addLayer({
+        id: `${TRACED}-area`,
+        type: "fill",
+        source: TRACED,
+        paint: { "fill-color": ink, "fill-opacity": 0.15 },
+      });
+      map.addLayer({
+        id: `${TRACED}-line`,
+        type: "line",
+        source: TRACED,
+        paint: { "line-color": ink, "line-width": 3 },
+      });
+    } catch {
+      /* the style is not ready; its next load draws it */
+    }
+  }
   map.on("styledata", () => {
     if (saved.marks && !map.getSource(`${SAVED}-points`)) drawSaved();
+    if (traced && !map.getSource(TRACED)) drawTraced();
   });
 
   // A click shows what the feature under it carries, a layer's own first.
@@ -436,7 +478,12 @@ export function createMapView(container: HTMLElement): MapControl {
     ];
     const found = map
       .queryRenderedFeatures(box)
-      .filter((feature) => !feature.source.startsWith(SAVED) && Object.keys(feature.properties ?? {}).length);
+      .filter(
+        (feature) =>
+          !feature.source.startsWith(SAVED) &&
+          feature.source !== TRACED &&
+          Object.keys(feature.properties ?? {}).length,
+      );
     return found.find((feature) => feature.source.startsWith(CUSTOM)) ?? found[0] ?? null;
   }
 
@@ -676,6 +723,14 @@ export function createMapView(container: HTMLElement): MapControl {
       saved.marks = marks;
       saved.shape = shape;
       drawSaved();
+    },
+    placeAt(x, y) {
+      const place = map.unproject([x, y]);
+      return [place.lng, place.lat];
+    },
+    showTraced(ring) {
+      traced = ring;
+      drawTraced();
     },
     draw: drawBusy,
     resize() {

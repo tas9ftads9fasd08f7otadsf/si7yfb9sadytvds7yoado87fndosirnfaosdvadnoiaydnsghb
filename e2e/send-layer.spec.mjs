@@ -33,3 +33,15 @@ test("the button stands on Data only", async ({ page }) => {
   await layerPart(row, "General");
   await expect(row.getByRole("button", { name: /Send to Servers/ })).toHaveCount(0);
 });
+
+// 376: the kept server takes a name where it was sent, as on the phone.
+test("the sent server is named at once", async ({ page }) => {
+  const row = await openData(page);
+  await row.getByRole("button", { name: /Send to Servers/ }).click();
+  const name = row.locator("#serverLook").getByLabel("Name");
+  await expect(name).toHaveValue(/tiles\.example/);
+  await name.fill("Aerial photos");
+  await name.press("Enter");
+  await page.locator("#railServers").click();
+  await expect(page.locator("[data-server-card]", { hasText: "Aerial photos" })).toHaveCount(1);
+});

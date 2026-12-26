@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DetailsLayout, PlaceCardSpec } from "@/lib/types";
 import { resetViewer, useViewer } from "@/store/viewer";
@@ -181,6 +181,8 @@ describe("the place card in the editor", () => {
     const rating = screen.getByRole("combobox", { name: "T rating" });
     fireEvent.change(rating, { target: { value: "{stars}" } });
     fireEvent.blur(rating);
+    // 375 the listing counts once every change sent is answered
+    act(() => useViewer.setState({ layoutAsks: { waiting: 0, round: 1 } }));
     rerender(panel(layout({}, { ...placed, ratingKey: "rating", priceKey: "cost" })));
     const closes = screen.getByRole("spinbutton", { name: "Closes soon" });
     fireEvent.change(closes, { target: { value: "45" } });

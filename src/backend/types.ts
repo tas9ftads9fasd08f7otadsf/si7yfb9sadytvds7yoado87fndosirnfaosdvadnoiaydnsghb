@@ -15,6 +15,7 @@ import type {
   DetailsSheet,
   EsriChange,
   EsriListing,
+  EsriServiceInfo,
   ServiceKind,
   FoundPlace,
   IdentifyListing,
@@ -191,6 +192,12 @@ export interface AddressAsk {
   styleID: string | null;
 }
 
+/** 377 The steps back and forward `PeerWebUndoState` answers. */
+export interface UndoState {
+  undo: number;
+  redo: number;
+}
+
 /**
  * Everything the page asks of where its maps live; each target answers it its own way.
  * A call rejects only when that place cannot be reached at all.
@@ -229,8 +236,10 @@ export interface Backend {
   map(id: string): Promise<Portable>;
   style(ask: StyleAsk): Promise<Answer<unknown>>;
   change(mapID: string, styleID: string | null, edit: Edit): Promise<Answer<Portable>>;
-  /** 78 The last change put back, while nothing else has touched its rows; the site only. */
-  undo?(mapID: string): Promise<Answer<Portable>>;
+  /** 78 This browser's last change put back, or with `redo` made again, while the map is as it left it. */
+  undo?(mapID: string, redo?: boolean): Promise<Answer<Portable>>;
+  /** 377 How many changes `undo` can take back and forward; 404 from a phone without it. */
+  undoState?(mapID: string): Promise<Answer<UndoState>>;
   newMap(name: string): Promise<Answer<{ id: string }>>;
   importMap(file: Blob): Promise<Answer<{ id: string }>>;
   exportMap(id: string): Promise<Answer<Saved>>;
@@ -346,6 +355,8 @@ export interface Backend {
   readDXF(mapID: string, file: File): Promise<Answer<DXFReading>>;
   /** 67 Edit map's Esri services and each one's page. */
   esriServices(mapID: string): Promise<Answer<EsriListing>>;
+  /** 376 What a service says about itself, read from it by the phone; only where the listing `readsInfo`. */
+  esriServiceInfo?(mapID: string, serviceID: string): Promise<Answer<EsriServiceInfo>>;
   /** 67 A layer ticked or taken off, the service read again or forgotten; the map comes back. */
   changeEsriService(mapID: string, serviceID: string, asked: EsriChange): Promise<Answer<Portable>>;
   readAddress(address: string, kind?: ServiceKind): Promise<Answer<{ kind: string }>>;

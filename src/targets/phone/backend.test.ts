@@ -240,6 +240,24 @@ describe("the phone backend", () => {
     expect(await backend.publishOffer("M")).toEqual({ ok: false, status: 401, said: "" });
   });
 
+  // 377 the steps are read and taken with the token, redo named in the query
+  it("reads and takes the undo steps", async () => {
+    const fetcher = vi.fn(async () => new Response('{"undo":1,"redo":0}', { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    expect(await backend.undoState!("M")).toEqual({ ok: true, value: { undo: 1, redo: 0 } });
+    await backend.undo!("M");
+    await backend.undo!("M", true);
+    const calls = fetcher.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([path, init]) => `${init.method} ${path}`)).toEqual([
+      "GET /riki/v1/maps/M/undo",
+      "POST /riki/v1/maps/M/undo",
+      "POST /riki/v1/maps/M/undo?redo=1",
+    ]);
+    backend.useToken(() => null);
+    expect(await backend.undoState!("M")).toMatchObject({ ok: false, status: 401 });
+  });
+
   // 135 the saved places are read with the token, the list and one feature by its id
   it("reads the saved places and one saved feature with the token", async () => {
     const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
@@ -499,6 +517,20 @@ describe("offlineQueryOf", () => {
       chosen: "1",
       zoom: "12",
       layers: "A,B",
+    });
+  });
+
+  // 374 a drawn area goes as one list, longitude first, to a metre
+  it("writes a drawn area", () => {
+    const outline: [number, number][] = [
+      [17.1234567, 48],
+      [17.4, 48],
+      [17.123, 48.4],
+    ];
+    expect(offlineQueryOf({ box: [17.123, 48, 17.4, 48.4], chosen: true, outline })).toEqual({
+      box: "17.123,48,17.4,48.4",
+      chosen: "1",
+      outline: "17.12346,48.00000,17.40000,48.00000,17.12300,48.40000",
     });
   });
 });

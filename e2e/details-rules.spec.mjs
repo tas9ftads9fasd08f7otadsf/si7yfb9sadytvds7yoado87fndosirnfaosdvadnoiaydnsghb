@@ -139,3 +139,38 @@ test("a layer the phone takes no rules for has no Rules row", async ({ page, req
   await pickPart(page, "Text");
   await expect(page.locator("#details .rules")).toHaveCount(0);
 });
+
+// 375 the second change waits for the phone while the first is read back; the third must carry both.
+test("a quick second change is kept while the phone still answers", async ({ page }) => {
+  const panel = await openLayout(page);
+  await pickPart(page, "Text");
+  await panel.getByRole("button", { name: "Rules: Always" }).click();
+  await panel.getByRole("combobox", { name: "Show when" }).selectOption("show");
+  await expect(panel.getByRole("button", { name: "Rules: Only when · 0 rules" })).toBeVisible();
+
+  let release;
+  const released = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/edit?*match=any*",
+    async (route) => {
+      await released;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const firstRead = page.waitForResponse((response) => response.url().includes("/layer-options"));
+  await panel.getByRole("button", { name: "Add a rule" }).click();
+  await panel.getByRole("combobox", { name: "Match" }).selectOption("any");
+  await firstRead;
+  await expect(panel.getByRole("combobox", { name: "Match" })).toHaveValue("any");
+
+  const asked = sent(page);
+  await panel.getByRole("combobox", { name: "Operator 1" }).selectOption("hasValue");
+  const third = await asked;
+  expect(third.match).toBe("any");
+  expect(JSON.parse(third.rules)).toEqual([{ key: "line", op: "hasValue", value: "" }]);
+  release();
+  await expect(panel.getByRole("button", { name: "Rules: Only when · 1 rules" })).toBeVisible();
+});
