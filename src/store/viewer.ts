@@ -175,6 +175,8 @@ export interface ViewerState {
   offline: OfflinePlan | null;
   offlineAsk: OfflineAsk | null;
   offlineOpen: boolean;
+  /** 375 Layout changes on their way to the phone, and how often all of them were answered. */
+  layoutAsks: { waiting: number; round: number };
   /** 90 The layer switcher over the map, and whether the side bar's map card is folded open. */
   switcherOpen: boolean;
   mapCardOpen: boolean;
@@ -279,6 +281,7 @@ const firstState = (): ViewerState => ({
   offline: null,
   offlineAsk: null,
   offlineOpen: false,
+  layoutAsks: { waiting: 0, round: 0 },
   esri: null,
   esriOpen: null,
   switcherOpen: false,
@@ -1616,7 +1619,7 @@ export async function testLayer(layerID: string): Promise<LayerTest | null> {
 }
 
 /** A refused layout change reads the layout again: the phone's may have moved on. */
-export async function setLayout(fields: Record<string, string>) {
+async function sendLayout(fields: Record<string, string>) {
   // 302 the look's layout is kept on its server and read back whole, as a drawn option is
   if (get().serverLook) {
     await changeServerLook(fields);
@@ -1624,6 +1627,18 @@ export async function setLayout(fields: Record<string, string>) {
   }
   await change({ kind: "layerDetails", fields });
   await rereadLayerOptions();
+}
+
+/** 375 Counted until the phone has answered and been read again, for `useSentCard`. */
+export async function setLayout(fields: Record<string, string>) {
+  const { layoutAsks } = get();
+  set({ layoutAsks: { ...layoutAsks, waiting: layoutAsks.waiting + 1 } });
+  try {
+    await sendLayout(fields);
+  } finally {
+    const { waiting, round } = get().layoutAsks;
+    set({ layoutAsks: waiting > 1 ? { waiting: waiting - 1, round } : { waiting: 0, round: round + 1 } });
+  }
 }
 
 // MARK: - Add layer
