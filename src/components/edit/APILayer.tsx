@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { avalancheOf, bulletinRegions, isBulletins, readingBulletins, readingNoBulletins } from "@/lib/avalanche";
 import { NO_COOKIES, newDetailRow, rowChanged, shows, shownSwitched } from "@/lib/api";
 import type { APIChoice, APIDetailRow, APIRead, APIReading, CookiePreflight, DetailsLayout } from "@/lib/types";
@@ -517,8 +517,13 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
         ),
       ),
     );
+  // 373 counts the reads asked for: an answer to any but the last one is out of date
+  const asks = useRef({ last: 0, answered: 0 });
   const askAgain = async (asked?: APIReading | null, at = address) => {
+    const turn = ++asks.current.last;
     const answer = await readAPI(at.trim(), asked, ask);
+    if (turn !== asks.current.last) return null;
+    asks.current.answered = turn;
     taken(answer);
     return answer;
   };
@@ -531,11 +536,19 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
     setOps(next);
     taken(answer);
   };
-  const pick = (change: Partial<APIReading>) => {
-    if (reading) void askAgain({ ...reading, ...change });
-  };
   const amend = (change: Partial<APIReading>) => {
-    if (read && reading) setRead({ ...read, reading: { ...reading, ...change } });
+    if (!read || !reading) return;
+    const next = { ...reading, ...change };
+    setRead({ ...read, reading: next });
+    // 373 the answer on its way knows nothing of this change
+    if (asks.current.answered !== asks.current.last) void askAgain(next);
+  };
+  const pick = (change: Partial<APIReading>) => {
+    if (!read || !reading) return;
+    const next = { ...reading, ...change };
+    // 373 shown before the phone answers, so the next choice is made on top of it
+    setRead({ ...read, reading: next });
+    void askAgain(next);
   };
   return (
     <>
@@ -569,6 +582,7 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
                 value={address}
                 onChange={(event) => {
                   setAddress(event.target.value);
+                  asks.current.answered = ++asks.current.last;
                   setRead(null);
                 }}
               />

@@ -241,9 +241,7 @@ export function AddContent({ layout, section, send }: { layout: DetailsLayout; s
 }
 
 type Picked =
-  | { kind: "header" }
-  | { kind: "actions" }
-  | { kind: "block"; section: number; block: number; handle?: string };
+  { kind: "header" } | { kind: "actions" } | { kind: "block"; section: number; block: number; handle?: string };
 
 /** 341 The picked block keeps its settings open once it moves, by its buttons or a drag. */
 function followed(picked: Picked, sections: DetailsLayout["sections"]): Picked {
