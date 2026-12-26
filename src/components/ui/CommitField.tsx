@@ -1,6 +1,6 @@
 "use client";
 
-import { type InputHTMLAttributes, type TextareaHTMLAttributes, useEffect, useRef } from "react";
+import { type InputHTMLAttributes, type TextareaHTMLAttributes, useEffect, useLayoutEffect, useRef } from "react";
 
 type Shared = { value: string; onCommit: (text: string) => void };
 type Props = (Shared & { multiline?: false } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "defaultValue">)
@@ -10,10 +10,11 @@ type Props = (Shared & { multiline?: false } & Omit<InputHTMLAttributes<HTMLInpu
 export function CommitField({ value, onCommit, multiline, ...attributes }: Props) {
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const commit = useRef(onCommit);
-  useEffect(() => {
+  // before the first paint, or a change made at once goes unheard
+  useLayoutEffect(() => {
     commit.current = onCommit;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const part = field.current;
     const send = () => commit.current(part?.value ?? "");
     part?.addEventListener("change", send);
