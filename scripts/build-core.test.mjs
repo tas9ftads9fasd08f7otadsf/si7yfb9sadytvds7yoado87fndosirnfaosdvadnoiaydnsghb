@@ -50,8 +50,8 @@ describe("the module wasm-opt writes", () => {
     const sections = [1, 4, 1, 0x60, 0, 0, 2, imports.length, ...imports, 7, exports.length, ...exports];
     writeFileSync(built, Uint8Array.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, ...sections]));
     execFileSync(path.join("node_modules", ".bin", "wasm-opt"), wasmOptArgs(built, wasm));
-    const module = await WebAssembly.compile(readFileSync(wasm));
-    expect(WebAssembly.Module.imports(module).map((each) => each.name)).toEqual(["a", "b"]);
+    const small = await WebAssembly.compile(readFileSync(wasm));
+    expect(WebAssembly.Module.imports(small).map((each) => each.name)).toEqual(["a", "b"]);
   }, 60_000);
 });
 
