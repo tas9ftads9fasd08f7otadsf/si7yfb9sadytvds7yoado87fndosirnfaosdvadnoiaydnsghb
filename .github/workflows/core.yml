@@ -52,8 +52,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -72,7 +72,7 @@ jobs:
       # Private: the token is the repository secret RIKIMAPS_READ_TOKEN, which skifahrer creates.
       - name: Check out rikimaps at the pinned commit
         if: steps.pin.outputs.app != ''
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: nakedearth-maps/app-rikimaps
           ref: ${{ steps.pin.outputs.app }}
@@ -81,12 +81,12 @@ jobs:
           persist-credentials: false
 
       - name: Cache the Swift toolchain
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/riki-swift
           key: riki-swift-6.4.1-RELEASE-ubuntu24.04-7d246c71
       - name: Cache the WebAssembly SDK
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.swiftpm/swift-sdks
           key: riki-swift-wasm-sdk-6.4.1-RELEASE-783e6128
@@ -117,7 +117,7 @@ jobs:
         run: npx vitest run src/targets/web/real-core.test.ts
 
       # maps-core is private and artifacts here are not, so only Deploy latest has it kept.
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: inputs.rikimaps_ref != ''
         with:
           name: riki-core
@@ -139,7 +139,7 @@ jobs:
           RIKIMAPS_DIR: ${{ github.workspace }}/rikimaps
         run: npm run build:assets
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: riki-assets
           path: dist/assets
@@ -148,7 +148,7 @@ jobs:
       # The generator the port replaced, at the commit its output is checked against (rikimaps' contract, §2).
       - name: Check out rikimaps where tools/site-words.py last made the words
         if: steps.pin.outputs.app != ''
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: nakedearth-maps/app-rikimaps
           ref: 5a7200c4fbea3ded11e7b9294e39bc35c0fd8ffe
@@ -162,7 +162,7 @@ jobs:
           RIKIMAPS_WORDS_CHECK_DIR: ${{ github.workspace }}/rikimaps-words-check
         run: npx vitest run scripts/build-words.test.mjs
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: riki-words
           path: dist/words
