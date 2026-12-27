@@ -35,7 +35,7 @@
     "@bjorn3/browser_wasi_shim": "0.4.2",
     "@maplibre/maplibre-gl-style-spec": "20.4.0",
     "fflate": "0.8.4",
-    "lucide-static": "1.95.0",
+    "lucide-static": "1.96.0",
     "maplibre-gl": "4.7.1",
     "next": "16.5.3",
     "pmtiles": "4.5.0",
