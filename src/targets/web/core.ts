@@ -19,6 +19,7 @@ import type {
 import { BASE } from "./base";
 import type { CoreRow, CoreWrite } from "./records";
 import type { StoredForCore } from "./regions/packages";
+import type { PictureKind } from "./pictures";
 
 /** 112 A region package the browser holds, as the core is told of it: its files, JSON texts and region's facts. */
 export type StoredPackage = StoredForCore;
@@ -47,7 +48,7 @@ export interface ApplyAsk {
   edit?: Record<string, string>;
   layers?: unknown[];
   /** 202 A picture the browser sized, base64; none takes the picture away. */
-  picture?: { kind: "icon" | "preview" | "styleIcon"; style?: string; data?: string };
+  picture?: { kind: PictureKind; style?: string; data?: string };
   author: string | null;
 }
 

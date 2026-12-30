@@ -1868,6 +1868,19 @@ export async function setStylePicture(style: string, picture?: Blob | null) {
   await addedBy((id) => backend.setPicture(id, "styleIcon", body, style));
 }
 
+/** VWS-008C A view's preview picture, sized by the phone or the site; none takes it away. */
+export async function setViewPicture(style: string, picture?: Blob | null) {
+  const body = picture ? await picture.arrayBuffer() : new ArrayBuffer(0);
+  await addedBy((id) => backend.setPicture(id, "viewPreview", body, style));
+}
+
+/** VWS-008C The view as the map draws it now; the view is put on the map first. */
+export async function takeViewPicture(style: string) {
+  if (get().styleID !== style) pickStyle(style);
+  const shot = await mapControl()?.snapshot();
+  if (shot) await setViewPicture(style, shot);
+}
+
 export async function takePreview() {
   const shot = await mapControl()?.snapshot();
   if (shot) await setPicture("preview", shot);

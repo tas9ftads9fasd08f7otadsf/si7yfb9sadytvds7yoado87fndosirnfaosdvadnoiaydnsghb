@@ -357,6 +357,8 @@ export const ENGLISH = {
   choosePicture: "Choose a picture for this icon",
   removePicture: "Remove the picture",
   previewPicture: "Preview picture",
+  chooseViewPicture: "Choose",
+  pictureUnreadable: "That picture could not be read",
   takePreview: "Take",
   retakePreview: "Retake",
   iconTints: "",

@@ -20,6 +20,14 @@ const openGeneral = async (page) => {
   await editTab(page, "General");
 };
 
+const openViewOptions = async (page) => {
+  await page.goto("./");
+  await page.locator("#current .hero").waitFor();
+  await page.locator("#editButton").click();
+  await editTab(page, "Styling");
+  await page.locator("[data-style-settings] [aria-expanded]").click();
+};
+
 // 202 the icon's picture said "The site cannot do this yet"; the browser squares it as the phone does
 test("a chosen picture reaches the core as the phone's 132 pixel square", async ({ page }) => {
   const asks = await recordCoreAsks(page);
@@ -56,4 +64,45 @@ test("Take preview hands the core the drawn map as a JPEG within 720 by 540", as
   expect(width).toBeLessThanOrEqual(720);
   expect(height).toBeLessThanOrEqual(540);
   expect(Math.abs(width / height - 4 / 3)).toBeLessThan(0.01);
+});
+
+// 404 VWS-008C: a view's preview on the site, sized by the browser for the core
+test("a view's chosen picture reaches the core 3:2 and within 40 KB, and a removal carries none", async ({ page }) => {
+  const asks = await recordCoreAsks(page);
+  await mockCloud(page, { signedIn: true });
+  await openViewOptions(page);
+  const noisy = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [900, 900];
+    const context = canvas.getContext("2d");
+    const data = context.createImageData(900, 900);
+    for (let at = 0; at < data.data.length; at += 1) data.data[at] = at % 4 === 3 ? 255 : Math.random() * 256;
+    context.putImageData(data, 0, 0);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.locator("[data-view-picture]").setInputFiles({
+    name: "noise.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(noisy, "base64"),
+  });
+  await expect.poll(async () => (await asks()).find((each) => each.picture)?.picture.kind).toBe("viewPreview");
+  const { picture } = (await asks()).find((each) => each.picture);
+  expect(picture.style).toBeTruthy();
+  const bytes = Buffer.from(picture.data, "base64");
+  expect(bytes.length).toBeLessThanOrEqual(40960);
+  const [width, height] = sizeOf(bytes);
+  expect(width).toBeLessThanOrEqual(480);
+  expect(height).toBeLessThanOrEqual(320);
+  expect(Math.abs(width / height - 1.5)).toBeLessThan(0.02);
+});
+
+test("a picture the site cannot draw says so and asks the core nothing", async ({ page }) => {
+  const asks = await recordCoreAsks(page);
+  await mockCloud(page, { signedIn: true });
+  await openViewOptions(page);
+  await page
+    .locator("[data-view-picture]")
+    .setInputFiles({ name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("not a picture") });
+  await expect(page.getByText("That picture could not be read")).toBeVisible();
+  expect((await asks()).filter((each) => each.picture)).toEqual([]);
 });

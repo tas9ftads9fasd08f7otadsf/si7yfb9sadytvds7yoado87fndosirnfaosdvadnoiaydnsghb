@@ -1337,14 +1337,28 @@ describe("WebBackend's pictures", () => {
     expect(vi.mocked(core.apply).mock.calls[0]![0].picture).toEqual({ kind: "icon" });
   });
 
-  it("refuses a file the browser cannot draw, asking the core nothing", async () => {
+  // 404 a refused picture answered the code `badPicture` instead of a sentence
+  it("refuses a file the browser cannot draw with a sentence, asking the core nothing", async () => {
     const { backend, core } = stack();
-    expect(await backend.setPicture(TATRAS, "icon", bytes("no picture"))).toEqual({
-      ok: false,
-      status: 409,
-      said: "badPicture",
-    });
+    for (const kind of ["icon", "viewPreview"] as const) {
+      expect(await backend.setPicture(TATRAS, kind, bytes("no picture"), "B1")).toEqual({
+        ok: false,
+        status: 409,
+        said: "That picture could not be read",
+      });
+    }
     expect(core.apply).not.toHaveBeenCalled();
+  });
+
+  // 404 VWS-008C the view's preview goes to the core with its view, and none takes it away
+  it("sends a view's preview with its view, and none takes it away", async () => {
+    const { backend, core } = stack();
+    await backend.setPicture(TATRAS, "viewPreview", bytes("photo"), "B1");
+    await backend.setPicture(TATRAS, "viewPreview", new ArrayBuffer(0), "B1");
+    const [set, removed] = vi.mocked(core.apply).mock.calls.map((call) => call[0].picture!);
+    expect(set).toMatchObject({ kind: "viewPreview", style: "B1" });
+    expect(atob(set!.data!)).toBe("image/jpeg 400");
+    expect(removed).toEqual({ kind: "viewPreview", style: "B1" });
   });
 });
 
