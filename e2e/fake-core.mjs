@@ -32,7 +32,8 @@ const section = (id, body) => [id, ...u(body.length), ...body];
 
 const FIRST_ANSWER = 1024;
 const HEAP = 1 << 18;
-const PAGES = 16;
+// 404 room for an answer past 1 MB
+const PAGES = 64;
 
 /** The module's bytes: `answers` holds what each export returns; a call with none refuses. */
 export function fakeCoreWasm(answers) {
