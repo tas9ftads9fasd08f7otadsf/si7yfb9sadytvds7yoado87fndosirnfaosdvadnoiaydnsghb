@@ -51,6 +51,37 @@ async function rows(): Promise<CoreRow[]> {
 
 // 159 the browser specs stand in for the core, so its contract with the site had no test of the real module
 describe.skipIf(!ASKED && !existsSync(MODULE))("the real riki-core.wasm on records the app writes", () => {
+  // 404 VWS-008C the module takes a view's preview within 480 by 320, and takes it away again
+  it("writes a view's preview into the map, refuses one too wide and removes it", async () => {
+    const { core } = await realCore();
+    const read = await rows();
+    const style = core.map(read, TATRAS).styles![0]!.id;
+    const png = (width: number, height: number) => {
+      const header = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+      const size = new Uint8Array(13);
+      new DataView(size.buffer).setUint32(0, width);
+      new DataView(size.buffer).setUint32(4, height);
+      size.set([8, 2], 8);
+      return btoa(String.fromCharCode(...header, ...size));
+    };
+    const ask = (data?: string) =>
+      core.apply({
+        rows: read,
+        id: TATRAS,
+        styleID: null,
+        picture: { kind: "viewPreview", style, ...(data ? { data } : {}) },
+        author: "Eva",
+      });
+    const set = ask(png(480, 320));
+    if ("refused" in set) throw new Error(set.refused);
+    expect(set.map.styles![0]!.previewPicture).toBe(png(480, 320));
+    expect(JSON.stringify(set.write)).toContain("previewPicture");
+    expect(ask(png(481, 320))).toMatchObject({ refused: "badPicture" });
+    const removed = ask();
+    if ("refused" in removed) throw new Error(removed.refused);
+    expect(removed.map.styles![0]!.previewPicture ?? null).toBeNull();
+  });
+
   it("lists every map with a payload in rank order, with its layers top first and whose it is", async () => {
     const { core } = await realCore();
     const device = core.maps(await rows());
