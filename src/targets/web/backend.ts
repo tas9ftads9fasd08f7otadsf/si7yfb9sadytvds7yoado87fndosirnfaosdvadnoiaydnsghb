@@ -41,7 +41,7 @@ import { Progress } from "./progress";
 import { indexedKeeping, MIRROR_ZONE, Zones, type Keeping } from "./zones";
 import type { CoreRow, CoreWrite } from "./records";
 import { keysOf } from "./sealed-keys";
-import { base64Of, canvasPainter, sizedPicture, type Painter } from "./pictures";
+import { base64Of, canvasPainter, sizedPicture, type Painter, type PictureKind } from "./pictures";
 import { setRequestHeaders } from "@/lib/request-headers";
 import { changedFields, Conflict, stamped, write, type Plan } from "./writes";
 
@@ -157,7 +157,8 @@ export function createBackend(given: Parts): Backend {
   let spoken: Partial<Words> = {};
   /** 160 The language the words are in, which names are sorted by. */
   let speaking = "en";
-  const say = (key: "changeRefused" | "noSuchMap" | "nothingToUndo" | "signsInApple") => spoken[key] ?? ENGLISH[key];
+  const say = (key: "changeRefused" | "noSuchMap" | "nothingToUndo" | "pictureUnreadable" | "signsInApple") =>
+    spoken[key] ?? ENGLISH[key];
 
   /** The rows as last read; a change elsewhere, or `fresh`, reads them again. */
   const rows = (fresh = false): Promise<CoreRow[]> => {
@@ -447,14 +448,14 @@ export function createBackend(given: Parts): Backend {
   /** 202 A picture sized as the phone sizes it, written through the core's picture edit; none removes it. */
   const setPicture = async (
     mapID: string,
-    kind: "icon" | "preview" | "styleIcon",
+    kind: PictureKind,
     picture: ArrayBuffer,
     style?: string,
   ): Promise<Answer<Portable>> => {
     let data: string | undefined;
     if (picture.byteLength > 0) {
       const sized = await sizedPicture(kind, new Blob([picture]), parts.painter ?? (canvasPainter as Painter<unknown>));
-      if (!sized) return refused("badPicture", 409);
+      if (!sized) return refused(say("pictureUnreadable"), 409);
       data = await base64Of(sized);
     }
     const asked = { kind, ...(style ? { style } : {}), ...(data ? { data } : {}) };

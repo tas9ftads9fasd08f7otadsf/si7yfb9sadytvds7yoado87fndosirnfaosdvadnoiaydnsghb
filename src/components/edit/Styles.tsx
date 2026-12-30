@@ -4,9 +4,20 @@ import { useState } from "react";
 import type { ArrangeAction } from "@/lib/edit";
 import type { MapSwitches, Portable, PortableStyle } from "@/lib/types";
 import { filledIn, listed } from "@/lib/words";
-import { change, moveStyle, offers, pickStyle, setStylePicture, shownMapOf, useViewer } from "@/store/viewer";
+import {
+  change,
+  moveStyle,
+  offers,
+  pickStyle,
+  setStylePicture,
+  setViewPicture,
+  shownMapOf,
+  takeViewPicture,
+  useViewer,
+} from "@/store/viewer";
 import { CommitField } from "../ui/CommitField";
 import { MarkTile } from "../ui/MarkTile";
+import { pictureURL } from "../ui/picture";
 import { Sym } from "../ui/Sym";
 import { Swatch } from "./Styling";
 
@@ -107,6 +118,7 @@ function StyleOptions({ style }: { style: PortableStyle }) {
           </div>
         </>
       ) : null}
+      {offers("pictures") ? <ViewPreview style={style} /> : null}
       <div className="field">
         <label>{words.note}</label>
         <CommitField
@@ -118,6 +130,63 @@ function StyleOptions({ style }: { style: PortableStyle }) {
       </div>
       <StyleLanguages style={style} />
     </div>
+  );
+}
+
+/** VWS-008C The view's preview picture: the map on screen or a file, changed or removed. */
+function ViewPreview({ style }: { style: PortableStyle }) {
+  const words = useViewer((state) => state.words);
+  return (
+    <>
+      <div className="field">
+        <label>{words.previewPicture}</label>
+      </div>
+      <div className="field pictured view-preview">
+        {style.previewPicture ? (
+          <span
+            className="shown"
+            data-picture="view"
+            role="img"
+            aria-label={`${words.previewPicture} · ${style.name}`}
+            style={{ backgroundImage: `url("${pictureURL(style.previewPicture)}")` }}
+          />
+        ) : null}
+        <button
+          type="button"
+          className="action"
+          data-view-take={style.id}
+          aria-label={`${style.previewPicture ? words.retakePreview : words.takePreview} · ${style.name}`}
+          onClick={() => void takeViewPicture(style.id)}
+        >
+          {style.previewPicture ? words.retakePreview : words.takePreview}
+        </button>
+        <label className="action">
+          {words.chooseViewPicture}
+          <input
+            type="file"
+            accept="image/*"
+            className="file-input"
+            aria-label={`${words.chooseViewPicture} · ${words.previewPicture} · ${style.name}`}
+            data-view-picture={style.id}
+            onChange={(event) => {
+              const picked = event.target.files?.[0];
+              event.target.value = "";
+              if (picked) void setViewPicture(style.id, picked);
+            }}
+          />
+        </label>
+        {style.previewPicture ? (
+          <button
+            type="button"
+            className="action"
+            aria-label={`${words.remove} · ${words.previewPicture} · ${style.name}`}
+            onClick={() => void setViewPicture(style.id)}
+          >
+            {words.remove}
+          </button>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -266,7 +335,14 @@ export function Styles({ portable }: { portable: Portable }) {
                 aria-pressed={each.id === style?.id}
                 onClick={() => pickStyle(each.id)}
               >
-                <MarkTile symbol={each.symbol || "map"} tint={each.iconTintHex} small />
+                {each.previewPicture ? (
+                  <span
+                    className="view-thumb"
+                    style={{ backgroundImage: `url("${pictureURL(each.previewPicture)}")` }}
+                  />
+                ) : (
+                  <MarkTile symbol={each.symbol || "map"} tint={each.iconTintHex} small />
+                )}
                 <span className="name">{each.name}</span>
               </button>
             ))}

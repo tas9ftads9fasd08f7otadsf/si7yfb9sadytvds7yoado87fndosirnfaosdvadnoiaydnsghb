@@ -97,6 +97,8 @@ export interface PortableStyle {
   nameTranslations?: Record<string, string>;
   /** 65 Worn in place of its symbol, base64. */
   iconPicture?: string | null;
+  /** VWS-008C A 3:2 picture of the view, base64 JPEG or PNG. */
+  previewPicture?: string | null;
   arrangement?: { hidden?: string[] };
 }
 

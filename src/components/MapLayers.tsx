@@ -18,6 +18,7 @@ import {
 } from "@/store/viewer";
 import { foldsOnEscape } from "./ui/fold";
 import { MarkTile } from "./ui/MarkTile";
+import { pictureURL } from "./ui/picture";
 import { Switch } from "./ui/Switch";
 import { Sym } from "./ui/Sym";
 
@@ -247,6 +248,7 @@ export function StyleCards() {
       {styles.map((style) => {
         const hidden = style.arrangement?.hidden?.length ?? 0;
         const isOn = style.id === styleID;
+        const cover = style.previewPicture ?? style.iconPicture;
         return (
           <button
             type="button"
@@ -256,10 +258,10 @@ export function StyleCards() {
             data-style-card={style.id}
             onClick={() => pickStyle(style.id)}
           >
-            {style.iconPicture ? (
+            {cover ? (
               <span
-                className="cover"
-                style={{ backgroundImage: `url("data:image/jpeg;base64,${style.iconPicture}")` }}
+                className={style.previewPicture ? "cover preview" : "cover"}
+                style={{ backgroundImage: `url("${pictureURL(cover)}")` }}
               />
             ) : null}
             <span className="lines">

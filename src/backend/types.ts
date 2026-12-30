@@ -251,10 +251,10 @@ export interface Backend {
   shelve(shelving: Shelving): Promise<Answer<Device>>;
   /** 50 What Availability and the Styles card's rows read, which the portable copy leaves out. */
   switches(mapID: string): Promise<Answer<MapSwitches>>;
-  /** 65 `styleIcon` is the picture of the style named, as its style page sets one. */
+  /** 65 `styleIcon` is the picture of the style named; VWS-008C `viewPreview` its preview. */
   setPicture(
     mapID: string,
-    kind: "icon" | "preview" | "styleIcon",
+    kind: "icon" | "preview" | "styleIcon" | "viewPreview",
     picture: ArrayBuffer,
     style?: string,
   ): Promise<Answer<Portable>>;

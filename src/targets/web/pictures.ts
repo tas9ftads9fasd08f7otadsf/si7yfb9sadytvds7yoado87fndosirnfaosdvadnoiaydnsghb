@@ -2,9 +2,13 @@
 export const ICON_SIDE = 132;
 export const ICON_BYTES = 250_000;
 export const PREVIEW = { width: 720, height: 540 };
+/** VWS-008C The core's `ViewPicture`: a view's preview is 3:2 at most this large and this heavy. */
+export const VIEW_PREVIEW = { width: 480, height: 320 };
+export const VIEW_BYTES = 40_960;
+const VIEW_QUALITIES = [0.85, 0.7, 0.55, 0.4];
 const JPEG_QUALITY = 0.85;
 
-export type PictureKind = "icon" | "preview" | "styleIcon";
+export type PictureKind = "icon" | "preview" | "styleIcon" | "viewPreview";
 
 interface Size {
   width: number;
@@ -43,6 +47,19 @@ export function cutOf(source: Size, target: Size, enlarges: boolean): Cut {
   };
 }
 
+/** A JPEG within the view's weight: less quality first, then fewer pixels; null if none fits. */
+async function viewPicture<Source>(source: Source, size: Size, painter: Painter<Source>): Promise<Blob | null> {
+  let cut = cutOf(size, VIEW_PREVIEW, false);
+  while (cut.width >= 1 && cut.height >= 1) {
+    for (const quality of VIEW_QUALITIES) {
+      const picture = await painter.paint(source, cut, "image/jpeg", quality);
+      if (picture.size <= VIEW_BYTES) return picture;
+    }
+    cut = { ...cut, width: Math.floor(cut.width * 0.75), height: Math.floor(cut.height * 0.75) };
+  }
+  return null;
+}
+
 /** A picture as the phone stores it: a square icon, as PNG unless too heavy, or a JPEG preview; null if unreadable. */
 export async function sizedPicture<Source>(
   kind: PictureKind,
@@ -51,6 +68,7 @@ export async function sizedPicture<Source>(
 ): Promise<Blob | null> {
   const opened = await painter.open(picture);
   if (!opened) return null;
+  if (kind === "viewPreview") return viewPicture(opened.source, opened, painter);
   if (kind === "preview") {
     return painter.paint(opened.source, cutOf(opened, PREVIEW, false), "image/jpeg", JPEG_QUALITY);
   }

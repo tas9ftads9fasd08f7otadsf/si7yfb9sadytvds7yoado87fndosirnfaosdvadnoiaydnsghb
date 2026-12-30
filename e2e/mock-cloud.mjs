@@ -63,7 +63,13 @@ export async function mockCloud(page, { signedIn = false, answers, refusesToken 
   await page.route("**/riki-core.wasm", (route) =>
     route.fulfill({ status: 200, contentType: "application/wasm", body: Buffer.from(wasm) }),
   );
+  let uploads = 0;
   await page.route(`${ASSETS}**`, (route) => {
+    if (route.request().method() === "POST") {
+      const url = route.request().url();
+      account.assets[url] = route.request().postDataBuffer().toString("utf8");
+      return reply(route, 200, { singleFile: { receipt: url, size: account.assets[url].length } });
+    }
     const text = account.assets[route.request().url()];
     return text === undefined
       ? route.fulfill({ status: 404, headers: CORS })
@@ -91,6 +97,12 @@ export async function mockCloud(page, { signedIn = false, answers, refusesToken 
       if (target) {
         bump(target);
         target.recordChangeTag = `${target.recordChangeTag}x${zone.version}`;
+      }
+    }
+    // An uploaded file arrives as its receipt, and the record then holds the address it is read from.
+    for (const { record } of operations) {
+      for (const field of Object.values(record.fields ?? {})) {
+        if (field.value?.receipt) Object.assign(field, { type: "ASSET", value: { downloadURL: field.value.receipt } });
       }
     }
     const errors = operations.map(({ operationType, record }) => {
@@ -249,6 +261,9 @@ export async function mockCloud(page, { signedIn = false, answers, refusesToken 
           return { zoneID, deleted: true };
         }),
       });
+    }
+    if (endpoint === "assets/upload") {
+      return reply(route, 200, { tokens: body.tokens.map(() => ({ url: `${ASSETS}upload-${(uploads += 1)}` })) });
     }
     if (endpoint === "records/modify") {
       try {

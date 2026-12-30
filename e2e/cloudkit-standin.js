@@ -148,6 +148,28 @@
     });
   };
 
+  /** As the library: a Blob field is uploaded first, and the record then carries its receipt. */
+  async function uploadAssets(database, zoneID, operations) {
+    const found = operations.flatMap(({ record }) =>
+      Object.entries(record.fields ?? {})
+        .filter(([, field]) => field.value instanceof Blob)
+        .map(([fieldName, field]) => ({ record, fieldName, field })),
+    );
+    if (found.length === 0) return;
+    const tokens = found.map(({ record, fieldName }) => ({
+      recordName: record.recordName,
+      recordType: record.recordType,
+      fieldName,
+    }));
+    const { tokens: urls } = await call(database, "assets/upload", { tokens, zoneID });
+    await Promise.all(
+      found.map(async ({ field }, index) => {
+        const answer = await fetch(urls[index].url, { method: "POST", body: field.value });
+        field.value = (await answer.json()).singleFile;
+      }),
+    );
+  }
+
   /** `newRecordsBatch`: the options are the batch's, the operations carry the record without a zone. */
   function batch(name, given = {}) {
     const options = pick(given, BATCH_KEYS);
@@ -170,6 +192,7 @@
         return builder;
       },
       async commit() {
+        await uploadAssets(name, options.zoneID, operations);
         const read = await call(name, "records/modify", { operations, ...options });
         return split(read, "records");
       },
