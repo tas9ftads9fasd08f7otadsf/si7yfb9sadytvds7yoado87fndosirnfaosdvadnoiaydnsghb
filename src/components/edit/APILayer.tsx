@@ -342,19 +342,16 @@ function Details({
   pick,
   amend,
   layOut,
-  own,
 }: {
   read: APIRead;
   reading: APIReading;
   pick: (change: Partial<APIReading>) => void;
   amend: (change: Partial<APIReading>) => void;
   layOut: (query: Record<string, string>) => void;
-  own: Omit<Parameters<typeof OwnAvalanche>[0], "offer">;
 }) {
   const words = useViewer((state) => state.words);
   const [page, setPage] = useState<"form" | "points" | "keys" | "layout">("form");
   const shown = stationShown(reading);
-  if (read.ownAvalanche) return <OwnAvalanche offer={read.ownAvalanche} {...own} />;
   if (avalancheOf(reading)) return <Refresh reading={reading} choices={read.choices} amend={amend} />;
   if (shown) {
     return (
@@ -557,6 +554,9 @@ export function withBulletins(read: APIRead | null): APIRead | null {
 export const drawsPlaces = (read: APIRead) =>
   read.points > 0 || (avalancheOf(read.reading) !== null && bulletinRegions(read.answer) > 0);
 
+/** 407 Such a phone refuses bulletins without a point, so their own layer's button is the only one. */
+const onlyOwn = (read: APIRead) => Boolean(read.ownAvalanche) && read.points === 0;
+
 /** 3003: an API read on the phone, its keys guessed there and picked here; 3397 in the phone's three parts. */
 export function APILayer({ start = "" }: { start?: string } = {}) {
   const words = useViewer((state) => state.words);
@@ -672,25 +672,27 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
       ) : null}
       {part === "details" ? (
         read && reading ? (
-          <Details
-            read={read}
-            reading={reading}
-            pick={pick}
-            amend={amend}
-            layOut={(query) => void layOut(query)}
-            own={{
-              areas,
-              onAreas: setAreas,
-              heights,
-              onHeights: setHeights,
-              onAdd: (refused) =>
-                addOwnAvalanche(
-                  address.trim(),
-                  { areas: areas.trim(), heights: heights.trim(), name: name.trim() },
-                  refused,
-                ),
-            }}
-          />
+          <>
+            {read.ownAvalanche ? (
+              <OwnAvalanche
+                offer={read.ownAvalanche}
+                areas={areas}
+                onAreas={setAreas}
+                heights={heights}
+                onHeights={setHeights}
+                onAdd={(refused) =>
+                  addOwnAvalanche(
+                    address.trim(),
+                    { areas: areas.trim(), heights: heights.trim(), name: name.trim() },
+                    refused,
+                  )
+                }
+              />
+            ) : null}
+            {onlyOwn(read) ? null : (
+              <Details read={read} reading={reading} pick={pick} amend={amend} layOut={(query) => void layOut(query)} />
+            )}
+          </>
         ) : (
           <div className="foot-note">{words.apiReadFirst}</div>
         )
@@ -739,8 +741,7 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
           <div className="foot-note" id="apiSaid">
             {read.said}
           </div>
-          {/* 407 such a phone refuses bulletins as points; its own layer has its own button */}
-          {read.ownAvalanche ? null : (
+          {onlyOwn(read) ? null : (
             <button
               type="button"
               className="action"

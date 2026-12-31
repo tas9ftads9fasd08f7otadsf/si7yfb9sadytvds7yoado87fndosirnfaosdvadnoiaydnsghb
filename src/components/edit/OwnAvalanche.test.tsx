@@ -13,11 +13,12 @@ const offer = {
   add: "Add as its own layer",
 };
 
-const read = (ownAvalanche: APIRead["ownAvalanche"]): APIRead => ({
+const read = (ownAvalanche: APIRead["ownAvalanche"], points = 0): APIRead => ({
   reading: { itemsPath: "bulletins", spelling: "decimal", latitudeKey: "", longitudeKey: "", positionKey: "" },
   paths: ["bulletins"],
   keys: [],
-  points: 0,
+  points,
+  choices: { spellings: [], orders: [], refresh: [{ value: "0", title: "Never" }], cookieAges: [] },
   name: "x.test",
   said: "Answered · 0 points",
   answer: {
@@ -29,13 +30,13 @@ const read = (ownAvalanche: APIRead["ownAvalanche"]): APIRead => ({
 let asked: URL[] = [];
 let added: () => Response;
 
-const phone = (ownAvalanche: APIRead["ownAvalanche"]) =>
+const phone = (ownAvalanche: APIRead["ownAvalanche"], points = 0) =>
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), "http://phone.test");
       asked.push(url);
-      if (url.pathname.endsWith("/read-api")) return Response.json(read(ownAvalanche));
+      if (url.pathname.endsWith("/read-api")) return Response.json(read(ownAvalanche, points));
       if (url.pathname.endsWith("/add-api")) return added();
       return Response.json({ maps: [] });
     }),
@@ -47,8 +48,10 @@ const type = (label: string, value: string) => fireEvent.change(field(label), { 
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const press = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
-async function answered({ ownAvalanche }: { ownAvalanche?: APIRead["ownAvalanche"] } = { ownAvalanche: offer }) {
-  phone(ownAvalanche);
+async function answered(
+  { ownAvalanche, points = 0 }: { ownAvalanche?: APIRead["ownAvalanche"]; points?: number } = { ownAvalanche: offer },
+) {
+  phone(ownAvalanche, points);
   useViewer.setState({ mapID: "a", editToken: "t", device: { maps: [] } as never, addingPackages: true });
   render(<APILayer />);
   const words = useViewer.getState().words;
@@ -74,7 +77,15 @@ describe("Add layer's own avalanche layer", () => {
     expect(screen.getByRole("status").textContent).toBe(offer.note);
     expect(screen.getByRole("button", { name: offer.add })).toBeTruthy();
     expect(document.getElementById("addAPI")).toBeNull();
-    expect(document.getElementById("apiItemsPath")).toBeNull();
+    expect(document.getElementById("apiRefresh")).toBeNull();
+  });
+
+  // 407 an answer of bulletins and points may be added either way
+  it("keeps the plain Add and its form where the answer has points too", async () => {
+    await answered({ ownAvalanche: offer, points: 3 });
+    expect(screen.getByRole("button", { name: offer.add })).toBeTruthy();
+    expect(document.querySelector<HTMLButtonElement>("#addAPI")?.disabled).toBe(false);
+    expect(document.getElementById("apiRefresh")).not.toBeNull();
   });
 
   // 407 an older phone sends no offer: the form stays as it was
