@@ -369,6 +369,13 @@ export const backend: Backend = {
     return editing(`${ROOT}/maps/${mapID}/add-api?${query}`, "POST", undefined, json<Portable>, cookieHeader(ask));
   },
 
+  addOwnAvalanche(mapID, address, { areas, heights, name }) {
+    const query = new URLSearchParams({ address, areas });
+    if (heights) query.set("heights", heights);
+    if (name) query.set("name", name);
+    return editing(`${ROOT}/maps/${mapID}/add-api?${query}`);
+  },
+
   addFile: async (mapID, file, system) =>
     editing(
       `${ROOT}/maps/${mapID}/add-file?${new URLSearchParams({ file: file.name, ...(system ? { system } : {}) })}`,

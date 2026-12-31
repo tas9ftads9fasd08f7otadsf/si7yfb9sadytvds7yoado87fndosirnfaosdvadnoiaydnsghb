@@ -193,6 +193,9 @@ let phone = {
   serverLookDetailsAsked: [],
   apiAnswerEdits: [],
   continentEdits: [],
+  withoutOwnAvalanche: false,
+  ownAvalancheAdds: [],
+  avalancheAddressEdits: [],
   savedFolderEdits: [],
   continentsUnread: false,
   avalancheOffer: {},
@@ -418,6 +421,9 @@ function reset() {
     serverLookDetailsAsked: [],
     apiAnswerEdits: [],
     continentEdits: [],
+    withoutOwnAvalanche: false,
+    ownAvalancheAdds: [],
+    avalancheAddressEdits: [],
     savedFolderEdits: [],
     continentsUnread: false,
     avalancheOffer: {},
@@ -1606,6 +1612,7 @@ function coverageWords(coverage) {
 function apiAnswerSections(layer) {
   return [
     ...continentSections(layer),
+    ...avalancheAddressSections(layer),
     {
       kind: "choice",
       title: "Asks again",
@@ -2620,8 +2627,112 @@ function coffeeRead(query, cookie) {
   };
 }
 
+// 407: CAAML bulletins as an address answers them, and `PeerWebAPI.OwnAvalanche`'s words.
+const BULLETINS = {
+  bulletins: [{ bulletinID: "b1", regions: [{ regionID: "AT-07-12" }], dangerRatings: [{ mainValue: "moderate" }] }],
+};
+const OWN_AVALANCHE = {
+  areas: "Areas, GeoJSON",
+  heights: "Split heights, GeoJSON",
+  note:
+    "A layer of your own reads this address and the areas its bulletins rate. " +
+    "Split heights are optional: they show the lower and the upper warning.",
+  add: "Add as its own layer",
+};
+
+function bulletinRead(host) {
+  return {
+    reading: { itemsPath: "bulletins", spelling: "decimal", latitudeKey: "", longitudeKey: "", positionKey: "" },
+    paths: ["bulletins"],
+    keys: ["bulletinID", "regions", "dangerRatings"],
+    points: 0,
+    name: host,
+    said: "Answered · 0 points",
+    answer: BULLETINS,
+    choices: API_CHOICES,
+    ...(phone.withoutOwnAvalanche ? {} : { ownAvalanche: OWN_AVALANCHE }),
+  };
+}
+
+// As `AvalancheReading.ownLayer`: what keeps the three addresses from being a layer, or null.
+function avalancheProblem(address, areas, heights) {
+  if (!address) return "An avalanche layer needs at least one CAAML bulletin.";
+  if (!areas) return "Each avalanche bulletin needs the areas it rates, as GeoJSON.";
+  return [address, areas, heights].filter(Boolean).every(isWebLink)
+    ? null
+    : "Only web links starting with http or https can be read.";
+}
+
+function isWebLink(written) {
+  const url = URL.parse(written.replaceAll("{file}", "file"));
+  return Boolean(url && /^https?:$/.test(url.protocol) && url.host);
+}
+
+function addOwnAvalanche(each, query) {
+  const [address, areas, heights, name] = ["address", "areas", "heights", "name"].map((key) =>
+    (query.get(key) || "").trim(),
+  );
+  const problem = avalancheProblem(address, areas, heights);
+  if (problem) return problem;
+  phone.ownAvalancheAdds.push(Object.fromEntries(query));
+  each.layers.push({
+    id: randomUUID().toUpperCase(),
+    name: name || URL.parse(address).host,
+    kind: "API",
+    symbol: "snowflake",
+    isEnabled: true,
+    drawn: true,
+    apiPoints: true,
+    avalancheSources: [{ caaml: address, areas, heights }],
+  });
+  each.revision += 1;
+  return null;
+}
+
+// As `PeerWebLayerOptions.avalancheAddressSections`: a field an address, the first naming the bulletin.
+function avalancheAddressSections(layer) {
+  return (layer.avalancheSources || []).flatMap((source, index) =>
+    [
+      ["avalancheAreas", "Areas, GeoJSON", source.areas],
+      ["avalancheHeights", "Split heights, GeoJSON", source.heights],
+    ].map(([key, title, value], place) => ({
+      kind: "text",
+      title,
+      footnote: place ? "" : source.caaml,
+      key: key + index,
+      layerScoped: true,
+      value: value || "",
+      part: "data",
+    })),
+  );
+}
+
+const AVALANCHE_ADDRESS = /^avalanche(Areas|Heights)(\d+)$/;
+
+// As `PeerWebEdit.LayerNetwork.avalancheAddress`: one address written, blank heights taken away.
+function editAvalancheAddress(layer, key, written) {
+  const [, field, index] = AVALANCHE_ADDRESS.exec(key);
+  if (written.length > 2048) return [400, ""];
+  if (!layer) return [404, "This change does not fit the map"];
+  if (!layer.avalancheSources) return [409, "This map cannot draw that layer beside what it draws"];
+  const source = layer.avalancheSources[Number(index)];
+  if (!source) return [409, "Edit layer offers no such setting for this layer"];
+  const value = written.trim();
+  if (!value && field === "Areas") return [409, "Each avalanche bulletin needs the areas it rates, as GeoJSON."];
+  if (value && !isWebLink(value)) return [409, "Only web links starting with http or https can be read."];
+  source[field.toLowerCase()] = value;
+  phone.avalancheAddressEdits.push(
+    Object.fromEntries([
+      ["layer", layer.id],
+      [key, written],
+    ]),
+  );
+  return null;
+}
+
 function apiReadOnly(query, cookie) {
   if (!/^https:\/\//.test(query.get("address") || "")) return null;
+  if (new URL(query.get("address")).host === "bulletins.example") return bulletinRead("bulletins.example");
   if (new URL(query.get("address")).host === "coffee.example") return coffeeRead(query, cookie);
   const reading = query.has("reading")
     ? JSON.parse(query.get("reading"))
@@ -4519,6 +4630,11 @@ function edit(each, query, response) {
       query,
     );
     if (refusal) return send(response, ...refusal);
+  } else if (query.has("layer") && [...query.keys()].some((key) => AVALANCHE_ADDRESS.test(key))) {
+    const key = [...query.keys()].find((each) => AVALANCHE_ADDRESS.test(each));
+    const layer = each.layers.find((one) => one.id === query.get("layer"));
+    const refusal = editAvalancheAddress(layer, key, query.get(key));
+    if (refusal) return send(response, ...refusal);
   } else if (query.has("layer") && query.has("avalancheContinent")) {
     const refusal = tickContinent(
       each.layers.find((one) => one.id === query.get("layer")),
@@ -5729,6 +5845,12 @@ async function answer(request, response) {
     // 3003: as `PeerWebAPI.edit`: nothing is added that would draw no point.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    // 407: `areas` makes a layer of one's own from the addresses, which are not read.
+    if (url.searchParams.has("areas")) {
+      if (each.locked) return send(response, 403, "This map is locked on the phone");
+      const problem = addOwnAvalanche(each, url.searchParams);
+      return problem ? send(response, 409, problem) : json(response, portable(each));
+    }
     const cookie = request.headers["x-riki-cookie"] || "";
     const read = apiRead(url.searchParams, cookie);
     if (!read?.points) return send(response, 409, "None of those items had a coordinate this app could read.");
@@ -6236,6 +6358,14 @@ function testControl(route, query, response) {
         ],
       };
       break;
+    // 407: a phone from before it made avalanche layers of one's own.
+    case "/__test/without-own-avalanche":
+      phone.withoutOwnAvalanche = true;
+      break;
+    case "/__test/own-avalanche-adds":
+      return json(response, phone.ownAvalancheAdds);
+    case "/__test/avalanche-address-edits":
+      return json(response, phone.avalancheAddressEdits);
     // 343: the built-in Avalanche bulletin layer; `unread` is a phone that could not read the index.
     case "/__test/avalanche-layer":
       phone.continentsUnread = query.has("unread");

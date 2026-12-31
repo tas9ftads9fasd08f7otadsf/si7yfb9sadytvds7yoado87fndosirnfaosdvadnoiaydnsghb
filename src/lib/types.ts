@@ -877,6 +877,8 @@ export interface APIRead {
   choices?: { spellings: APIChoice[]; orders: APIChoice[]; refresh: APIChoice[]; cookieAges: APIChoice[] };
   /** 296 The tapped point's Details layout over the steps sent, for a phone that lays one out before adding. */
   layout?: OptionSection;
+  /** 407 Sent for bulletins, in the phone's words, by a phone that makes a layer of one's own of them. */
+  ownAvalanche?: { areas: string; heights: string; note: string; add: string };
 }
 
 /** 3397: how the phone asks beyond the reading: its cookie page, a typed cookie, the colour. */
