@@ -10,6 +10,12 @@ async function edit(page) {
   await page.locator("#editButton").click();
 }
 
+async function sharing(page) {
+  await edit(page);
+  await page.locator("#editTab-sharing").click();
+  return page.locator("#mapICloud");
+}
+
 async function layerData(page) {
   await edit(page);
   const row = page.locator("#editBody [data-layer]").first();
@@ -18,9 +24,38 @@ async function layerData(page) {
   return row;
 }
 
-// 408: a phone that says nothing of iCloud shows no switch.
-test("an older phone shows no data sync switch", async ({ page }) => {
-  await edit(page);
+// 408: the map's switch says what it does and moves at once, without asking.
+test("Edit map takes the map off iCloud and puts it back", async ({ page, request }) => {
+  await phone(request, "icloud");
+  const card = await sharing(page);
+  const toggle = card.getByRole("switch", { name: "Carried by iCloud" });
+  await expect(toggle).toBeChecked();
+  await expect(card.getByText("On your other devices too. Off removes it from them")).toBeVisible();
+  await card.locator(".switch").click();
+  await expect(card.getByText("On this device only")).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+  await card.locator(".switch").click();
+  await expect(toggle).toBeChecked();
+  const sent = await phone(request, "icloud-edits");
+  expect(sent.map((one) => one.iCloud)).toEqual(["0", "1"]);
+});
+
+// 408: a shared map is always carried, and Maps off leaves a line with no switch.
+test("a shared map and Maps off are only said", async ({ page, request }) => {
+  await phone(request, "icloud", { shared: "1" });
+  let card = await sharing(page);
+  await expect(card.getByText("A shared map is always in iCloud")).toBeVisible();
+  await expect(card.getByRole("switch")).toHaveCount(0);
+  await phone(request, "icloud", { off: "maps" });
+  card = await sharing(page);
+  await expect(card.getByText("Switch Maps on under iCloud to carry this one")).toBeVisible();
+  await expect(card.getByRole("switch")).toHaveCount(0);
+});
+
+// 408: a phone that says nothing of iCloud shows neither switch.
+test("an older phone shows nothing of iCloud", async ({ page }) => {
+  await expect(await sharing(page)).toHaveCount(0);
+  await page.locator("#editTab-layers").click();
   const row = page.locator("#editBody [data-layer]").first();
   await row.getByRole("button", { name: "Options" }).click();
   await expect(row.locator("[data-options]")).toBeVisible();

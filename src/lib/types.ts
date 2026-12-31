@@ -1280,6 +1280,16 @@ export interface MapSwitches {
   deletion?: "onlyYou" | "everyone" | "yourList";
   /** 118 Edit map's lock, asked of the phone's person; absent from older phones. */
   lock?: LockOffer;
+  /** 408 Edit map's iCloud row, in the phone's words; absent where it has no iCloud. */
+  iCloud?: CloudRow;
+}
+
+/** 408 `PeerWebMapSwitches.CloudRow`: a switch where `isOn` is given, else a line. */
+export interface CloudRow {
+  title: string;
+  detail: string;
+  value?: string;
+  isOn?: boolean;
 }
 
 /** 118 `PeerWebLock.Offer`: the row's state, and the phone's own lines under it. */
