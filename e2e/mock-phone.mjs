@@ -3932,10 +3932,11 @@ function layerOptions(each) {
     layers: each.layers
       .map((layer) => ({
         id: layer.id,
-        sections: [...(each.general === false ? [] : generalSections(layer)), ...sections(layer)].map((one) => ({
-          ...one,
-          part: one.part ?? partOf(one),
-        })),
+        sections: [
+          ...(each.general === false ? [] : generalSections(layer)),
+          ...sections(layer),
+          ...dataSyncSection(layer),
+        ].map((one) => ({ ...one, part: one.part ?? partOf(one) })),
         serverLook: serverLookAsk(layer),
       }))
       .filter((layer) => layer.sections.length),
@@ -4332,6 +4333,37 @@ function switches(each) {
   };
 }
 
+// 408: as `PeerWebLayerOptions.dataSyncSection` lists a store's switch.
+function dataSyncSection(layer) {
+  const cloud = phone.cloud;
+  if (!cloud) return [];
+  const isOn = !cloud.dataOff && !cloud.keptLayers.has(layer.id);
+  return [
+    {
+      kind: "switch",
+      title: "iCloud",
+      footnote: cloud.dataOff ? "Map data is not one of the parts iCloud carries yet." : "",
+      key: "dataSync",
+      label: "Sync its data with iCloud",
+      detail: "3 MB on this device, not in iCloud yet",
+      isLocked: cloud.dataOff || undefined,
+      layerScoped: true,
+      isOn,
+      part: "data",
+    },
+  ];
+}
+
+// 408: the layer's switch as `PeerWebEditRoute` takes it, refused where the phone offers none.
+function editCloud(each, query, response) {
+  const layer = query.get("layer");
+  if (!phone.cloud || phone.cloud.dataOff) return send(response, 409, "Edit layer offers no such switch");
+  if (query.get("dataSync") === "1") phone.cloud.keptLayers.delete(layer);
+  else phone.cloud.keptLayers.add(layer);
+  phone.cloud.edits.push(Object.fromEntries(query));
+  return json(response, portable(each));
+}
+
 // 118: Face ID as the test sets it: yes or no, after a wait, or no passcode.
 const face = () => (phone.face ??= { answers: true, asks: 0, wait: 0, hasPasscode: true });
 
@@ -4583,6 +4615,7 @@ function undoRoute(each, method, request, url, response) {
 }
 
 function edit(each, query, response) {
+  if (query.has("dataSync")) return editCloud(each, query, response);
   const refused = arranged(each, query);
   if (refused?.length) return send(response, refused[0], refused[1]);
   if (refused) {
@@ -6403,6 +6436,16 @@ function testControl(route, query, response) {
         });
       }
       break;
+    // 408: `off=data` is Map data switched off under Settings › iCloud.
+    case "/__test/icloud":
+      phone.cloud = {
+        dataOff: query.get("off") === "data",
+        keptLayers: new Set(),
+        edits: [],
+      };
+      break;
+    case "/__test/icloud-edits":
+      return json(response, phone.cloud?.edits ?? []);
     case "/__test/saved-folder-edits":
       return json(response, phone.savedFolderEdits);
     case "/__test/continent-edits":

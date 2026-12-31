@@ -536,4 +536,32 @@ describe("OptionsPanel's signs key", () => {
       expect(document.querySelectorAll("#coverageCountries [data-id][aria-pressed=true]")).toHaveLength(0);
     });
   });
+
+  const dataSync = (more: Partial<OptionSection>): OptionSection => ({
+    kind: "switch",
+    title: "iCloud",
+    footnote: "",
+    key: "dataSync",
+    label: "Sync its data with iCloud",
+    layerScoped: true,
+    isOn: true,
+    ...more,
+  });
+
+  // 408 the switch carries the phone's line under it and is sent with its layer
+  it("shows what iCloud holds and switches the layer's sync", () => {
+    const sent = asked();
+    show([dataSync({ detail: "In iCloud · 7 MB from iPad" })]);
+    expect(screen.getByText("In iCloud · 7 MB from iPad")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Sync its data with iCloud" }));
+    const query = new URLSearchParams(sent().split("?")[1]);
+    expect(Object.fromEntries(query)).toMatchObject({ layer: "L", dataSync: "0" });
+  });
+
+  // 408 with iCloud off the switch cannot move and the reason stands under it
+  it("locks the switch the phone would not move", () => {
+    show([dataSync({ isOn: false, isLocked: true, footnote: "iCloud sync is off." })]);
+    expect((screen.getByRole("switch", { name: "Sync its data with iCloud" }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText("iCloud sync is off.")).toBeTruthy();
+  });
 });

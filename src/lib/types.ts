@@ -467,6 +467,9 @@ export interface OptionSection {
   key?: string;
   label?: string;
   isOn?: boolean;
+  /** 408 A `switch`'s second line, and whether the phone lets it move; older ones send neither. */
+  detail?: string;
+  isLocked?: boolean;
   value?: string | null;
   options?: OptionChoice[];
   palette?: string[];
