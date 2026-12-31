@@ -3,7 +3,9 @@ import { openViewer, reset } from "./phone.mjs";
 
 const OSM = "0D5E1F00-0000-4000-8000-000000000001";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openPart(page, part) {
   await openViewer(page, `/e/7q4-k29`);
@@ -23,7 +25,10 @@ test("a server's credits are included, changed and taken away", async ({ page })
   await credits.locator("#serverCredit_license").fill("CC BY-SA 3.0");
   await credits.locator("#serverCredit_license").press("Enter");
   expect(JSON.parse(new URL((await saved).url()).searchParams.get("credit"))).toEqual({
-    holder: "OpenTopoMap", source_url: "https://tile.opentopomap.org", license: "CC BY-SA 3.0" });
+    holder: "OpenTopoMap",
+    source_url: "https://tile.opentopomap.org",
+    license: "CC BY-SA 3.0",
+  });
   await credits.getByRole("switch", { name: "Written with ©" }).click({ force: true });
   await expect(credits.getByText("© OpenTopoMap")).toHaveCount(0);
   await credits.screenshot({ path: "test-results/server-credits.png" });

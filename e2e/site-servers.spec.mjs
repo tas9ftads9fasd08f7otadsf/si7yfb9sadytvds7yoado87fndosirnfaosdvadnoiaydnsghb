@@ -227,10 +227,14 @@ test("a server's credits are read, and every layer joins a map the way picked", 
   const calls = await recordCoreCalls(page, ["riki_server_layers"]);
   // the site reads the map again from the rows it saved
   const { id } = core.riki_add_layer.write[0];
-  await answerCoreWith(page, "riki_map", `({ rows }) => {
+  await answerCoreWith(
+    page,
+    "riki_map",
+    `({ rows }) => {
     const isSaved = rows.some((each) => each.id === ${JSON.stringify(id)});
     return isSaved ? ${JSON.stringify(core.riki_add_layer.map)} : ${JSON.stringify(core.riki_map)};
-  }`);
+  }`,
+  );
   await answerCoreWith(page, "riki_servers", `() => (${JSON.stringify(servers)})`);
   const { cloud } = await signedIn(page, { riki_apply: core.riki_add_layer });
   await openServer(page, ESRI, "General");
