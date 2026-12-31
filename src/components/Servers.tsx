@@ -3,11 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { NO_COOKIES } from "@/lib/api";
 import type { ServerLayerKey } from "@/lib/route";
-import type { CookiePreflight, Server, ServerForm, ServerLayerPage, ServerList, ServerRow } from "@/lib/types";
-import { listed } from "@/lib/words";
+import type {
+  CookiePreflight,
+  Server,
+  ServerCredit,
+  ServerForm,
+  ServerLayerPage,
+  ServerList,
+  ServerRow,
+} from "@/lib/types";
+import { filledIn, listed } from "@/lib/words";
 import {
   SERVER_KINDS,
   SERVER_PARTS,
+  addEveryServerLayer,
   addServerLayer,
   deleteServer,
   duplicateServer,
@@ -374,6 +383,78 @@ function LayersPart({ server }: { server: Server }) {
         ))}
       </div>
       {server.takesLayers ? <NewServerLayer server={server} /> : null}
+      {server.every?.length ? <AddEvery key={server.id} server={server} every={server.every} /> : null}
+    </div>
+  );
+}
+
+/** 406 The phone's Add every layer to: a new map or one of the maps, taken one way for all. */
+function AddEvery({ server, every }: { server: Server; every: NonNullable<Server["every"]> }) {
+  const words = useViewer((state) => state.words);
+  const maps = useViewer((state) => state.device?.maps);
+  const [take, setTake] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const way = every.find((each) => each.take?.id === take) ?? every[0]!;
+  const add = async (map: string | null) => {
+    setAdding(true);
+    setSaid(null);
+    const added = await addEveryServerLayer(server, way, map);
+    setAdding(false);
+    if (!added) return;
+    setSaid(
+      added.count
+        ? filledIn(filledIn(words.everyAdded, "count", String(added.count)), "map", added.map)
+        : filledIn(words.everyNothing, "map", added.map),
+    );
+  };
+  return (
+    <div id="serverAddEvery">
+      {every.length > 1 ? (
+        <>
+          <h2 className="title">{words.takeThemAs}</h2>
+          <div className="chips" role="group" aria-label={words.takeThemAs} id="serverEveryTakes">
+            {every.map((each) => (
+              <button
+                key={each.take?.id}
+                type="button"
+                data-take={each.take?.id}
+                aria-pressed={each === way}
+                className={each === way ? "picked" : undefined}
+                onClick={() => setTake(each.take?.id ?? null)}
+              >
+                {each.take?.title}
+              </button>
+            ))}
+          </div>
+          <div className="foot-note">{way.take?.explains}</div>
+        </>
+      ) : null}
+      <h2 className="title">{words.addEveryLayer}</h2>
+      <div className="list">
+        <button type="button" className="row add" data-every-map="new" disabled={adding} onClick={() => void add(null)}>
+          <Sym name="plus" />
+          {words.newMap}
+        </button>
+        {(maps ?? [])
+          .filter((map) => map.role !== "view" && !map.isLocked)
+          .map((map) => (
+            <button
+              type="button"
+              className="row add"
+              key={map.id}
+              data-every-map={map.id}
+              disabled={adding}
+              onClick={() => void add(map.id)}
+            >
+              <MarkTile symbol={map.symbol || "map"} tint={map.iconTintHex} />
+              {map.name}
+            </button>
+          ))}
+      </div>
+      <div className="foot-note" id="serverEverySaid" role="status">
+        {said ?? (every.length > 1 ? words.addEverySkips : words.addEveryNote)}
+      </div>
     </div>
   );
 }
@@ -735,8 +816,99 @@ function GeneralPart({ server }: { server: Server }) {
           </div>
         </>
       ) : null}
+      <CreditsCard server={server} />
       <ServerActions server={server} />
     </div>
+  );
+}
+
+const CREDIT_FIELDS = [
+  ["holder", "creditHolder", "OpenStreetMap contributors"],
+  ["work", "creditWork", "Aerial imagery 2024"],
+  ["license", "creditLicence", "CC BY 4.0"],
+  ["license_url", "creditLicenceLink", "https://creativecommons.org/licenses/by/4.0/"],
+  ["source_url", "creditSourceLink", "https://example.org"],
+] as const;
+
+const NO_CREDIT: ServerCredit = { holder: "" };
+
+/** 406 The phone's Credits; the site shows a kept one, as only the phone carries it into the maps' layers. */
+function CreditsCard({ server }: { server: Server }) {
+  const words = useViewer((state) => state.words);
+  const kept = server.credit ?? null;
+  // a holder is what makes a credit, so what is typed waits here for one
+  const [draft, setDraft] = useState<Partial<ServerCredit> | null>(null);
+  // a phone that keeps credits always says of iCloud too
+  if (!offers("serverReading") || server.iCloud === undefined) {
+    return kept ? (
+      <>
+        <h2 className="title">{words.creditsTitle}</h2>
+        <div className="list" id="serverCredits">
+          {CREDIT_FIELDS.map(([field, word]) => (
+            <Fact key={field} name={words[word]} value={kept?.[field] ?? undefined} />
+          ))}
+        </div>
+      </>
+    ) : null;
+  }
+  const isOn = kept != null || draft != null;
+  const shown: ServerCredit = kept ?? { ...(server.offeredCredit ?? NO_CREDIT), ...draft };
+  const keep = async (change: Partial<ServerCredit>) => {
+    const credit = { ...shown, ...change };
+    if (!kept) setDraft({ ...draft, ...change });
+    if (!kept && !credit.holder.trim()) return;
+    if (await editServer(server.id, { credit })) setDraft(null);
+  };
+  return (
+    <>
+      <h2 className="title">{words.creditsTitle}</h2>
+      <div className="card" id="serverCredits">
+        <div className="row">
+          <span className="words">
+            {words.includeCredits}
+            <small>{words.includeCreditsNote}</small>
+          </span>
+          <Switch
+            isOn={isOn}
+            label={words.includeCredits}
+            onChange={(on) => {
+              if (on) void keep({});
+              else if (kept) void editServer(server.id, { credit: NO_CREDIT });
+              else setDraft(null);
+            }}
+          />
+        </div>
+        {isOn ? (
+          <>
+            {CREDIT_FIELDS.map(([field, word, placeholder]) => (
+              <div className="field" key={field}>
+                <label htmlFor={`serverCredit_${field}`}>{words[word]}</label>
+                <CommitField
+                  type={field.endsWith("_url") ? "url" : "text"}
+                  id={`serverCredit_${field}`}
+                  autoComplete="off"
+                  placeholder={placeholder}
+                  value={shown[field] ?? ""}
+                  onCommit={(typed) => void keep({ [field]: typed.trim() || (field === "holder" ? "" : null) })}
+                />
+              </div>
+            ))}
+            <div className="row">
+              <span className="words">
+                {words.creditCopyright}
+                <small>{shown.copyright === false ? shown.holder : `\u00a9 ${shown.holder}`}</small>
+              </span>
+              <Switch
+                isOn={shown.copyright !== false}
+                label={words.creditCopyright}
+                isLocked={!shown.holder.trim()}
+                onChange={(on) => void keep({ copyright: on ? null : false })}
+              />
+            </div>
+          </>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -744,6 +916,30 @@ function SharingPart({ server }: { server: Server }) {
   const words = useViewer((state) => state.words);
   return (
     <div id="serverSharing">
+      {server.iCloud ? (
+        <div className="card" id="serverICloud">
+          <div className="row">
+            {server.iCloud === "device" ? (
+              <span className="words">
+                iCloud
+                <small>{words.onlyThisDevice}</small>
+              </span>
+            ) : (
+              <>
+                <span className="words">
+                  {words.carryInCloud}
+                  <small>{words.carryInCloudNote}</small>
+                </span>
+                <Switch
+                  isOn={server.iCloud === "on"}
+                  label={words.carryInCloud}
+                  onChange={(carried) => void editServer(server.id, { carried })}
+                />
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
       <button type="button" className="action" id="exportServer" onClick={() => void exportServer(server.id)}>
         <Sym name="square.and.arrow.up" />
         {words.export}

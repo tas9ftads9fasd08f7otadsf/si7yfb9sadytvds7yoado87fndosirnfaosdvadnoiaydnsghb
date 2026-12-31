@@ -862,6 +862,11 @@ export function createBackend(given: Parts): Backend {
       return { ok: true, value: { blob: new Blob([file.text], { type: "application/json" }), name: file.name } };
     },
     addServerLayers,
+    addEveryServerLayer: (mapID, server, { take, layers }) =>
+      addServerLayers(
+        mapID,
+        layers.map((layer) => ({ server, layer, ...(take ? { take: take.id } : {}) })),
+      ),
     readAPI: adding,
     addAPI: adding,
     addFile: adding,

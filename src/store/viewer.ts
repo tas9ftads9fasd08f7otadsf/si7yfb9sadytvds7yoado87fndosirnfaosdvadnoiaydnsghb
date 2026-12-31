@@ -52,6 +52,7 @@ import type {
   ServerPreviewRead,
   FoundServers,
   ServerPick,
+  EveryLayer,
   ServerRow,
   ServerTune,
   ServiceRead,
@@ -1913,6 +1914,49 @@ export async function addTunedServerLayer(tune: ServerTune) {
 export async function addServerLayers() {
   const picks = [...get().serverPicks.values()];
   if (await addedBy((mapID) => backend.addServerLayers(mapID, picks))) set({ serverPicks: new Map() });
+}
+
+/** 406 A map's name nobody has yet, numbered as the phone numbers a copy. */
+export function unusedName(base: string, taken: string[]): string {
+  let name = base;
+  for (let at = 2; taken.includes(name); at += 1) name = `${base} ${at}`;
+  return name;
+}
+
+/** 406 Every layer of a server added to a map, or to a new one named and marked after it; how many joined. */
+export async function addEveryServerLayer(
+  server: Server,
+  every: EveryLayer,
+  target: string | null,
+): Promise<{ map: string; count: number } | null> {
+  const maps = get().device?.maps ?? [];
+  let mapID = target;
+  let name = maps.find((map) => map.id === target)?.name ?? "";
+  if (!mapID) {
+    name = unusedName(
+      server.name,
+      maps.map((map) => map.name),
+    );
+    const made = told(await editing(() => backend.newMap(name)));
+    if (!made) return null;
+    mapID = made.id;
+    const { id } = made;
+    if (server.symbol) await editing(() => backend.change(id, null, { kind: "symbol", symbol: server.symbol! }));
+    if (server.iconTintHex)
+      await editing(() => backend.change(id, null, { kind: "iconTint", tint: server.iconTintHex! }));
+  }
+  const id = mapID;
+  const held = await backend.map(id).catch(() => null);
+  const portable = told(await editing(() => backend.addEveryServerLayer(id, server.id, every)));
+  if (portable && id === get().mapID) {
+    set({ portable });
+    void rereadLayerOptions();
+  }
+  await refreshDevice();
+  if (!portable) return null;
+  if (id === get().mapID) pickStyle(get().styleID);
+  const had = new Set(held?.stack?.map((layer) => layer.id));
+  return { map: name, count: (portable.stack ?? []).filter((layer) => !had.has(layer.id)).length };
 }
 
 /** The phone copies the file in as Add layer does, and draws it from there. */
