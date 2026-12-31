@@ -869,6 +869,7 @@ export function createBackend(given: Parts): Backend {
       ),
     readAPI: adding,
     addAPI: adding,
+    addOwnAvalanche: adding,
     addFile: adding,
     readDXF: adding,
     lookAddress: adding,

@@ -968,6 +968,9 @@ button.row:disabled {
 }
 .card.options .foot-note {
   margin: 2px 14px 10px;
+  /* 407 a bulletin's address and what is wrong with it come as two lines */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .server-look-banner {
   display: flex;

@@ -13,7 +13,7 @@ import {
   stationShown,
   type StationShown,
 } from "@/lib/weather";
-import { addAPI, readAPI, useViewer } from "@/store/viewer";
+import { addAPI, addOwnAvalanche, readAPI, useViewer } from "@/store/viewer";
 import { APIKeys } from "./APIKeys";
 import { APIPoints } from "./APIPoints";
 import { DetailsLayoutPanel } from "./DetailsLayoutPanel";
@@ -274,6 +274,68 @@ function Refresh({
   );
 }
 
+/** 407 A bulletin address as a layer of its own, as the phone's Add layer words and lays it out. */
+function OwnAvalanche({
+  offer,
+  areas,
+  onAreas,
+  heights,
+  onHeights,
+  onAdd,
+}: {
+  offer: NonNullable<APIRead["ownAvalanche"]>;
+  areas: string;
+  onAreas: (areas: string) => void;
+  heights: string;
+  onHeights: (heights: string) => void;
+  onAdd: (refused: (said: string) => void) => Promise<unknown>;
+}) {
+  const [said, setSaid] = useState("");
+  const [asking, setAsking] = useState(false);
+  const fields = [
+    { id: "apiAvalancheAreas", title: offer.areas, value: areas, onValue: onAreas },
+    { id: "apiAvalancheHeights", title: offer.heights, value: heights, onValue: onHeights },
+  ];
+  return (
+    <>
+      <div className="card" id="apiOwnAvalanche">
+        {fields.map((field) => (
+          <div className="field" key={field.id}>
+            <label htmlFor={field.id}>{field.title}</label>
+            <input
+              type="url"
+              id={field.id}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              value={field.value}
+              onChange={(event) => field.onValue(event.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="foot-note" id="apiAvalancheSaid" role="status">
+        {said || offer.note}
+      </div>
+      <button
+        type="button"
+        className="action"
+        id="apiAddOwnAvalanche"
+        disabled={asking}
+        onClick={async () => {
+          setSaid("");
+          setAsking(true);
+          await onAdd(setSaid);
+          setAsking(false);
+        }}
+      >
+        <Sym name="plus" />
+        {offer.add}
+      </button>
+    </>
+  );
+}
+
 function Details({
   read,
   reading,
@@ -492,6 +554,9 @@ export function withBulletins(read: APIRead | null): APIRead | null {
 export const drawsPlaces = (read: APIRead) =>
   read.points > 0 || (avalancheOf(read.reading) !== null && bulletinRegions(read.answer) > 0);
 
+/** 407 Such a phone refuses bulletins without a point, so their own layer's button is the only one. */
+const onlyOwn = (read: APIRead) => Boolean(read.ownAvalanche) && read.points === 0;
+
 /** 3003: an API read on the phone, its keys guessed there and picked here; 3397 in the phone's three parts. */
 export function APILayer({ start = "" }: { start?: string } = {}) {
   const words = useViewer((state) => state.words);
@@ -501,6 +566,9 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
   const [cookie, setCookie] = useState("");
   const [name, setName] = useState("");
   const [tint, setTint] = useState<string | null>(null);
+  // 407 held here, so a look at another part of the form keeps what was typed
+  const [areas, setAreas] = useState("");
+  const [heights, setHeights] = useState("");
   const [read, setRead] = useState<APIRead | null>(null);
   // 296 the Details layout's steps, replayed by the phone on each read and on adding
   const [ops, setOps] = useState<Record<string, string>[]>([]);
@@ -604,7 +672,27 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
       ) : null}
       {part === "details" ? (
         read && reading ? (
-          <Details read={read} reading={reading} pick={pick} amend={amend} layOut={(query) => void layOut(query)} />
+          <>
+            {read.ownAvalanche ? (
+              <OwnAvalanche
+                offer={read.ownAvalanche}
+                areas={areas}
+                onAreas={setAreas}
+                heights={heights}
+                onHeights={setHeights}
+                onAdd={(refused) =>
+                  addOwnAvalanche(
+                    address.trim(),
+                    { areas: areas.trim(), heights: heights.trim(), name: name.trim() },
+                    refused,
+                  )
+                }
+              />
+            ) : null}
+            {onlyOwn(read) ? null : (
+              <Details read={read} reading={reading} pick={pick} amend={amend} layOut={(query) => void layOut(query)} />
+            )}
+          </>
         ) : (
           <div className="foot-note">{words.apiReadFirst}</div>
         )
@@ -653,16 +741,18 @@ export function APILayer({ start = "" }: { start?: string } = {}) {
           <div className="foot-note" id="apiSaid">
             {read.said}
           </div>
-          <button
-            type="button"
-            className="action"
-            id="addAPI"
-            disabled={!drawsPlaces(read)}
-            onClick={() => void addAPI(address.trim(), reading, name.trim() || read.name, { ...ask, tint })}
-          >
-            <Sym name="plus" />
-            {words.add}
-          </button>
+          {onlyOwn(read) ? null : (
+            <button
+              type="button"
+              className="action"
+              id="addAPI"
+              disabled={!drawsPlaces(read)}
+              onClick={() => void addAPI(address.trim(), reading, name.trim() || read.name, { ...ask, tint })}
+            >
+              <Sym name="plus" />
+              {words.add}
+            </button>
+          )}
         </>
       ) : null}
     </>

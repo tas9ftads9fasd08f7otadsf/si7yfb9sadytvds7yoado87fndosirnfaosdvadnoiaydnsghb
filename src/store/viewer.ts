@@ -1843,10 +1843,18 @@ export function tickServerRow(key: string, pick: ServerPick) {
 }
 
 /** Sends what adds layers; the phone answers with the map, and the adding is over. */
-async function addedBy(asking: (mapID: string) => Promise<Answer<Portable>>): Promise<boolean> {
+async function addedBy(
+  asking: (mapID: string) => Promise<Answer<Portable>>,
+  refused?: (said: string) => void,
+): Promise<boolean> {
   const { mapID } = get();
   if (!mapID) return false;
-  const portable = told(await editing(() => asking(mapID)));
+  const answer = await editing(() => asking(mapID));
+  if (answer && !answer.ok && refused) {
+    refused(answer.said);
+    return false;
+  }
+  const portable = told(answer);
   if (!portable) return false;
   set({ portable, addingPackages: false, packages: null, serviceRead: null });
   void rereadLayerOptions();
@@ -1894,6 +1902,13 @@ export async function readAPI(address: string, reading?: APIReading | null, ask?
 
 export const addAPI = (address: string, reading: APIReading, name: string, ask?: APIAsk) =>
   addedBy((mapID) => backend.addAPI(mapID, address, reading, name, ask));
+
+/** 407 The form that asked shows the phone's words itself, keeping what was typed. */
+export const addOwnAvalanche = (
+  address: string,
+  asked: { areas: string; heights: string; name: string },
+  refused: (said: string) => void,
+) => addedBy((mapID) => backend.addOwnAvalanche(mapID, address, asked), refused);
 
 /** 182 Opens a ticked layer's own page, or closes it back onto the servers. */
 export function tuneServerRow(tuning: { server: Server; row: ServerRow } | null) {

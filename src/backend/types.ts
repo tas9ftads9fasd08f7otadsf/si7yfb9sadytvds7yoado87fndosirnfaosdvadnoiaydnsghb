@@ -354,6 +354,12 @@ export interface Backend {
   addEveryServerLayer(mapID: string, server: string, every: EveryLayer): Promise<Answer<Portable>>;
   readAPI(address: string, reading?: APIReading | null, ask?: APIAsk): Promise<Answer<APIRead>>;
   addAPI(mapID: string, address: string, reading: APIReading, name: string, ask?: APIAsk): Promise<Answer<Portable>>;
+  /** 407 A bulletin address as a layer of its own; blank heights and name are left out. */
+  addOwnAvalanche(
+    mapID: string,
+    address: string,
+    asked: { areas: string; heights: string; name: string },
+  ): Promise<Answer<Portable>>;
   addFile(mapID: string, file: File, system?: string): Promise<Answer<Portable>>;
   readDXF(mapID: string, file: File): Promise<Answer<DXFReading>>;
   /** 67 Edit map's Esri services and each one's page. */
