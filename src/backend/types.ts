@@ -47,6 +47,7 @@ import type {
   PhonePlace,
   Portable,
   RegionList,
+  EveryLayer,
   ServerChange,
   ServerForm,
   FoundServers,
@@ -349,6 +350,8 @@ export interface Backend {
   importServers(file: Blob): Promise<Answer<ServerList>>;
   exportServers(id?: string): Promise<Answer<Saved>>;
   addServerLayers(mapID: string, picks: ServerPick[]): Promise<Answer<Portable>>;
+  /** 406 Every layer of a server that can go one way, as its page's Add every layer to. */
+  addEveryServerLayer(mapID: string, server: string, every: EveryLayer): Promise<Answer<Portable>>;
   readAPI(address: string, reading?: APIReading | null, ask?: APIAsk): Promise<Answer<APIRead>>;
   addAPI(mapID: string, address: string, reading: APIReading, name: string, ask?: APIAsk): Promise<Answer<Portable>>;
   addFile(mapID: string, file: File, system?: string): Promise<Answer<Portable>>;

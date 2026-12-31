@@ -3838,7 +3838,8 @@ const ZBGIS = "0D5E1F00-0000-4000-8000-000000000002";
 const heldServers = () =>
   [...SERVERS, ...phone.addedServers, ...phone.importedServers]
     .filter((server) => !phone.goneServers.has(server.id))
-    .map((server) => ({ ...server, ...phone.serverEdits.get(server.id) }));
+    // 406: as `PeerWebServers.listing(in:)`: each says whether iCloud carries it
+    .map((server) => ({ iCloud: "on", ...server, ...phone.serverEdits.get(server.id) }));
 
 // 187: as `PeerWebServers.Listing` says them, with the login's Ask again rates.
 const COOKIE_AGES = [
@@ -3870,6 +3871,8 @@ const SERVERS = [
     referrer: null,
     login: null,
     rows: [{ kind: "layer", title: "OpenTopoMap", subtitle: "Raster", depth: 0, pick: { server: OSM, layer: "" } }],
+    offeredCredit: { holder: "OpenTopoMap", source_url: "https://tile.opentopomap.org" },
+    every: [{ layers: [""] }],
   },
   {
     id: ZBGIS,
@@ -5039,6 +5042,12 @@ async function answer(request, response) {
       if (name) change.name = name;
       if (url.searchParams.get("symbol")) change.symbol = url.searchParams.get("symbol");
       if (url.searchParams.has("tint")) change.iconTintHex = url.searchParams.get("tint") || undefined;
+      // 406: as `PeerWebServerEditRules.changed`: a blank holder takes the credit away
+      if (url.searchParams.has("credit")) {
+        const credit = JSON.parse(url.searchParams.get("credit"));
+        change.credit = credit.holder.trim() ? credit : undefined;
+      }
+      if (url.searchParams.has("carried")) change.iCloud = url.searchParams.get("carried") === "1" ? "on" : "off";
       phone.serverEdits.set(server.id, change);
       return json(response, listedServers());
     }
@@ -5689,7 +5698,13 @@ async function answer(request, response) {
     // 2966: as `PeerWebServers.add`: each pick in order, a pick naming nothing refused.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
     if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
-    const picks = JSON.parse(url.searchParams.get("picks") || "[]");
+    // 406: `every` names the server and the way, and the phone lists the layers itself
+    const every = heldServers().find((server) => server.id === url.searchParams.get("every"));
+    const way = every?.every?.find((one) => one.take?.id === (url.searchParams.get("take") ?? undefined));
+    if (url.searchParams.has("every") && !way) return send(response, 400, "");
+    const picks = way
+      ? way.layers.map((layer) => ({ server: every.id, layer }))
+      : JSON.parse(url.searchParams.get("picks") || "[]");
     const rows = [...SERVERS, ...phone.addedServers].flatMap((server) => server.rows).filter((row) => row.pick);
     // 3683: a pick may carry the layer page's tuning, which lands on the made layer.
     const names = (pick) => JSON.stringify({ server: pick.server, service: pick.service, layer: pick.layer });

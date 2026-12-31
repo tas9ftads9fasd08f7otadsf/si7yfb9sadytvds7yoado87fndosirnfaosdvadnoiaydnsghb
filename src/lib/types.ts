@@ -1083,6 +1083,32 @@ export interface Server {
   referrer?: string | null;
   /** 187 The page asked for cookies first, as the server form's login rows set it. */
   login?: CookiePreflight | null;
+  /** 406 Whose data its layers say they draw; none where credits are not included. */
+  credit?: ServerCredit | null;
+  /** 406 What the credits' fields start with where none is kept, off the server's own line. */
+  offeredCredit?: ServerCredit | null;
+  /** 406 Whether iCloud carries it, `device` where it carries no servers; absent on the site and older phones. */
+  iCloud?: "on" | "off" | "device";
+  /** 406 The ways to add every layer at once, the best first; absent where not offered. */
+  every?: EveryLayer[];
+}
+
+/** 406 A server's credit as `maps.json` names its fields. */
+export interface ServerCredit {
+  holder: string;
+  work?: string | null;
+  license?: string | null;
+  license_url?: string | null;
+  source_url?: string | null;
+  changes?: string | null;
+  /** False for a source credited without its ©. */
+  copyright?: boolean | null;
+}
+
+/** 406 The layers one way takes, by their ids; no way off Esri. */
+export interface EveryLayer {
+  take?: { id: string; title: string; explains: string } | null;
+  layers: string[];
 }
 
 /** 189 From a website: a service the page uses that can be saved as a server; header values stay on the phone. */
@@ -1168,6 +1194,9 @@ export interface ServerChange {
   name?: string;
   symbol?: string;
   tintHex?: string;
+  /** 406 A blank holder takes the credit away. */
+  credit?: ServerCredit;
+  carried?: boolean;
 }
 
 export interface AddressReading {

@@ -2103,6 +2103,21 @@ describe("WebBackend's servers", () => {
     expect(saves.mock.calls[0]![0].map((each) => each.recordType)).toContain("CD_SharedMapChange");
   });
 
+  // 406 the site has no route to list them, so each goes as a pick
+  it("takes every layer of a server the way asked", async () => {
+    const { backend, core } = holding();
+    const take = { id: "image", title: "Image", explains: "" };
+    expect((await backend.addEveryServerLayer(TATRAS, "S1", { take, layers: ["0", "1"] })).ok).toBe(true);
+    await backend.addEveryServerLayer(TATRAS, "S2", { layers: [""] });
+    expect(vi.mocked(core.serverLayers).mock.calls.map((call) => call[2])).toEqual([
+      [
+        { server: "S1", layer: "0", take: "image" },
+        { server: "S1", layer: "1", take: "image" },
+      ],
+      [{ server: "S2", layer: "" }],
+    ]);
+  });
+
   it("says why layers were not taken, or that there is no such map, and adds nothing", async () => {
     const no = holding({ taken: () => ({ refused: "notTaken", status: 409, said: "Already there" }) });
     expect(await no.backend.addServerLayers(TATRAS, [])).toEqual({ ok: false, status: 409, said: "Already there" });

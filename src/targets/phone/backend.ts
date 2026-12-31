@@ -271,8 +271,14 @@ export const backend: Backend = {
   sendLayerToServers: (mapID, layerID) =>
     editing(`${ROOT}/maps/${mapID}/send-layer-to-servers?${new URLSearchParams({ layer: layerID })}`),
   findServers: (page) => editing(`${ROOT}/find-servers?${new URLSearchParams({ page })}`, "GET"),
-  editServer: (id, { name, symbol, tintHex }) => {
-    const asked = Object.entries({ name, symbol, tint: tintHex }).filter(([, value]) => value !== undefined);
+  editServer: (id, { name, symbol, tintHex, credit, carried }) => {
+    const asked = Object.entries({
+      name,
+      symbol,
+      tint: tintHex,
+      credit: credit && JSON.stringify(credit),
+      carried: carried === undefined ? undefined : carried ? "1" : "0",
+    }).filter(([, value]) => value !== undefined);
     return editing(`${ROOT}/servers/${id}/edit?${new URLSearchParams(asked as [string, string][])}`);
   },
   duplicateServer: (id) => editing(`${ROOT}/servers/${id}/duplicate`),
@@ -345,6 +351,12 @@ export const backend: Backend = {
     editing(id ? `${ROOT}/servson?${new URLSearchParams({ server: id })}` : `${ROOT}/servson`, "GET", undefined, saved),
   addServerLayers: (mapID, picks) =>
     editing(`${ROOT}/maps/${mapID}/add-server-layers?${new URLSearchParams({ picks: JSON.stringify(picks) })}`),
+
+  // 406 the phone lists the layers itself: a long list would not fit the 32 KB a request's head may have
+  addEveryServerLayer: (mapID, server, { take }) =>
+    editing(
+      `${ROOT}/maps/${mapID}/add-server-layers?${new URLSearchParams({ every: server, ...(take ? { take: take.id } : {}) })}`,
+    ),
 
   readAPI(address, reading, ask) {
     const query = new URLSearchParams({ address, ...apiAskQuery(ask) });
