@@ -289,6 +289,25 @@ describe.skipIf(!ASKED && !existsSync(MODULE))("the real riki-core.wasm on recor
     if ("refused" in added) throw new Error(`riki_apply refused ${added.refused}`);
     expect(added.history).toBeTruthy();
     expect(core.serverLayers(layered, "nothing", [])).toMatchObject({ refused: "noSuchMap" });
+    // 406 every layer at once: the whole tileset first, then the one typed in
+    const every = grown.servers.find((each) => each.id === id)!.every;
+    expect(every).toEqual([{ layers: ["", layer] }]);
+    const picks = every![0]!.layers.map((each) => ({ server: id, layer: each }));
+    const all = core.serverLayers(layered, TATRAS, picks);
+    if ("refused" in all) throw new Error(`riki_server_layers refused ${all.refused} ${all.said}`);
+    expect(all.layers).toHaveLength(2);
+    // 406 what the site shows of a credit, and that iCloud's choice stays the phone's to say
+    const credit = { holder: "Example Maps", license: "CC BY 4.0" };
+    const credited = core.servers({
+      rows: held,
+      action: "edit",
+      server: id,
+      query: { credit: JSON.stringify(credit) },
+    });
+    if ("refused" in credited) throw new Error(`the credit was refused ${credited.refused}`);
+    const shown = credited.servers.find((each) => each.id === id)!;
+    expect(shown.credit).toMatchObject(credit);
+    expect(shown.iCloud).toBeUndefined();
     const trimmed = core.servers({ rows: layered, action: "remove-layer", server: id, query: { layer } });
     expect(trimmed).toMatchObject({ write: [{ entity: "ServerRecord" }] });
     const file = core.serverFile(held, id);

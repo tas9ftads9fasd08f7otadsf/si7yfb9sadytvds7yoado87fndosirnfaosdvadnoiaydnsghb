@@ -40,8 +40,13 @@ const changing = (listing) => `(request) => {
 
 /** The site signed in with the fixture's server rows in the account's mirror zone. */
 async function open(page, { answers, path = "./" } = {}) {
+  const { core } = await loadAccount();
+  await answerCoreWith(page, "riki_servers", changing(core.riki_servers));
+  return signedIn(page, answers, path);
+}
+
+async function signedIn(page, answers, path = "./") {
   const account = await loadAccount();
-  await answerCoreWith(page, "riki_servers", changing(account.core.riki_servers));
   const cloud = await mockCloud(page, { signedIn: true, answers: { ...account.core, ...answers } });
   for (const record of account.serverRecords) cloud.add("private", ZONE, record);
   await page.goto(path);
@@ -207,4 +212,36 @@ test("with no saved server, Maps says so and still offers import", async ({ page
   await page.locator("#railServers").click();
   await expect(page.locator("#serverCards")).toContainText("No server saved yet.");
   await expect(page.locator("#serverCardsImport")).toBeVisible();
+});
+
+// 406: the site shows a credit but keeps no change of it, which only the phone carries into the maps' layers
+test("a server's credits are read, and every layer joins a map the way picked", async ({ page }) => {
+  const { core } = await loadAccount();
+  const servers = structuredClone(core.riki_servers);
+  const esri = servers.servers.find((each) => each.id === ESRI);
+  esri.credit = { holder: "Example Roads", license: "CC BY 4.0" };
+  esri.every = [
+    { take: { id: "image", title: "Image", explains: "A picture." }, layers: ["0", "1"] },
+    { take: { id: "live", title: "Live", explains: "Asked as the map moves." }, layers: ["0"] },
+  ];
+  const calls = await recordCoreCalls(page, ["riki_server_layers"]);
+  // the site reads the map again from the rows it saved
+  const { id } = core.riki_add_layer.write[0];
+  await answerCoreWith(page, "riki_map", `({ rows }) => {
+    const isSaved = rows.some((each) => each.id === ${JSON.stringify(id)});
+    return isSaved ? ${JSON.stringify(core.riki_add_layer.map)} : ${JSON.stringify(core.riki_map)};
+  }`);
+  await answerCoreWith(page, "riki_servers", `() => (${JSON.stringify(servers)})`);
+  const { cloud } = await signedIn(page, { riki_apply: core.riki_add_layer });
+  await openServer(page, ESRI, "General");
+  await expect(page.locator("#serverCredits")).toContainText("Example Roads");
+  await expect(page.locator("#serverCredits input")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Sharing" }).click();
+  await expect(page.locator("#serverICloud")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Layers" }).click();
+  await page.locator('#serverEveryTakes [data-take="live"]').click();
+  await page.locator('#serverAddEvery [data-every-map]:not([data-every-map="new"])').first().click();
+  await expect.poll(() => modifies(cloud).length).toBe(1);
+  expect((await calls())[0].request.picks).toEqual([{ server: ESRI, layer: "0", take: "live" }]);
+  await expect(page.locator("#serverEverySaid")).toHaveText("Layers added to “High Tatras”: 1.");
 });
