@@ -1070,7 +1070,8 @@ function sampleMaps() {
   const at = (daysAgo, month, day) => {
     const when = new Date();
     if (daysAgo != null) when.setDate(when.getDate() - daysAgo);
-    else when.setMonth(month, day);
+    // last year's, or the day is still to come for most of the year
+    else when.setFullYear(when.getFullYear() - 1, month, day);
     when.setHours(12, 0, 0, 0);
     return Math.floor(when.getTime() / 1000);
   };
