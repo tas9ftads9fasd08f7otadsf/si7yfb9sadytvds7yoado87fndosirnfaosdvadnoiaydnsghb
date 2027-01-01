@@ -82,6 +82,13 @@ describe.skipIf(!ASKED && !existsSync(MODULE))("the real riki-core.wasm on recor
     expect(removed.map.styles![0]!.previewPicture ?? null).toBeNull();
   });
 
+  // 408 the site's module trapped counting a layer's Details blocks, which ICU data would format
+  it.each([TATRAS, BESKYDY, DOPRAVA])("lists every layer's options of %s", async (id) => {
+    const { core } = await realCore();
+    const listing = core.layerOptions(await rows(), id, {}) as unknown as { layers: unknown[] };
+    expect(listing.layers.length).toBeGreaterThan(0);
+  });
+
   it("lists every map with a payload in rank order, with its layers top first and whose it is", async () => {
     const { core } = await realCore();
     const device = core.maps(await rows());
