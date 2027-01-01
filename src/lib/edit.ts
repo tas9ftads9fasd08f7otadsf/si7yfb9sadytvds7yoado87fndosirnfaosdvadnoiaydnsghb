@@ -43,6 +43,8 @@ export type Edit =
   | { kind: "category"; category: string }
   // 118: the phone asks its person for Face ID before it locks or unlocks.
   | { kind: "lock"; locked: boolean }
+  // 408 Edit map's Carried by iCloud.
+  | { kind: "iCloud"; carried: boolean }
   // The Options panel's and the Details layout's rows are described by the phone, keys and all.
   | { kind: "layerOptions"; fields: Record<string, string> }
   | { kind: "layerDetails"; fields: Record<string, string> };
@@ -158,6 +160,8 @@ export function queryOf(edit: Edit): Record<string, string> {
       return { category: edit.category };
     case "lock":
       return { lock: edit.locked ? "1" : "0" };
+    case "iCloud":
+      return { iCloud: edit.carried ? "1" : "0" };
     case "layerOptions":
     case "layerDetails":
       return edit.fields;

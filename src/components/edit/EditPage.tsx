@@ -16,6 +16,7 @@ import {
 import { CommitField } from "../ui/CommitField";
 import { Sym } from "../ui/Sym";
 import { Availability } from "./Availability";
+import { CarriedByCloud } from "./CarriedByCloud";
 import { RepositoryCard } from "../RepositoryOrigin";
 import { Category } from "./Category";
 import { CoverageCard } from "./CoverageCard";
@@ -105,6 +106,7 @@ function EditFields() {
     case "sharing":
       return (
         <>
+          {switches?.iCloud ? <CarriedByCloud row={switches.iCloud} /> : null}
           <People />
           <History />
           <Publish />

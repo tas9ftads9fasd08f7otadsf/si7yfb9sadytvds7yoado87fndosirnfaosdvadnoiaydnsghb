@@ -540,10 +540,14 @@ function Section({ section, scoped }: { section: OptionSection; scoped: Scoped }
   if (section.kind === "switch") {
     return (
       <div className="row">
-        <span className="words">{section.label}</span>
+        <span className="words">
+          {section.label}
+          {section.detail ? <small>{section.detail}</small> : null}
+        </span>
         <Switch
           isOn={section.isOn === true}
           label={section.label ?? ""}
+          isLocked={section.isLocked}
           onChange={(isOn) => setDrawn(scoped({ [key]: isOn ? "1" : "0" }))}
         />
       </div>
