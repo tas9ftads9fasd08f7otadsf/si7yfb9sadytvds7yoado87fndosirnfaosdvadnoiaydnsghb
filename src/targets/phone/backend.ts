@@ -401,6 +401,16 @@ export const backend: Backend = {
     const query = new URLSearchParams({ template, ...(tileSize ? { tileSize: String(tileSize) } : {}) });
     return editing(`${ROOT}/maps/${mapID}/add-tiles?${query}`);
   },
+  readGP: (address) => editing(`${ROOT}/read-gp?${new URLSearchParams({ address })}`, "GET"),
+  runGP: (mapID, address, task, values, point) => {
+    const query = new URLSearchParams({ address, task, values: JSON.stringify(values) });
+    if (point) {
+      query.set("lon", String(point[0]));
+      query.set("lat", String(point[1]));
+    }
+    return editing(`${ROOT}/maps/${mapID}/run-gp?${query}`);
+  },
+  gpJob: (mapID, job) => editing(`${ROOT}/maps/${mapID}/run-gp?${new URLSearchParams({ job })}`, "GET"),
   addServiceLayers: (mapID, address, picks, kind) =>
     editing(
       `${ROOT}/maps/${mapID}/add-service-layers?${new URLSearchParams({

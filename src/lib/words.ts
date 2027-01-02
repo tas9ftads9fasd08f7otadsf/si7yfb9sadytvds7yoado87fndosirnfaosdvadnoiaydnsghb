@@ -375,6 +375,8 @@ export const ENGLISH = {
   tileSize: "Tile size",
   tileSizeTested: "As tested",
   tileSizeNote: "It is measured from a tile; pick one only if the map looks blurred or tiny.",
+  gpLost: "The connection to the phone was lost. Look at the map later: the task may still add its layer.",
+  gpSlow: "The task is still running. Its layer joins the map if it finishes.",
   files: "Files",
   chooseFile: "Choose a file",
   dxfCoordinates: "Coordinates",

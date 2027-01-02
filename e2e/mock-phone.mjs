@@ -928,6 +928,44 @@ function send(response, status, body, type = "text/plain; charset=utf-8", header
 const json = (response, value, headers = {}) =>
   send(response, 200, JSON.stringify(value), "application/json", { "Cache-Control": "no-store", ...headers });
 
+const gpJobs = new Map();
+const GP_LISTING = {
+  name: "Tools",
+  headline: "GPServer · 2 tasks",
+  footnote: "Pick one task.",
+  title: "Tasks",
+  running: "Running…",
+  picked: "Reach",
+  tasks: [
+    {
+      name: "Reach",
+      title: "Reach",
+      line: "1 settings · runs in the background",
+      summary: "",
+      pointNote: "It works from one point: the map's centre when you add it.",
+      inputs: [
+        {
+          name: "far",
+          title: "Distance",
+          kind: "text",
+          required: true,
+          value: "500",
+          placeholder: "Required",
+          choices: [],
+        },
+      ],
+    },
+    {
+      name: "Report",
+      title: "Report",
+      line: "It produces GPString, which is not a map.",
+      summary: "",
+      refusal: "It produces GPString, which is not a map.",
+      inputs: [],
+    },
+  ],
+};
+
 const FOLDER_SYMBOLS = ["square.stack", "folder", "tray.full"];
 
 function shelve(asked) {
@@ -5002,6 +5040,7 @@ async function answer(request, response) {
         edits: true,
         direct: phone.direct === true,
         tileSizes: [256, 512],
+        geoprocessing: true,
       },
       headers,
     );
@@ -5122,6 +5161,14 @@ async function answer(request, response) {
     if (!asked && !/\/WMSServer(\?|$)/i.test(address)) return json(response, { kind: "direct", rows: [] });
     if (address.includes("silent")) return send(response, 409, "That WMS did not say what it publishes.");
     return json(response, WMS_READING);
+  }
+  if (parts[2] === "read-gp" && parts.length === 3) {
+    // 412: as `PeerWebGeoprocessing.readAnswer`.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const address = url.searchParams.get("address") || "";
+    if (address.includes("silent")) return send(response, 409, "That GPServer did not say what tasks it publishes.");
+    return json(response, GP_LISTING);
   }
   if (parts[2] === "look-address" && parts.length === 3) {
     // 241: as `PeerWebAddressFile.look`: a .pmtiles streams, an .mbtiles does not.
@@ -6074,6 +6121,25 @@ async function answer(request, response) {
     });
     each.revision += 1;
     return json(response, portable(each));
+  }
+  if (parts[4] === "run-gp") {
+    // 412: a job is started, then asked about; it runs for one ask before it ends.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (method === "POST") {
+      const job = randomUUID();
+      gpJobs.set(job, { fails: url.searchParams.get("values").includes("fail"), asks: 0 });
+      return json(response, { job });
+    }
+    const run = gpJobs.get(url.searchParams.get("job"));
+    if (!run) return send(response, 410, "The phone forgot that run");
+    run.asks += 1;
+    if (run.asks < 2) return json(response, { state: "running" });
+    if (run.fails) return json(response, { state: "failed", said: "The job did not finish." });
+    const id = randomUUID().toUpperCase();
+    each.layers.push({ id, name: GP_LISTING.name, kind: "Files on this device", symbol: "folder", isEnabled: true });
+    each.revision += 1;
+    return json(response, { state: "done", layer: id });
   }
   if (method === "POST" && parts[4] === "add-tiles") {
     // 2964: as `PeerWebAddTiles` answers: checked, then read, then added under its host's name.
