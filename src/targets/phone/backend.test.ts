@@ -669,3 +669,44 @@ describe("The phone's avalanche offer", () => {
     expect(String((fetcher.mock.calls as unknown as [string][])[0]![0]).split("/packages")[1]).toBe(query);
   });
 });
+
+// 412 the queries `PeerWebGeoprocessing` reads
+describe("The phone's geoprocessing", () => {
+  afterEach(() => {
+    backend.useToken(() => null);
+    vi.unstubAllGlobals();
+  });
+
+  const asking = async (ask: () => Promise<unknown>) => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await ask();
+    const [path, init] = (fetcher.mock.calls as unknown as [string, RequestInit][])[0]!;
+    return { url: new URL(path, "http://phone"), method: init.method };
+  };
+
+  it("reads a service, starts a run and asks about its job", async () => {
+    const address = "https://gp.test/T/GPServer";
+    const read = await asking(() => backend.readGP!(address));
+    expect([read.method, read.url.pathname]).toEqual(["GET", "/riki/v1/read-gp"]);
+    expect(read.url.searchParams.get("address")).toBe(address);
+    const run = await asking(() => backend.runGP!("M", address, "Reach", { far: "5 & 6" }, [17.1, 48.1]));
+    expect([run.method, run.url.pathname]).toEqual(["POST", "/riki/v1/maps/M/run-gp"]);
+    expect(Object.fromEntries(run.url.searchParams)).toEqual({
+      address,
+      task: "Reach",
+      values: '{"far":"5 & 6"}',
+      lon: "17.1",
+      lat: "48.1",
+    });
+    const job = await asking(() => backend.gpJob!("M", "j1"));
+    expect([job.method, job.url.search]).toEqual(["GET", "?job=j1"]);
+  });
+
+  it("sends no point where the task takes none", async () => {
+    const run = await asking(() => backend.runGP!("M", "a", "T", {}));
+    expect(run.url.searchParams.has("lon")).toBe(false);
+    expect(run.url.searchParams.has("lat")).toBe(false);
+  });
+});

@@ -36,6 +36,7 @@ import {
   loadPackages,
   loadServers,
   offers,
+  stopGP,
   tickCopy,
   tickPackage,
   tickServerRow,
@@ -51,6 +52,7 @@ import { formatBytes } from "./Offline";
 import { APILayer } from "./APILayer";
 import { AvalancheLayer } from "./AvalancheLayer";
 import { StationsLayer } from "./StationsLayer";
+import { Geoprocessing } from "./Geoprocessing";
 import { ServerLayerPage } from "./ServerLayerPage";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
@@ -96,6 +98,8 @@ function TileAddress() {
   const words = useViewer((state) => state.words);
   const [address, setAddress] = useState(() => useArrival.getState().address);
   const [works, setWorks] = useState<string | null>(null);
+  // 412 leaving the page ends the asking about a geoprocessing run
+  useEffect(() => stopGP, []);
   const camera = mapControl()?.camera();
   const preview = camera ? tileAt(address.trim(), camera.lng, camera.lat, 14) : null;
   useEffect(() => {
@@ -993,6 +997,7 @@ export function AddLayer({ source }: { source: AddSource }) {
         <>
           <TileAddress />
           {hasRead ? <ServiceLayers /> : null}
+          <Geoprocessing />
         </>
       );
     case "wms":

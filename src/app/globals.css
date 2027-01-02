@@ -1436,7 +1436,9 @@ label.action:has(+ .file-input:focus-visible) {
   resize: vertical;
   min-height: 54px;
 }
-.card.options .field input[type="url"] {
+.card.options .field input[type="url"],
+.card.options#gpFields .field input[type="text"],
+.card.options#gpFields .field select {
   width: 100%;
   font: inherit;
   padding: 5px 8px;

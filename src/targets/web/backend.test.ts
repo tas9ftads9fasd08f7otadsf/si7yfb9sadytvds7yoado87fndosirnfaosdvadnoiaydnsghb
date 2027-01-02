@@ -2176,3 +2176,11 @@ describe("WebBackend's servers", () => {
     }
   });
 });
+
+// 412 the site's core has no network of its own, so it offers no geoprocessing
+describe("The site's geoprocessing", () => {
+  it("is not offered", () => {
+    const { backend } = stack();
+    expect([backend.readGP, backend.runGP, backend.gpJob]).toEqual([undefined, undefined, undefined]);
+  });
+});

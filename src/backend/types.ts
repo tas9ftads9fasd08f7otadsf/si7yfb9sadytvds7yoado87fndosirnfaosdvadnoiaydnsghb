@@ -51,6 +51,8 @@ import type {
   ServerChange,
   ServerForm,
   FoundServers,
+  GPJob,
+  GPListing,
   ServerLayerPage,
   ServerLook,
   ServerLayerTyped,
@@ -371,6 +373,17 @@ export interface Backend {
   readAddress(address: string, kind?: ServiceKind): Promise<Answer<{ kind: string }>>;
   /** 338 `near` is where the map looks, `[longitude, latitude]`; the site reads its tiles there. */
   addTiles(mapID: string, template: string, near?: [number, number]): Promise<Answer<Portable>>;
+  /** 412 Only a phone runs geoprocessing; the site's core has no network of its own. */
+  readGP?(address: string): Promise<Answer<GPListing>>;
+  /** 412 Starts a run and answers its job; `point` is `[longitude, latitude]`. */
+  runGP?(
+    mapID: string,
+    address: string,
+    task: string,
+    values: Record<string, string>,
+    point?: [number, number],
+  ): Promise<Answer<{ job: string }>>;
+  gpJob?(mapID: string, job: string): Promise<Answer<GPJob>>;
   addServiceLayers(mapID: string, address: string, picks: string[], kind?: ServiceKind): Promise<Answer<Portable>>;
   /** 241 An archive's kind and size, read from its first bytes before it is fetched. */
   lookAddress(address: string): Promise<Answer<AddressLook>>;

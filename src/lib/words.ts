@@ -371,6 +371,8 @@ export const ENGLISH = {
   layerOptions: "Options",
   export: "Export",
   tileURL: "Tile URL",
+  gpLost: "The connection to the phone was lost. Look at the map later: the task may still add its layer.",
+  gpSlow: "The task is still running. Its layer joins the map if it finishes.",
   files: "Files",
   chooseFile: "Choose a file",
   dxfCoordinates: "Coordinates",
