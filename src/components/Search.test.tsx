@@ -123,15 +123,15 @@ describe("the phone's places search", () => {
     setMapControl(null);
   });
 
-  // 129
-  it("asks with the centre of the map and no password, and lists the map's data apart from the places", async () => {
+  // 129, 418 the key the browser holds goes along
+  it("asks with the centre of the map and the key, and lists the map's data apart from the places", async () => {
     useViewer.setState({ editToken: "t" });
     const fetcher = phoneSays((path) => path.endsWith("/search") ? places([hut, poprad]) : new Response("", { status: 500 }));
     render(<SearchResults />);
     await typeIn("rys");
     const [[url, init]] = asked(fetcher, "/riki/v1/maps/a/search") as [[string, RequestInit | undefined]];
     expect(Object.fromEntries(new URL(url, "http://phone").searchParams)).toEqual({ q: "rys", lat: "49.18000", lon: "20.08000" });
-    expect(init?.headers).toBeUndefined();
+    expect(init?.headers).toEqual({ Authorization: "Bearer t" });
     expect(asked(fetcher, "/riki/v1/start-places")).toHaveLength(0);
     const data = screen.getByRole("group", { name: "In this map's data" });
     expect(data.textContent).toContain("Chata pod Rysmi");

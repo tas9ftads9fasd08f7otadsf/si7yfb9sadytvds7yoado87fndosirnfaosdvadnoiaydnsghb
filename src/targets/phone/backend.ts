@@ -22,6 +22,15 @@ async function answered<T>(answer: Response, read: (answer: Response) => Promise
   return { ok: true, value: await read(answer) };
 }
 
+/** 418 A read the key widens, asked again if the key changed while it was out. */
+async function keyed<T>(ask: (headers?: Record<string, string>) => Promise<T>): Promise<T> {
+  for (;;) {
+    const key = token();
+    const answer = await ask(key ? { Authorization: `Bearer ${key}` } : undefined);
+    if (token() === key) return answer;
+  }
+}
+
 const stationChartsPath = (mapID: string, offer: StationChartsOffer, asked: Record<string, string>) =>
   `${ROOT}/maps/${mapID}/station-charts?${new URLSearchParams({ layer: offer.layer, station: offer.station, ...asked })}`;
 
@@ -164,8 +173,8 @@ export const backend: Backend = {
   // 76 The phone is asked again on its heartbeat.
   onChanged: () => () => {},
 
-  maps: () => readJSON(`${ROOT}/device`),
-  map: (id) => readJSON(`${ROOT}/maps/${id}`),
+  maps: () => keyed((headers) => readJSON(`${ROOT}/device`, headers)),
+  map: (id) => keyed((headers) => readJSON(`${ROOT}/maps/${id}`, headers)),
 
   async style(ask) {
     const query = new URLSearchParams({
@@ -178,10 +187,8 @@ export const backend: Backend = {
     if (ask.revision != null) query.set("rev", String(ask.revision));
     if (ask.direct) query.set("direct", "1");
     // 416 the phone draws its own layers only for the key, sent to no address but its own
-    const key = token();
-    const headers = key ? { Authorization: `Bearer ${key}` } : undefined;
     const path = `${ROOT}/maps/${ask.mapID}/style?${query.toString()}`;
-    return answered(await fetch(path, { cache: "no-store", headers }), json);
+    return keyed(async (headers) => answered(await fetch(path, { cache: "no-store", headers }), json));
   },
 
   change(mapID, styleID, edit) {
@@ -506,13 +513,13 @@ export const backend: Backend = {
       size: ask.size.join(","),
     });
     if (ask.styleID) query.set("style", ask.styleID);
-    return readJSON(`${ROOT}/maps/${mapID}/identify?${query}`);
+    return keyed((headers) => readJSON(`${ROOT}/maps/${mapID}/identify?${query}`, headers));
   },
 
   details(mapID, layerID, values, preview) {
     const query = new URLSearchParams({ layer: layerID, values: JSON.stringify(values) });
     if (preview) query.set("preview", "1");
-    return readJSONIfAny(`${ROOT}/maps/${mapID}/details?${query}`);
+    return keyed((headers) => readJSONIfAny(`${ROOT}/maps/${mapID}/details?${query}`, headers));
   },
 
   // 345
@@ -527,10 +534,12 @@ export const backend: Backend = {
       query.set("lat", near.lat.toFixed(5));
       query.set("lon", near.lng.toFixed(5));
     }
-    const answer = await fetch(`${ROOT}/maps/${mapID}/search?${query}`, { cache: "no-store" });
-    if (answer.status === 404) return null;
-    if (!answer.ok) throw new Error(await answer.text());
-    return ((await answer.json()) as { places?: PhonePlace[] }).places ?? [];
+    return keyed(async (headers) => {
+      const answer = await fetch(`${ROOT}/maps/${mapID}/search?${query}`, { cache: "no-store", headers });
+      if (answer.status === 404) return null;
+      if (!answer.ok) throw new Error(await answer.text());
+      return ((await answer.json()) as { places?: PhonePlace[] }).places ?? [];
+    });
   },
 
   phoneLocation: () => readJSON(`${ROOT}/location`),
