@@ -177,7 +177,11 @@ export const backend: Backend = {
     if (ask.styleID) query.set("styleID", ask.styleID);
     if (ask.revision != null) query.set("rev", String(ask.revision));
     if (ask.direct) query.set("direct", "1");
-    return answered(await fetch(`${ROOT}/maps/${ask.mapID}/style?${query.toString()}`, { cache: "no-store" }), json);
+    // 416 the phone draws its own layers only for the key, sent to no address but its own
+    const key = token();
+    const headers = key ? { Authorization: `Bearer ${key}` } : undefined;
+    const path = `${ROOT}/maps/${ask.mapID}/style?${query.toString()}`;
+    return answered(await fetch(path, { cache: "no-store", headers }), json);
   },
 
   change(mapID, styleID, edit) {
@@ -188,6 +192,8 @@ export const backend: Backend = {
 
   newMap: (name) => editing(`${ROOT}/new-map?${new URLSearchParams({ name })}`),
   importMap: async (file) => editing(`${ROOT}/new-map`, "POST", await file.arrayBuffer()),
+  builtInMaps: () => editing(`${ROOT}/built-in-maps`, "GET"),
+  addBuiltInMap: (id) => editing(`${ROOT}/new-map?${new URLSearchParams({ builtIn: id })}`),
   exportMap: (id) => editing(`${ROOT}/maps/${id}/mapson`, "GET", undefined, saved),
   duplicateMap: (id) => editing(`${ROOT}/maps/${id}/duplicate`),
   deleteMap: (id, name) =>
@@ -258,6 +264,10 @@ export const backend: Backend = {
   otherLayers: (mapID) => editing(`${ROOT}/maps/${mapID}/other-layers`, "GET"),
   addCopies: (mapID, layers) =>
     editing(`${ROOT}/maps/${mapID}/add-copies?${new URLSearchParams({ layers: layers.join(",") })}`),
+  addSavedLayer: (mapID, folders) =>
+    editing(`${ROOT}/maps/${mapID}/add-built-in?${new URLSearchParams({ kind: "saved", folders })}`),
+  addSharedPlaces: (mapID, name, symbol, kinds) =>
+    editing(`${ROOT}/maps/${mapID}/add-shared-places?${new URLSearchParams({ name, symbol, kinds: kinds.join(",") })}`),
   servers: () => editing(`${ROOT}/servers`, "GET"),
   addServer: (kind, address, name, found) =>
     editing(
@@ -395,7 +405,20 @@ export const backend: Backend = {
     editing(`${ROOT}/maps/${mapID}/esri-service?${new URLSearchParams(esriQueryOf(serviceID, asked))}`),
   readAddress: (address, kind) =>
     editing(`${ROOT}/read-address?${new URLSearchParams({ address, ...(kind ? { kind } : {}) })}`, "GET"),
-  addTiles: (mapID, template) => editing(`${ROOT}/maps/${mapID}/add-tiles?${new URLSearchParams({ template })}`),
+  addTiles: (mapID, template, _near, tileSize) => {
+    const query = new URLSearchParams({ template, ...(tileSize ? { tileSize: String(tileSize) } : {}) });
+    return editing(`${ROOT}/maps/${mapID}/add-tiles?${query}`);
+  },
+  readGP: (address) => editing(`${ROOT}/read-gp?${new URLSearchParams({ address })}`, "GET"),
+  runGP: (mapID, address, task, values, point) => {
+    const query = new URLSearchParams({ address, task, values: JSON.stringify(values) });
+    if (point) {
+      query.set("lon", String(point[0]));
+      query.set("lat", String(point[1]));
+    }
+    return editing(`${ROOT}/maps/${mapID}/run-gp?${query}`);
+  },
+  gpJob: (mapID, job) => editing(`${ROOT}/maps/${mapID}/run-gp?${new URLSearchParams({ job })}`, "GET"),
   addServiceLayers: (mapID, address, picks, kind) =>
     editing(
       `${ROOT}/maps/${mapID}/add-service-layers?${new URLSearchParams({

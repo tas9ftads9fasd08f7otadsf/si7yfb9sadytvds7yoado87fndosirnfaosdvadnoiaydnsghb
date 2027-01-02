@@ -47,7 +47,7 @@ function arrive(feature: "addFile" | "addLayer", arrival: Omit<Arrival, "count">
   set({ count: get().count + 1, ...arrival });
   const { addingPackages, switcherOpen } = useViewer.getState();
   if (switcherOpen) showSwitcher(false);
-  useViewer.setState({ serviceRead: null });
+  useViewer.setState({ serviceRead: null, gpRead: null });
   if (!addingPackages) toggleAddingPackages();
 }
 

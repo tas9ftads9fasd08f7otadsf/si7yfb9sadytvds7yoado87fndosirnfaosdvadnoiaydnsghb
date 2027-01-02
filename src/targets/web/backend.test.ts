@@ -1681,6 +1681,41 @@ describe("WebBackend's added layers", () => {
     expect((records as { recordChangeTag?: string }[])[0]!.recordChangeTag).toBeUndefined();
   });
 
+  // 411 a module from before refuses the empty address and one without the call throws
+  it("offers the tile sizes its core answers, and none from a core that answers none", async () => {
+    const asks: TilesAsk[] = [];
+    const sizes = (answer: () => TilesRead) =>
+      stack({
+        reach: hosts(),
+        tiles: (ask) => {
+          asks.push(structuredClone(ask));
+          return answer();
+        },
+      }).backend.tileSizes!();
+    expect(await sizes(() => ({ kind: "options", tileSizes: [256, 512] }))).toEqual([256, 512]);
+    expect(asks).toEqual([{ address: "", options: true, answers: [] }]);
+    expect(await sizes(() => ({ refused: "unreadable", status: 409 }))).toEqual([]);
+    const missing = () => {
+      throw new Error("riki-core.wasm has no riki_read_tiles yet");
+    };
+    expect(await sizes(missing)).toEqual([]);
+  });
+
+  // 411
+  it("hands the core the picked tile size with each tile it asks about", async () => {
+    const asks: TilesAsk[] = [];
+    const { backend } = stack({
+      reach: hosts(),
+      tiles: (ask) => {
+        asks.push(structuredClone(ask));
+        return { kind: "layer", layer: { id: "L9" } };
+      },
+    });
+    await backend.addTiles(TATRAS, template, undefined, 512);
+    await backend.addTiles(TATRAS, template);
+    expect(asks.map((ask) => ask.tileSize)).toEqual([512, undefined]);
+  });
+
   // 338 bug: the site sent riki_add_layer a tile address, which the real core refuses as badRows
   it("fetches each tile the core names and asks again with all of them, then adds the layer", async () => {
     const asks: TilesAsk[] = [];
@@ -2174,5 +2209,13 @@ describe("WebBackend's servers", () => {
     ]) {
       await expect(call()).rejects.toBeInstanceOf(CoreNotReady);
     }
+  });
+});
+
+// 412 the site's core has no network of its own, so it offers no geoprocessing
+describe("The site's geoprocessing", () => {
+  it("is not offered", () => {
+    const { backend } = stack();
+    expect([backend.readGP, backend.runGP, backend.gpJob]).toEqual([undefined, undefined, undefined]);
   });
 });

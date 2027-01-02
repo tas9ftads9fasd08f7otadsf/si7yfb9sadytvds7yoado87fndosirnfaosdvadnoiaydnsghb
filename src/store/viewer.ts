@@ -11,6 +11,7 @@ import { BY_NAME } from "@/lib/places";
 import { type EditTab, type Route, type ServerLayerKey, type ServerPart, mapOf, pathOf, readRoute } from "@/lib/route";
 import type { RegionOffer } from "@/lib/region";
 import type {
+  BuiltInMap,
   AddressFileKind,
   AddressLook,
   ServiceKind,
@@ -56,6 +57,7 @@ import type {
   ServerRow,
   ServerTune,
   ServiceRead,
+  GPRead,
   Loading,
   OptionSection,
   SavedChange,
@@ -110,6 +112,10 @@ export interface ViewerState {
   edits: boolean;
   /** The phone lets a browser load tiles from their source. */
   directAllowed: boolean;
+  /** 411 The tile sizes Add layer may name; none where the phone or the core takes none. */
+  tileSizes: number[];
+  /** 413 The phone answers which built-in maps it adds. */
+  builtInOffered: boolean;
   /** This browser's choice to do so, kept between visits. */
   tilesDirect: boolean;
   viewers: number | null;
@@ -162,6 +168,10 @@ export interface ViewerState {
   /** 182 The ticked layer whose own page is open, as the app's sliders open it. */
   serverTuning: { server: Server; row: ServerRow } | null;
   serviceRead: ServiceRead | null;
+  /** 412 The phone says it runs geoprocessing. */
+  geoprocessing: boolean;
+  /** 412 A GPServer's tasks, the one picked and its run. */
+  gpRead: GPRead | null;
   /** 294 The look of the API server's layer whose page is open, as Edit layer's options list it. */
   serverLook: { server: string; layer: string; service?: string; look: ServerLook } | null;
   /** 294 Counts each saved change of that look, so the page's rows and maps are read again. */
@@ -279,6 +289,10 @@ const firstState = (): ViewerState => ({
   serverLookEpoch: 0,
   layerOptions: null,
   directAllowed: false,
+  tileSizes: [],
+  geoprocessing: false,
+  gpRead: null,
+  builtInOffered: false,
   tilesDirect: false,
   switches: null,
   originsOpen: new Set(),
@@ -331,6 +345,8 @@ const busy = {
   savedMarks: false,
   inSaved: false,
   savedDrawn: false,
+  /** 412 Counts up to drop a GPServer read or run that is no longer wanted. */
+  gpAsked: 0,
   /** 366 The layer an address opened, until its row is brought into view. */
   arrival: null as string | null,
   placeLive: undefined as ReturnType<typeof setTimeout> | undefined,
@@ -362,6 +378,7 @@ export function resetViewer() {
     arrival: null,
   });
   clearTimeout(busy.search);
+  busy.gpAsked += 1;
   set(firstState(), true);
 }
 
@@ -526,7 +543,12 @@ export function applySession(answer: SessionAnswer) {
   if (!edits && get().editToken) keepToken(null);
   else if (edits && answer.token && get().editToken !== answer.token) keepToken(answer.token);
   if (answer.device) set({ gateDevice: answer.device });
-  set({ directAllowed: answer.direct === true });
+  set({
+    directAllowed: answer.direct === true,
+    geoprocessing: answer.geoprocessing === true,
+    builtInOffered: answer.builtInMaps === true,
+  });
+  if (!backend.tileSizes) set({ tileSizes: answer.tileSizes ?? [] });
   if (answer.standing !== "admitted") {
     mapControl()?.stopLive();
   } else if (was === "admitted" && drewDirect !== loadsDirect(get())) {
@@ -718,6 +740,7 @@ async function readPictures() {
 
 export async function pickMap(id: string, styleID: string | null) {
   busy.layerOptions = null;
+  if (id !== get().mapID) stopGP();
   try {
     localStorage.setItem(LAST_MAP_KEY, id);
   } catch {
@@ -1219,12 +1242,18 @@ export function allowEditing(token: string) {
 }
 
 function keepToken(token: string | null) {
+  const changed = (token || null) !== get().editToken;
   set({ editToken: token || null });
   try {
     if (token) sessionStorage.setItem(TOKEN_KEY, token);
     else sessionStorage.removeItem(TOKEN_KEY);
   } catch {
     /* kept for this page only */
+  }
+  // 416 what the phone draws depends on the key
+  if (changed) {
+    mapControl()?.draw();
+    mapControl()?.drawSplit();
   }
 }
 
@@ -1366,6 +1395,19 @@ async function madeBy(asking: () => Promise<Answer<{ id: string }>>) {
 }
 
 export const makeMap = (name: string) => madeBy(() => backend.newMap(name));
+
+/** 413 The built-in maps to add; none from a phone or a target that offers none. */
+export async function builtInMaps(): Promise<BuiltInMap[]> {
+  const ask = backend.builtInMaps;
+  if (!ask || !get().builtInOffered || !get().editToken) return [];
+  const answer = await editing(() => ask(), { quiet: true });
+  return answer?.ok ? answer.value : [];
+}
+
+export async function addBuiltInMap(id: string) {
+  const add = backend.addBuiltInMap;
+  return add ? madeBy(() => add(id)) : false;
+}
 
 /** 52 The Maps list moved, sorted or folded; the phone answers with the list as it now stands. */
 export async function shelve(shelving: Shelving): Promise<boolean> {
@@ -1737,6 +1779,24 @@ export async function addCopies() {
   if (await addedBy((mapID) => backend.addCopies(mapID, layers))) set({ copyTicks: new Set(), otherLayers: null });
 }
 
+/** WED-004C: a refusal asks again what is offered, as a folder may be gone. */
+export async function addSavedLayer(folders: string): Promise<void> {
+  if (!(await addedBy((mapID) => backend.addSavedLayer(mapID, folders)))) await loadPackages();
+}
+
+let addingPlaces = false;
+
+/** WED-005C: one ask at a time, as each makes a layer in iCloud. */
+export async function addSharedPlaces(name: string, symbol: string, kinds: string[]): Promise<void> {
+  if (addingPlaces) return;
+  addingPlaces = true;
+  try {
+    await addedBy((mapID) => backend.addSharedPlaces(mapID, name, symbol, kinds));
+  } finally {
+    addingPlaces = false;
+  }
+}
+
 /** The base map draws its parts, so ticking one unticks the other. */
 export function tickPackage(row: PackageRow) {
   if (!row.overlay) return;
@@ -2007,14 +2067,21 @@ const lookingAt = (): [number, number] | undefined => {
 };
 
 /** The phone says what an address is; a service's layers are ticked first. */
-export async function addTiles(template: string) {
+export async function addTiles(template: string, tileSize?: number) {
+  stopGP();
   const reading = told(await editing(() => backend.readAddress(template)));
   if (!reading) return;
   if (reading.kind === "layers") {
     set({ serviceRead: { address: template, reading: reading as ServiceRead["reading"], ticks: new Set() } });
     return;
   }
-  await addedBy((mapID) => backend.addTiles(mapID, template, lookingAt()));
+  // 412 to `read-address` a GPServer is an address like any other
+  if (get().geoprocessing && backend.readGP && isGPAddress(template)) return readGP(template);
+  await addedBy((mapID) => backend.addTiles(mapID, template, lookingAt(), tileSize));
+}
+
+export async function loadTileSizes() {
+  if (backend.tileSizes) set({ tileSizes: await backend.tileSizes() });
 }
 
 /** 241 The WMS and WMTS rows read their address as the kind they name, then tick as Tile URL's. */
@@ -2051,6 +2118,88 @@ export async function addServiceLayers() {
   await addedBy((mapID) =>
     backend.addServiceLayers(mapID, serviceRead.address, [...serviceRead.ticks], serviceRead.kind),
   );
+}
+
+// MARK: - Geoprocessing
+
+/** 412 A run is asked about every 2 s, every 5 s after 20 s, and given up after 2 min. */
+const GP_BEAT = 2000;
+const GP_SLOW_BEAT = 5000;
+const GP_SLOW_AFTER = 20_000;
+const GP_PATIENCE = 120_000;
+/** Unanswered asks in a row that end the wait. */
+const GP_SILENCES = 3;
+
+const isGPAddress = (address: string) => /\/GPServer(\/|$)/i.test(address.split(/[?#]/)[0]!.trim());
+
+async function readGP(address: string) {
+  const { mapID } = get();
+  const asked = busy.gpAsked;
+  const listing = told(await editing(() => backend.readGP!(address)));
+  if (!listing || asked !== busy.gpAsked || get().mapID !== mapID) return;
+  set({ gpRead: { address, listing, task: listing.picked ?? null, values: {}, running: false, failed: null } });
+}
+
+/** Stops the page asking; a run already started goes on in the phone. */
+export function stopGP() {
+  busy.gpAsked += 1;
+  if (get().gpRead) set({ gpRead: null });
+}
+
+export function pickGPTask(task: string) {
+  const { gpRead } = get();
+  if (!gpRead || gpRead.running || gpRead.task === task) return;
+  set({ gpRead: { ...gpRead, task, values: {}, failed: null } });
+}
+
+export function typeGP(name: string, value: string) {
+  const { gpRead } = get();
+  if (!gpRead || gpRead.running) return;
+  set({ gpRead: { ...gpRead, values: { ...gpRead.values, [name]: value }, failed: null } });
+}
+
+export async function runGP() {
+  const { gpRead: read, mapID } = get();
+  const task = read?.listing.tasks.find((each) => each.name === read.task && !each.refusal);
+  if (!read || !task || read.running || !mapID || !backend.runGP || !backend.gpJob) return;
+  const asked = ++busy.gpAsked;
+  const isWanted = () => asked === busy.gpAsked && get().mapID === mapID;
+  const fail = (failed: string) => {
+    const { gpRead } = get();
+    if (isWanted() && gpRead) set({ gpRead: { ...gpRead, running: false, failed } });
+  };
+  set({ gpRead: { ...read, running: true, failed: null } });
+  // the map's centre as it is at the press, as the phone takes it
+  const point = task.pointNote ? lookingAt() : undefined;
+  const started = await editing(() => backend.runGP!(mapID, read.address, task.name, read.values, point), {
+    quiet: true,
+  });
+  if (!isWanted()) return;
+  if (!started) return fail(get().words.gpLost);
+  if (!started.ok) return fail(started.said);
+  let silences = 0;
+  for (let waited = 0; waited < GP_PATIENCE;) {
+    const beat = waited < GP_SLOW_AFTER ? GP_BEAT : GP_SLOW_BEAT;
+    await new Promise((resolve) => setTimeout(resolve, beat));
+    waited += beat;
+    if (!isWanted()) return;
+    const answer = await editing(() => backend.gpJob!(mapID, started.value.job), { quiet: true });
+    if (!isWanted()) return;
+    if (!answer) {
+      silences += 1;
+      if (silences < GP_SILENCES) continue;
+      return fail(get().words.gpLost);
+    }
+    silences = 0;
+    if (!answer.ok) return fail(answer.said);
+    if (answer.value.state === "failed") return fail(answer.value.said ?? "");
+    if (answer.value.state === "done") {
+      const added = await addedBy(async (id) => ({ ok: true, value: await backend.map(id) }));
+      if (!added) return fail(get().words.gpLost);
+      return stopGP();
+    }
+  }
+  fail(get().words.gpSlow);
 }
 
 // MARK: - Coverage

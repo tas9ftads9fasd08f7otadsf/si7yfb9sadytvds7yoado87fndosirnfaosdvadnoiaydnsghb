@@ -967,6 +967,25 @@ export interface Packages {
   ticked: string[];
   /** 368 None from an older phone or the site, nor where the map draws the layer. */
   avalanche?: AvalancheOffer | null;
+  /** WED-004C: none from an older phone or the site, nor where the map draws them. */
+  savedLayer?: SavedLayerOffer | null;
+  /** WED-005C: none from an older phone or the site, nor where shared layers are off. */
+  sharedPlaces?: SharedPlacesOffer | null;
+}
+
+/** The phone's words for its layer of saved places; `folders` opens with Everything. */
+export interface SavedLayerOffer {
+  name: string;
+  detail: string;
+  symbol: string;
+  foldersTitle: string;
+  footnote: string;
+  folders: { id: string; title: string; symbol: string }[];
+}
+
+export interface SharedPlacesOffer {
+  symbol: string;
+  kinds: { id: string; title: string; symbol: string }[];
 }
 
 /** 119 One layer of another map; `blocked` says why it cannot be ticked. */
@@ -1248,8 +1267,22 @@ export interface SessionAnswer {
   token?: string;
   /** The phone lets a browser load tiles from their source. */
   direct?: boolean;
+  /** 411 What `add-tiles` takes as `tileSize`; an older phone names none. */
+  tileSizes?: number[];
+  /** 412 The phone answers `read-gp` and `run-gp`; an older one says nothing. */
+  geoprocessing?: boolean;
+  /** 413 The phone answers `built-in-maps`; one from before says nothing, so none is asked. */
+  builtInMaps?: boolean;
   /** 185 The site's sign-in window closed or went silent without Apple's answer. */
   signInUnanswered?: boolean;
+}
+
+/** 413 A map that comes with the app, its words the phone's own, as `PeerWebBuiltInMap` writes it. */
+export interface BuiltInMap {
+  id: string;
+  name: string;
+  summary: string;
+  symbol: string;
 }
 
 /** 50 What Edit map's Availability and Styles rows read, as `PeerWebMapSwitches.Switches` writes it. */
@@ -1456,3 +1489,54 @@ export interface EsriServiceInfo {
 
 /** 67 One thing a service's page does, as `PeerWebEsriServices.asked` reads it. */
 export type EsriChange = { kind: "add" | "remove"; layer: number } | { kind: "read" } | { kind: "forget" };
+
+/** 412 `read-gp`: a GPServer's tasks and what each asks for, in the phone's words. */
+export interface GPInput {
+  name: string;
+  title: string;
+  kind: "text" | "toggle";
+  required: boolean;
+  value: string;
+  placeholder: string;
+  choices: string[];
+}
+
+export interface GPTask {
+  name: string;
+  title: string;
+  line: string;
+  summary: string;
+  /** Why the task cannot be run. */
+  refusal?: string;
+  /** Present where the task takes a point. */
+  pointNote?: string;
+  inputs: GPInput[];
+}
+
+export interface GPListing {
+  name: string;
+  headline: string;
+  footnote: string;
+  title: string;
+  running: string;
+  /** The only task that can run. */
+  picked?: string;
+  tasks: GPTask[];
+}
+
+/** 412 How a started run stands. */
+export interface GPJob {
+  state: "running" | "done" | "failed";
+  said?: string;
+  layer?: string;
+}
+
+export interface GPRead {
+  address: string;
+  listing: GPListing;
+  task: string | null;
+  /** What was typed or ticked; the rest is the task's own default. */
+  values: Record<string, string>;
+  running: boolean;
+  failed: string | null;
+}

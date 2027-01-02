@@ -1436,7 +1436,9 @@ label.action:has(+ .file-input:focus-visible) {
   resize: vertical;
   min-height: 54px;
 }
-.card.options .field input[type="url"] {
+.card.options .field input[type="url"],
+.card.options#gpFields .field input[type="text"],
+.card.options#gpFields .field select {
   width: 100%;
   font: inherit;
   padding: 5px 8px;
@@ -3577,6 +3579,54 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   line-height: 1.35;
   color: var(--sub);
 }
+.modal .built-ins {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal .built-ins .group-title {
+  font-size: 13px;
+  padding: 0;
+}
+.modal .built-ins .built-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+.modal .built-ins .built-in > .mark {
+  flex: none;
+}
+.modal .built-ins .built-in > span:not(.mark) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.modal .built-ins b {
+  font-size: 15px;
+}
+.modal .built-ins small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--sub);
+}
+.modal .built-ins button {
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--inset);
+  color: var(--c-water);
+  font-weight: 700;
+}
+.modal .built-ins button:disabled {
+  color: var(--tertiary);
+}
 .modal-foot {
   display: flex;
   justify-content: flex-end;
@@ -4189,7 +4239,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   flex-direction: column;
   gap: 8px;
 }
-#settings .segments {
+:is(#settings, .tile-advanced) .segments {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
@@ -4198,7 +4248,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   background: var(--card);
   box-shadow: var(--lift);
 }
-#settings .segments button {
+:is(#settings, .tile-advanced) .segments button {
   height: 40px;
   border-radius: 16px;
   border: 0;
@@ -4211,7 +4261,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   justify-content: center;
   gap: 8px;
 }
-#settings .segments button[aria-checked="true"] {
+:is(#settings, .tile-advanced) .segments button[aria-checked="true"] {
   background: var(--cs-water);
   color: var(--c-water);
 }
@@ -4680,6 +4730,17 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
 }
 .tile-address .field input {
   flex: 1;
+}
+.tile-advanced summary {
+  cursor: pointer;
+  margin-top: 14px;
+  padding: 0 4px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.tile-advanced .group-title {
+  display: block;
+  margin: 10px 4px 6px;
 }
 .tile-preview {
   position: relative;

@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { addFrom, openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openTileField(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -22,6 +24,17 @@ test("a tile address is added as a layer", async ({ page }) => {
   expect(sent.get("template")).toBe("https://tiles.example.org/{z}/{x}/{y}.png");
   await expect(page.locator("#editBody input[value='tiles.example.org']")).toHaveCount(1);
   await expect(page.locator("#tileAddress")).toHaveCount(0);
+});
+
+// 411: Advanced's tile size goes with the address.
+test("a picked tile size is sent with the address", async ({ page }) => {
+  await openTileField(page);
+  await page.locator("#tileAddress").fill("https://tiles.example.org/{z}/{x}/{y}.png");
+  await page.locator(".tile-advanced summary").click();
+  await page.getByRole("radio", { name: "512 px" }).click();
+  const asked = page.waitForRequest((request) => request.url().includes("/add-tiles?"));
+  await page.locator("#addTiles").click();
+  expect(new URL((await asked).url()).searchParams.get("tileSize")).toBe("512");
 });
 
 // 2964: what the phone's probe says is said in the page, and nothing is added.
@@ -52,7 +65,9 @@ test("a TMS TileJSON is refused", async ({ page }) => {
 // 2967: a WMS lists its layers first; only what the phone can draw can be ticked.
 test("a WMS address lists its layers, and the ticked ones are added", async ({ page }) => {
   await openTileField(page);
-  await page.locator("#tileAddress").fill("https://geo.example.org/arcgis/rest/services/Geology/MapServer/WMSServer?request=GetCapabilities");
+  await page
+    .locator("#tileAddress")
+    .fill("https://geo.example.org/arcgis/rest/services/Geology/MapServer/WMSServer?request=GetCapabilities");
   await page.locator("#addTiles").click();
   await expect(page.locator("#serviceLayers [data-service-layer]")).toHaveCount(2);
   await expect(page.locator("#serviceLayers .dimmed")).toContainText("Only in Web Mercator");

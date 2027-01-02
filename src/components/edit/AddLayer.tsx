@@ -35,7 +35,9 @@ import {
   loadOtherLayers,
   loadPackages,
   loadServers,
+  loadTileSizes,
   offers,
+  stopGP,
   tickCopy,
   tickPackage,
   tickServerRow,
@@ -49,9 +51,12 @@ import { filledIn } from "@/lib/words";
 import { Skeleton } from "../Overlays";
 import { formatBytes } from "./Offline";
 import { APILayer } from "./APILayer";
+import { SavedPlacesLayer } from "./SavedPlacesLayer";
 import { AvalancheLayer } from "./AvalancheLayer";
 import { StationsLayer } from "./StationsLayer";
+import { Geoprocessing } from "./Geoprocessing";
 import { ServerLayerPage } from "./ServerLayerPage";
+import { SharedPlaces } from "./SharedPlaces";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 
@@ -96,6 +101,13 @@ function TileAddress() {
   const words = useViewer((state) => state.words);
   const [address, setAddress] = useState(() => useArrival.getState().address);
   const [works, setWorks] = useState<string | null>(null);
+  const sizes = useViewer((state) => state.tileSizes);
+  const [size, setSize] = useState<number>();
+  useEffect(() => {
+    void loadTileSizes();
+  }, []);
+  // 412 leaving the page ends the asking about a geoprocessing run
+  useEffect(() => stopGP, []);
   const camera = mapControl()?.camera();
   const preview = camera ? tileAt(address.trim(), camera.lng, camera.lat, 14) : null;
   useEffect(() => {
@@ -148,17 +160,39 @@ function TileAddress() {
           <span>{filledIn(words.previewZoom, "zoom", "14")}</span>
         </div>
       ) : null}
+      {sizes.length ? <TileAdvanced sizes={sizes} size={size} onPick={setSize} /> : null}
       <button
         type="button"
         className="action"
         id="addTiles"
         disabled={!address.trim()}
-        onClick={() => addTiles(address.trim())}
+        onClick={() => addTiles(address.trim(), size && sizes.includes(size) ? size : undefined)}
       >
         <Sym name="plus" />
         {words.add}
       </button>
     </>
+  );
+}
+
+/** 411 The app's Add layer › Advanced: the tile size, else what a tile measures. */
+function TileAdvanced({ sizes, size, onPick }: { sizes: number[]; size?: number; onPick: (size?: number) => void }) {
+  const words = useViewer((state) => state.words);
+  return (
+    <details className="tile-advanced">
+      <summary>{words.advanced}</summary>
+      <span className="group-title" id="tileSizeTitle">
+        {words.tileSize}
+      </span>
+      <div className="segments" role="radiogroup" aria-labelledby="tileSizeTitle">
+        {[undefined, ...sizes].map((each) => (
+          <button type="button" role="radio" key={each ?? 0} aria-checked={size === each} onClick={() => onPick(each)}>
+            {each ? `${each} px` : words.tileSizeTested}
+          </button>
+        ))}
+      </div>
+      <p className="foot-note">{words.tileSizeNote}</p>
+    </details>
   );
 }
 
@@ -915,15 +949,18 @@ export type AddSource =
   | "geojson"
   | "archive"
   | "server"
-  | "copy";
+  | "copy"
+  | "saved"
+  | "shared";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
 
 /** 97 The sources this phone or site adds from, in the order Add layer lists them. */
-export function addSources(offersAvalanche = false): AddSource[] {
+export function addSources(offersAvalanche = false, offersSaved = false, offersShared = false): AddSource[] {
   return [
     ...(offers("addPackages") ? ["builtin" as const] : []),
+    ...(offersSaved ? ["saved" as const] : []),
     ...(offersAvalanche ? ["avalanche" as const] : []),
     "tile" as const,
     ...(offers("readService") ? ["wms" as const, "wmts" as const] : []),
@@ -932,7 +969,20 @@ export function addSources(offersAvalanche = false): AddSource[] {
     ...(offers("addFile") ? ["geojson" as const, "archive" as const] : []),
     ...(offers("servers") ? ["server" as const] : []),
     ...(offers("fromMaps") ? ["copy" as const] : []),
+    ...(offersShared ? ["shared" as const] : []),
   ];
+}
+
+/** WED-004C: gone once the phone's listing no longer offers it. */
+function SavedSource() {
+  const offer = useViewer((state) => state.packages?.savedLayer);
+  return offer ? <SavedPlacesLayer offer={offer} /> : null;
+}
+
+/** WED-005C: gone once the phone's listing no longer offers it. */
+function SharedSource() {
+  const offer = useViewer((state) => state.packages?.sharedPlaces);
+  return offer ? <SharedPlaces offer={offer} /> : null;
 }
 
 function Packages() {
@@ -993,6 +1043,7 @@ export function AddLayer({ source }: { source: AddSource }) {
         <>
           <TileAddress />
           {hasRead ? <ServiceLayers /> : null}
+          <Geoprocessing />
         </>
       );
     case "wms":
@@ -1011,5 +1062,9 @@ export function AddLayer({ source }: { source: AddSource }) {
       return <ServersPart />;
     case "copy":
       return <FromMaps />;
+    case "saved":
+      return <SavedSource />;
+    case "shared":
+      return <SharedSource />;
   }
 }

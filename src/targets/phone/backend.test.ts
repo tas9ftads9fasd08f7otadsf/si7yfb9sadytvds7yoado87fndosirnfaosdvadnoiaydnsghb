@@ -241,6 +241,30 @@ describe("the phone backend", () => {
     expect(await backend.publishOffer("M")).toEqual({ ok: false, status: 401, said: "" });
   });
 
+  // 415 the folders reach the phone as one comma list
+  it("posts the layer of saved places with the token", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await backend.addSavedLayer("M", "H,U");
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(`${init.method} ${url}`).toBe("POST /riki/v1/maps/M/add-built-in?kind=saved&folders=H%2CU");
+    vi.unstubAllGlobals();
+  });
+
+  // 414 a name with & or # reaches the phone whole, the kinds as one comma list
+  it("posts a new layer of shared places with the token", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await backend.addSharedPlaces("M", "Huts & #1", "map", ["point", "area"]);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(`${init.method} ${url}`).toBe(
+      "POST /riki/v1/maps/M/add-shared-places?name=Huts+%26+%231&symbol=map&kinds=point%2Carea",
+    );
+    vi.unstubAllGlobals();
+  });
+
   // 377 the steps are read and taken with the token, redo named in the query
   it("reads and takes the undo steps", async () => {
     const fetcher = vi.fn(async () => new Response('{"undo":1,"redo":0}', { status: 200 }));
@@ -667,5 +691,67 @@ describe("The phone's avalanche offer", () => {
     await backend.packages("M", ask);
     expect(String((fetcher.mock.calls as unknown as [string][])[0]![0])).toMatch(/\/maps\/M\/packages(\?.*)?$/);
     expect(String((fetcher.mock.calls as unknown as [string][])[0]![0]).split("/packages")[1]).toBe(query);
+  });
+});
+
+// 411 a phone from before refuses nothing it is not sent, so none picked names no size
+describe("The phone's tile address", () => {
+  afterEach(() => {
+    backend.useToken(() => null);
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [undefined, null],
+    [256, "256"],
+  ])("sends the size %o as %s", async (size, sent) => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await backend.addTiles("M", "https://t.test/{z}/{x}/{y}.png", undefined, size);
+    const asked = new URL(String((fetcher.mock.calls as unknown as [string][])[0]![0]), "http://phone");
+    expect(asked.pathname).toBe("/riki/v1/maps/M/add-tiles");
+    expect(asked.searchParams.get("tileSize")).toBe(sent);
+  });
+});
+
+// 412 the queries `PeerWebGeoprocessing` reads
+describe("The phone's geoprocessing", () => {
+  afterEach(() => {
+    backend.useToken(() => null);
+    vi.unstubAllGlobals();
+  });
+
+  const asking = async (ask: () => Promise<unknown>) => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await ask();
+    const [path, init] = (fetcher.mock.calls as unknown as [string, RequestInit][])[0]!;
+    return { url: new URL(path, "http://phone"), method: init.method };
+  };
+
+  it("reads a service, starts a run and asks about its job", async () => {
+    const address = "https://gp.test/T/GPServer";
+    const read = await asking(() => backend.readGP!(address));
+    expect([read.method, read.url.pathname]).toEqual(["GET", "/riki/v1/read-gp"]);
+    expect(read.url.searchParams.get("address")).toBe(address);
+    const run = await asking(() => backend.runGP!("M", address, "Reach", { far: "5 & 6" }, [17.1, 48.1]));
+    expect([run.method, run.url.pathname]).toEqual(["POST", "/riki/v1/maps/M/run-gp"]);
+    expect(Object.fromEntries(run.url.searchParams)).toEqual({
+      address,
+      task: "Reach",
+      values: '{"far":"5 & 6"}',
+      lon: "17.1",
+      lat: "48.1",
+    });
+    const job = await asking(() => backend.gpJob!("M", "j1"));
+    expect([job.method, job.url.search]).toEqual(["GET", "?job=j1"]);
+  });
+
+  it("sends no point where the task takes none", async () => {
+    const run = await asking(() => backend.runGP!("M", "a", "T", {}));
+    expect(run.url.searchParams.has("lon")).toBe(false);
+    expect(run.url.searchParams.has("lat")).toBe(false);
   });
 });

@@ -8,7 +8,10 @@ import { Modal } from "../ui/Modal";
 import { Sym } from "../ui/Sym";
 import { type AddSource, AddLayer, addSources } from "./AddLayer";
 
-const SOURCE_LOOK: Record<Exclude<AddSource, "avalanche">, { symbol: string; title: string; note: string }> = {
+const SOURCE_LOOK: Record<
+  Exclude<AddSource, "avalanche" | "saved">,
+  { symbol: string; title: string; note: string }
+> = {
   builtin: { symbol: "map", title: "rikiMaps", note: "builtInNote" },
   tile: { symbol: "link", title: "tileURL", note: "tileNote" },
   wms: { symbol: "square.stack.3d.up", title: "wms", note: "wmsNote" },
@@ -24,6 +27,7 @@ const SOURCE_LOOK: Record<Exclude<AddSource, "avalanche">, { symbol: string; tit
   archive: { symbol: "archivebox", title: "archiveFiles", note: "archiveAddressNote" },
   server: { symbol: "server.rack", title: "servers", note: "serverNote" },
   copy: { symbol: "square.and.arrow.down", title: "anotherMap", note: "anotherMapNote" },
+  shared: { symbol: "person.2", title: "sharedLayer", note: "sharedLayerNote" },
 };
 
 /** 97 The design's W11: every source on the left, the picked one's part beside it. */
@@ -34,7 +38,8 @@ export function AddLayerModal() {
   const style = useViewer((state) => state.portable?.styles?.find((each) => each.id === state.styleID)?.name);
   const packages = useViewer((state) => state.packages);
   const avalanche = packages?.avalanche;
-  const sources = addSources(avalanche != null);
+  const saved = packages?.savedLayer;
+  const sources = addSources(avalanche != null, saved != null, packages?.sharedPlaces != null);
   const [source, setSource] = useState<AddSource>(sources[0] ?? "tile");
   const arrivals = useArrival((state) => state.count);
   const arrived = useArrival((state) => state.source);
@@ -57,8 +62,9 @@ export function AddLayerModal() {
         <nav className="sources" aria-labelledby="addLayerTitle">
           <h1 id="addLayerTitle">{words.addLayer}</h1>
           {sources.map((each) => {
-            // 368 the phone names its own layer; every other source is the page's
-            const look = each === "avalanche" ? null : SOURCE_LOOK[each];
+            // 368 the phone names its own layers; every other source is the page's
+            const named = each === "avalanche" ? avalanche : each === "saved" ? saved : null;
+            const look = each === "avalanche" || each === "saved" ? null : SOURCE_LOOK[each];
             return (
               <button
                 type="button"
@@ -67,10 +73,10 @@ export function AddLayerModal() {
                 aria-pressed={each === shown}
                 onClick={() => setSource(each)}
               >
-                <MarkTile symbol={look?.symbol ?? avalanche?.symbol} small />
+                <MarkTile symbol={look?.symbol ?? named?.symbol} small />
                 <span className="words">
-                  {look ? words[look.title] : avalanche?.name}
-                  <small>{look ? words[look.note] : avalanche?.detail}</small>
+                  {look ? words[look.title] : named?.name}
+                  <small>{look ? words[look.note] : named?.detail}</small>
                 </span>
               </button>
             );

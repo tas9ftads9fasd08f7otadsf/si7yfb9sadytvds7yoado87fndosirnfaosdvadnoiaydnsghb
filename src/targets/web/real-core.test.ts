@@ -196,6 +196,15 @@ describe.skipIf(!ASKED && !existsSync(MODULE))("the real riki-core.wasm on recor
   });
 
   // 338
+  // 411 the page shows the sizes the core names, so a core that stops naming them hides the choice
+  it("names the tile sizes an address may take", async () => {
+    const { core } = await realCore();
+    expect(core.readTiles({ address: "", options: true, answers: [] })).toEqual({
+      kind: "options",
+      tileSizes: [256, 512],
+    });
+  });
+
   it("names a TileJSON to fetch, and refuses a host that gives nothing and a PMTiles archive", async () => {
     const { core } = await realCore();
     const url = "https://tiles.example/tiles.json";

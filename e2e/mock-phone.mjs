@@ -199,6 +199,8 @@ let phone = {
   savedFolderEdits: [],
   continentsUnread: false,
   avalancheOffer: {},
+  offersSavedLayer: false,
+  offersSharedPlaces: false,
   avalancheAsks: [],
   legendEverywhere: true,
   ownsSettings: true,
@@ -370,6 +372,15 @@ function freshRegions() {
   };
 }
 
+const BUILT_IN_MAPS = [
+  {
+    id: "5A1D0001-0000-4000-A000-000000000001",
+    name: "Riki Maps",
+    summary: "Riki's own cartography, from the regions you download",
+    symbol: "map",
+  },
+];
+
 function reset() {
   phone = {
     name: "Riki's iPad",
@@ -427,6 +438,8 @@ function reset() {
     savedFolderEdits: [],
     continentsUnread: false,
     avalancheOffer: {},
+    offersSavedLayer: false,
+    offersSharedPlaces: false,
     avalancheAsks: [],
     legendEverywhere: true,
     ownsSettings: true,
@@ -925,6 +938,44 @@ function send(response, status, body, type = "text/plain; charset=utf-8", header
 
 const json = (response, value, headers = {}) =>
   send(response, 200, JSON.stringify(value), "application/json", { "Cache-Control": "no-store", ...headers });
+
+const gpJobs = new Map();
+const GP_LISTING = {
+  name: "Tools",
+  headline: "GPServer · 2 tasks",
+  footnote: "Pick one task.",
+  title: "Tasks",
+  running: "Running…",
+  picked: "Reach",
+  tasks: [
+    {
+      name: "Reach",
+      title: "Reach",
+      line: "1 settings · runs in the background",
+      summary: "",
+      pointNote: "It works from one point: the map's centre when you add it.",
+      inputs: [
+        {
+          name: "far",
+          title: "Distance",
+          kind: "text",
+          required: true,
+          value: "500",
+          placeholder: "Required",
+          choices: [],
+        },
+      ],
+    },
+    {
+      name: "Report",
+      title: "Report",
+      line: "It produces GPString, which is not a map.",
+      summary: "",
+      refusal: "It produces GPString, which is not a map.",
+      inputs: [],
+    },
+  ],
+};
 
 const FOLDER_SYMBOLS = ["square.stack", "folder", "tray.full"];
 
@@ -1556,16 +1607,47 @@ function offeredContinents(query, unread) {
   };
 }
 
+const drawsSaved = (each) => each.layers.some((layer) => layer.savedIDs !== undefined);
+
+// WED-004C: as `PeerWebSavedLayer.offer`, only once a test switches it on.
+function withSaved(each, listing) {
+  if (!phone.offersSavedLayer || drawsSaved(each)) return listing;
+  const folders = [
+    ["everything", "Everything", "star"],
+    ...keptFolders().map(([id, title]) => [id, title, id === UNFILED ? "tray" : "folder"]),
+  ].map(([id, title, symbol]) => ({ id, title, symbol }));
+  const savedLayer = {
+    name: "Saved",
+    detail: "Everything you saved with ☆, in its own look",
+    symbol: "star",
+    foldersTitle: "Folders",
+    footnote: "Each place, line and area keeps the look it was saved with.",
+    folders,
+  };
+  return { ...listing, savedLayer };
+}
+
+// WED-005C: as `PeerWebSharedPlaces.offer`, only once a test switches it on.
+function withShared(listing) {
+  if (!phone.offersSharedPlaces) return listing;
+  const kinds = [
+    ["point", "Points", "mappin"],
+    ["line", "Lines", "point.topleft.down.to.point.bottomright.curvepath"],
+    ["area", "Areas", "square.dashed"],
+  ].map(([id, title, symbol]) => ({ id, title, symbol }));
+  return { ...listing, sharedPlaces: { symbol: "map", kinds } };
+}
+
 /** The packages with the layer beside them; null for a continent the index lacks. */
 function packagesAnswer(each, query) {
   const { older, unread, held } = phone.avalancheOffer;
-  if (older || drawsAvalanche(each)) return packages(each);
+  if (older || drawsAvalanche(each)) return withShared(withSaved(each, packages(each)));
   const asks = query.has("avalanche");
   const continents = asks || (held && !unread) ? offeredContinents(query, unread) : undefined;
   if (continents === null) return null;
   if (asks) phone.avalancheAsks.push(Object.fromEntries(query));
   return {
-    ...packages(each),
+    ...withShared(withSaved(each, packages(each))),
     avalanche: {
       name: "Avalanche bulletin",
       symbol: "snowflake",
@@ -4973,7 +5055,16 @@ async function answer(request, response) {
     const headers = isNew ? { "Set-Cookie": COOKIE + "=" + guest.id + "; Path=/; HttpOnly; SameSite=Strict" } : {};
     return json(
       response,
-      { standing: guest.standing, viewers: viewers(), device: phone.name, edits: true, direct: phone.direct === true },
+      {
+        standing: guest.standing,
+        viewers: viewers(),
+        device: phone.name,
+        edits: true,
+        direct: phone.direct === true,
+        tileSizes: [256, 512],
+        geoprocessing: true,
+        builtInMaps: true,
+      },
       headers,
     );
   }
@@ -5033,6 +5124,12 @@ async function answer(request, response) {
   const parts = route.split("/").filter(Boolean);
   if (parts[0] !== "riki" || parts[1] !== "v1") return send(response, 404, "");
   if (parts[2] === "device" && parts.length === 3) return json(response, catalog());
+  if (parts[2] === "built-in-maps" && parts.length === 3) {
+    // 413: as `PeerWebNewMap.builtInAnswer` lists them.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    return json(response, BUILT_IN_MAPS);
+  }
   if (parts[2] === "new-map" && parts.length === 3) {
     // 2978: as `PeerWebNewMap` answers: a name makes a blank map, a body is read as a .mapson.
     if (method !== "POST") return send(response, 405, "");
@@ -5041,7 +5138,11 @@ async function answer(request, response) {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     let name = (url.searchParams.get("name") || "").trim();
-    if (chunks.length) {
+    const builtIn = url.searchParams.get("builtIn");
+    if (builtIn !== null) {
+      name = BUILT_IN_MAPS.find((each) => each.id === builtIn)?.name;
+      if (!name) return send(response, 404, "No such built-in map");
+    } else if (chunks.length) {
       try {
         name = JSON.parse(Buffer.concat(chunks).toString()).name;
       } catch {
@@ -5093,6 +5194,14 @@ async function answer(request, response) {
     if (!asked && !/\/WMSServer(\?|$)/i.test(address)) return json(response, { kind: "direct", rows: [] });
     if (address.includes("silent")) return send(response, 409, "That WMS did not say what it publishes.");
     return json(response, WMS_READING);
+  }
+  if (parts[2] === "read-gp" && parts.length === 3) {
+    // 412: as `PeerWebGeoprocessing.readAnswer`.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    const address = url.searchParams.get("address") || "";
+    if (address.includes("silent")) return send(response, 409, "That GPServer did not say what tasks it publishes.");
+    return json(response, GP_LISTING);
   }
   if (parts[2] === "look-address" && parts.length === 3) {
     // 241: as `PeerWebAddressFile.look`: a .pmtiles streams, an .mbtiles does not.
@@ -5861,6 +5970,30 @@ async function answer(request, response) {
     phone.copies = [...(phone.copies ?? []), ...made.map((layer) => layer.name)];
     return json(response, portable(each));
   }
+  if (method === "POST" && parts[4] === "add-built-in") {
+    // WED-004C: as `PeerWebSavedLayer`, which refuses the person's own data.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (url.searchParams.get("kind") !== "saved") return send(response, 409, "Add layer offers no such source here");
+    if (!phone.offersSavedLayer) return send(response, 404, "This phone keeps no saved places");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    if (drawsSaved(each)) return send(response, 409, "This map draws your saved places already");
+    const written = url.searchParams.get("folders") ?? "everything";
+    const asked = written === "everything" ? null : written.split(",").filter(Boolean);
+    if (asked && !asked.length) return send(response, 409, "Tick one or more folders");
+    if (asked && !asked.every((id) => keptFolders().some(([one]) => one === id)))
+      return send(response, 409, "The phone keeps no such folder");
+    each.layers.push({
+      id: randomUUID().toUpperCase(),
+      name: "Saved",
+      kind: "Saved",
+      symbol: "star.fill",
+      isEnabled: true,
+      savedIDs: asked,
+    });
+    each.revision += 1;
+    return json(response, portable(each));
+  }
   if (method === "POST" && parts[4] === "add-server-layers") {
     // 2966: as `PeerWebServers.add`: each pick in order, a pick naming nothing refused.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5927,8 +6060,31 @@ async function answer(request, response) {
     each.revision += 1;
     return json(response, portable(each));
   }
+  if (method === "POST" && parts[4] === "add-shared-places") {
+    // WED-005C: as `PeerWebSharedPlaces`, which makes nothing for a refused ask.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (!phone.offersSharedPlaces) return send(response, 404, "This phone adds no shared layers");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    const name = (url.searchParams.get("name") || "").trim();
+    const kinds = (url.searchParams.get("kinds") || "").split(",").filter(Boolean);
+    if (!name) return send(response, 409, "A name cannot be blank");
+    if (!kinds.length) return send(response, 409, "Pick what its entries can be");
+    each.layers.push({
+      id: randomUUID().toUpperCase(),
+      name,
+      kind: "Shared layer",
+      symbol: url.searchParams.get("symbol") || "map",
+      isEnabled: true,
+    });
+    each.revision += 1;
+    return json(response, portable(each));
+  }
   // 377 what a layer is added from brings more than the map, so nothing before it is undone.
-  if (method === "POST" && /^add-(api|file|file-address|layer|service-layers|tiles|copies)$/.test(parts[4] ?? "")) {
+  if (
+    method === "POST" &&
+    /^add-(api|built-in|file|file-address|layer|service-layers|tiles|copies)$/.test(parts[4] ?? "")
+  ) {
     phone.undoSteps?.delete(`${each.id} ${request.headers.authorization}`);
   }
   if (method === "POST" && parts[4] === "picture") {
@@ -6018,6 +6174,25 @@ async function answer(request, response) {
     });
     each.revision += 1;
     return json(response, portable(each));
+  }
+  if (parts[4] === "run-gp") {
+    // 412: a job is started, then asked about; it runs for one ask before it ends.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (method === "POST") {
+      const job = randomUUID();
+      gpJobs.set(job, { fails: url.searchParams.get("values").includes("fail"), asks: 0 });
+      return json(response, { job });
+    }
+    const run = gpJobs.get(url.searchParams.get("job"));
+    if (!run) return send(response, 410, "The phone forgot that run");
+    run.asks += 1;
+    if (run.asks < 2) return json(response, { state: "running" });
+    if (run.fails) return json(response, { state: "failed", said: "The job did not finish." });
+    const id = randomUUID().toUpperCase();
+    each.layers.push({ id, name: GP_LISTING.name, kind: "Files on this device", symbol: "folder", isEnabled: true });
+    each.revision += 1;
+    return json(response, { state: "done", layer: id });
   }
   if (method === "POST" && parts[4] === "add-tiles") {
     // 2964: as `PeerWebAddTiles` answers: checked, then read, then added under its host's name.
@@ -6435,6 +6610,12 @@ function testControl(route, query, response) {
       }
       break;
     // 368: `held` is a phone with the index kept, `unread` one offline without it, `older` one before the offer.
+    case "/__test/saved-layer-offer":
+      phone.offersSavedLayer = true;
+      return json(response, true);
+    case "/__test/shared-places-offer":
+      phone.offersSharedPlaces = true;
+      return json(response, true);
     case "/__test/avalanche-offer":
       phone.avalancheOffer = Object.fromEntries([...query.keys()].map((key) => [key, true]));
       break;

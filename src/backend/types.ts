@@ -2,6 +2,7 @@ import type { Protocol } from "pmtiles";
 import type { Edit, Shelving } from "@/lib/edit";
 import type { PeopleAsk, Sharer } from "@/lib/people";
 import type {
+  BuiltInMap,
   AddressFileKind,
   AddressLook,
   APIAsk,
@@ -51,6 +52,8 @@ import type {
   ServerChange,
   ServerForm,
   FoundServers,
+  GPJob,
+  GPListing,
   ServerLayerPage,
   ServerLook,
   ServerLayerTyped,
@@ -243,6 +246,9 @@ export interface Backend {
   undoState?(mapID: string): Promise<Answer<UndoState>>;
   newMap(name: string): Promise<Answer<{ id: string }>>;
   importMap(file: Blob): Promise<Answer<{ id: string }>>;
+  /** 413 The built-in maps New map may add; the site has none. */
+  builtInMaps?(): Promise<Answer<BuiltInMap[]>>;
+  addBuiltInMap?(id: string): Promise<Answer<{ id: string }>>;
   exportMap(id: string): Promise<Answer<Saved>>;
   /** 50 A copy of the map, shared at once as a new map is. */
   duplicateMap(id: string): Promise<Answer<{ id: string }>>;
@@ -304,6 +310,10 @@ export interface Backend {
   credits(mapID: string): Promise<Answer<MapCredits>>;
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
+  /** WED-004C: `folders` is `everything` or folder ids joined by commas; the map comes back. */
+  addSavedLayer(mapID: string, folders: string): Promise<Answer<Portable>>;
+  /** WED-005C: a new layer of shared places, which the phone makes; the map comes back. */
+  addSharedPlaces(mapID: string, name: string, symbol: string, kinds: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;
   addServer(
     kind: string,
@@ -370,7 +380,20 @@ export interface Backend {
   changeEsriService(mapID: string, serviceID: string, asked: EsriChange): Promise<Answer<Portable>>;
   readAddress(address: string, kind?: ServiceKind): Promise<Answer<{ kind: string }>>;
   /** 338 `near` is where the map looks, `[longitude, latitude]`; the site reads its tiles there. */
-  addTiles(mapID: string, template: string, near?: [number, number]): Promise<Answer<Portable>>;
+  addTiles(mapID: string, template: string, near?: [number, number], tileSize?: number): Promise<Answer<Portable>>;
+  /** 411 The site asks its core for the sizes; a phone names them in its session. */
+  tileSizes?(): Promise<number[]>;
+  /** 412 Only a phone runs geoprocessing; the site's core has no network of its own. */
+  readGP?(address: string): Promise<Answer<GPListing>>;
+  /** 412 Starts a run and answers its job; `point` is `[longitude, latitude]`. */
+  runGP?(
+    mapID: string,
+    address: string,
+    task: string,
+    values: Record<string, string>,
+    point?: [number, number],
+  ): Promise<Answer<{ job: string }>>;
+  gpJob?(mapID: string, job: string): Promise<Answer<GPJob>>;
   addServiceLayers(mapID: string, address: string, picks: string[], kind?: ServiceKind): Promise<Answer<Portable>>;
   /** 241 An archive's kind and size, read from its first bytes before it is fetched. */
   lookAddress(address: string): Promise<Answer<AddressLook>>;
