@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { openViewer, phone, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 const HUTS = "6f1e2a10-0000-4000-8000-0000000000a2";
 
@@ -43,9 +45,9 @@ test("a feature of a layer opens with the layer's Details", async ({ page, reque
   const [details] = await phone(request, "details-asked");
   expect(details.layer.toLowerCase()).toBe(HUTS);
   expect(details.values.Nazov).toBe("Zbojnícka chata");
-  // an editing browser is not asked for the cities when the phone searches
+  // 419 an unlocked browser searches with its key, and is still not asked for the cities
   const [asked] = await phone(request, "search-asked");
-  expect(asked.bearer).toBe(false);
+  expect(asked.bearer).toBe(true);
   expect((await phone(request, "guests")).placeAsks).toEqual([]);
 });
 
