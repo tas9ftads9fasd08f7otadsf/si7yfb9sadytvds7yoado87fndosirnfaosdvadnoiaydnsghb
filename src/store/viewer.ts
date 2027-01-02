@@ -1737,6 +1737,11 @@ export async function addCopies() {
   if (await addedBy((mapID) => backend.addCopies(mapID, layers))) set({ copyTicks: new Set(), otherLayers: null });
 }
 
+/** WED-004C: a refusal asks again what is offered, as a folder may be gone. */
+export async function addSavedLayer(folders: string): Promise<void> {
+  if (!(await addedBy((mapID) => backend.addSavedLayer(mapID, folders)))) await loadPackages();
+}
+
 /** The base map draws its parts, so ticking one unticks the other. */
 export function tickPackage(row: PackageRow) {
   if (!row.overlay) return;

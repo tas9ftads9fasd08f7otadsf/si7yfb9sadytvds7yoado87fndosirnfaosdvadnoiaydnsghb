@@ -304,6 +304,8 @@ export interface Backend {
   credits(mapID: string): Promise<Answer<MapCredits>>;
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
+  /** WED-004C: `folders` is `everything` or folder ids joined by commas; the map comes back. */
+  addSavedLayer(mapID: string, folders: string): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;
   addServer(
     kind: string,

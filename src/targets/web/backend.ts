@@ -826,6 +826,8 @@ export function createBackend(given: Parts): Backend {
       return { ok: true, value: said };
     },
     addCopies,
+    // only a phone keeps saved places, and the site's listing offers none
+    addSavedLayer: adding,
     readAddress,
     addTiles,
     addServiceLayers,

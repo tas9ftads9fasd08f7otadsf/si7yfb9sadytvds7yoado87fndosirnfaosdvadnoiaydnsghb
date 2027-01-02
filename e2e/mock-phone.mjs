@@ -199,6 +199,7 @@ let phone = {
   savedFolderEdits: [],
   continentsUnread: false,
   avalancheOffer: {},
+  offersSavedLayer: false,
   avalancheAsks: [],
   legendEverywhere: true,
   ownsSettings: true,
@@ -427,6 +428,7 @@ function reset() {
     savedFolderEdits: [],
     continentsUnread: false,
     avalancheOffer: {},
+    offersSavedLayer: false,
     avalancheAsks: [],
     legendEverywhere: true,
     ownsSettings: true,
@@ -1556,16 +1558,36 @@ function offeredContinents(query, unread) {
   };
 }
 
+const drawsSaved = (each) => each.layers.some((layer) => layer.savedIDs !== undefined);
+
+// WED-004C: as `PeerWebSavedLayer.offer`, only once a test switches it on.
+function withSaved(each, listing) {
+  if (!phone.offersSavedLayer || drawsSaved(each)) return listing;
+  const folders = [
+    ["everything", "Everything", "star"],
+    ...keptFolders().map(([id, title]) => [id, title, id === UNFILED ? "tray" : "folder"]),
+  ].map(([id, title, symbol]) => ({ id, title, symbol }));
+  const savedLayer = {
+    name: "Saved",
+    detail: "Everything you saved with ☆, in its own look",
+    symbol: "star",
+    foldersTitle: "Folders",
+    footnote: "Each place, line and area keeps the look it was saved with.",
+    folders,
+  };
+  return { ...listing, savedLayer };
+}
+
 /** The packages with the layer beside them; null for a continent the index lacks. */
 function packagesAnswer(each, query) {
   const { older, unread, held } = phone.avalancheOffer;
-  if (older || drawsAvalanche(each)) return packages(each);
+  if (older || drawsAvalanche(each)) return withSaved(each, packages(each));
   const asks = query.has("avalanche");
   const continents = asks || (held && !unread) ? offeredContinents(query, unread) : undefined;
   if (continents === null) return null;
   if (asks) phone.avalancheAsks.push(Object.fromEntries(query));
   return {
-    ...packages(each),
+    ...withSaved(each, packages(each)),
     avalanche: {
       name: "Avalanche bulletin",
       symbol: "snowflake",
@@ -5861,6 +5883,30 @@ async function answer(request, response) {
     phone.copies = [...(phone.copies ?? []), ...made.map((layer) => layer.name)];
     return json(response, portable(each));
   }
+  if (method === "POST" && parts[4] === "add-built-in") {
+    // WED-004C: as `PeerWebSavedLayer`, which refuses the person's own data.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (url.searchParams.get("kind") !== "saved") return send(response, 409, "Add layer offers no such source here");
+    if (!phone.offersSavedLayer) return send(response, 404, "This phone keeps no saved places");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    if (drawsSaved(each)) return send(response, 409, "This map draws your saved places already");
+    const written = url.searchParams.get("folders") ?? "everything";
+    const asked = written === "everything" ? null : written.split(",").filter(Boolean);
+    if (asked && !asked.length) return send(response, 409, "Tick one or more folders");
+    if (asked && !asked.every((id) => keptFolders().some(([one]) => one === id)))
+      return send(response, 409, "The phone keeps no such folder");
+    each.layers.push({
+      id: randomUUID().toUpperCase(),
+      name: "Saved",
+      kind: "Saved",
+      symbol: "star.fill",
+      isEnabled: true,
+      savedIDs: asked,
+    });
+    each.revision += 1;
+    return json(response, portable(each));
+  }
   if (method === "POST" && parts[4] === "add-server-layers") {
     // 2966: as `PeerWebServers.add`: each pick in order, a pick naming nothing refused.
     if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
@@ -5928,7 +5974,10 @@ async function answer(request, response) {
     return json(response, portable(each));
   }
   // 377 what a layer is added from brings more than the map, so nothing before it is undone.
-  if (method === "POST" && /^add-(api|file|file-address|layer|service-layers|tiles|copies)$/.test(parts[4] ?? "")) {
+  if (
+    method === "POST" &&
+    /^add-(api|built-in|file|file-address|layer|service-layers|tiles|copies)$/.test(parts[4] ?? "")
+  ) {
     phone.undoSteps?.delete(`${each.id} ${request.headers.authorization}`);
   }
   if (method === "POST" && parts[4] === "picture") {
@@ -6435,6 +6484,9 @@ function testControl(route, query, response) {
       }
       break;
     // 368: `held` is a phone with the index kept, `unread` one offline without it, `older` one before the offer.
+    case "/__test/saved-layer-offer":
+      phone.offersSavedLayer = true;
+      return json(response, true);
     case "/__test/avalanche-offer":
       phone.avalancheOffer = Object.fromEntries([...query.keys()].map((key) => [key, true]));
       break;

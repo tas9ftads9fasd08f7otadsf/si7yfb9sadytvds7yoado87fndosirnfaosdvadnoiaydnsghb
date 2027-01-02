@@ -49,6 +49,7 @@ import { filledIn } from "@/lib/words";
 import { Skeleton } from "../Overlays";
 import { formatBytes } from "./Offline";
 import { APILayer } from "./APILayer";
+import { SavedPlacesLayer } from "./SavedPlacesLayer";
 import { AvalancheLayer } from "./AvalancheLayer";
 import { StationsLayer } from "./StationsLayer";
 import { ServerLayerPage } from "./ServerLayerPage";
@@ -915,15 +916,17 @@ export type AddSource =
   | "geojson"
   | "archive"
   | "server"
-  | "copy";
+  | "copy"
+  | "saved";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
 
 /** 97 The sources this phone or site adds from, in the order Add layer lists them. */
-export function addSources(offersAvalanche = false): AddSource[] {
+export function addSources(offersAvalanche = false, offersSaved = false): AddSource[] {
   return [
     ...(offers("addPackages") ? ["builtin" as const] : []),
+    ...(offersSaved ? ["saved" as const] : []),
     ...(offersAvalanche ? ["avalanche" as const] : []),
     "tile" as const,
     ...(offers("readService") ? ["wms" as const, "wmts" as const] : []),
@@ -933,6 +936,12 @@ export function addSources(offersAvalanche = false): AddSource[] {
     ...(offers("servers") ? ["server" as const] : []),
     ...(offers("fromMaps") ? ["copy" as const] : []),
   ];
+}
+
+/** WED-004C: gone once the phone's listing no longer offers it. */
+function SavedSource() {
+  const offer = useViewer((state) => state.packages?.savedLayer);
+  return offer ? <SavedPlacesLayer offer={offer} /> : null;
 }
 
 function Packages() {
@@ -1011,5 +1020,7 @@ export function AddLayer({ source }: { source: AddSource }) {
       return <ServersPart />;
     case "copy":
       return <FromMaps />;
+    case "saved":
+      return <SavedSource />;
   }
 }

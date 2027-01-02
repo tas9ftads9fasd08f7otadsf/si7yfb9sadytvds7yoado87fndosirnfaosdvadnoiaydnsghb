@@ -241,6 +241,17 @@ describe("the phone backend", () => {
     expect(await backend.publishOffer("M")).toEqual({ ok: false, status: 401, said: "" });
   });
 
+  // 415 the folders reach the phone as one comma list
+  it("posts the layer of saved places with the token", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await backend.addSavedLayer("M", "H,U");
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(`${init.method} ${url}`).toBe("POST /riki/v1/maps/M/add-built-in?kind=saved&folders=H%2CU");
+    vi.unstubAllGlobals();
+  });
+
   // 377 the steps are read and taken with the token, redo named in the query
   it("reads and takes the undo steps", async () => {
     const fetcher = vi.fn(async () => new Response('{"undo":1,"redo":0}', { status: 200 }));
