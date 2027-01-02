@@ -51,7 +51,9 @@ test("a tile template on a host that answers browsers is read and added by the c
     ["create", "change-web-2"],
   ]);
   expect(cloud.record("own-tatras-layer-2").fields.CD_layerJSON.value).toContain("Tiles");
-  const [read, tiles, add] = await calls();
+  const [sizes, read, tiles, add] = await calls();
+  // 417 the page asks for the sizes it may name as it opens
+  expect(sizes).toMatchObject({ call: "riki_read_tiles", request: { options: true } });
   // 165 the core reads an address with no network; a tile address needs nothing fetched first
   expect(read).toEqual({ call: "riki_read_address", request: { address: `${CORS_HOST}/{z}/{x}/{y}.png` } });
   // 338 the core reads the address by its tiles, near where the map looks, and riki_apply writes the layer
