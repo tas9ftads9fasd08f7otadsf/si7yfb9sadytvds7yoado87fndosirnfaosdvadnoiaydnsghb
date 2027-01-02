@@ -24,6 +24,7 @@ const SOURCE_LOOK: Record<Exclude<AddSource, "avalanche">, { symbol: string; tit
   archive: { symbol: "archivebox", title: "archiveFiles", note: "archiveAddressNote" },
   server: { symbol: "server.rack", title: "servers", note: "serverNote" },
   copy: { symbol: "square.and.arrow.down", title: "anotherMap", note: "anotherMapNote" },
+  shared: { symbol: "person.2", title: "sharedLayer", note: "sharedLayerNote" },
 };
 
 /** 97 The design's W11: every source on the left, the picked one's part beside it. */
@@ -34,7 +35,7 @@ export function AddLayerModal() {
   const style = useViewer((state) => state.portable?.styles?.find((each) => each.id === state.styleID)?.name);
   const packages = useViewer((state) => state.packages);
   const avalanche = packages?.avalanche;
-  const sources = addSources(avalanche != null);
+  const sources = addSources(avalanche != null, packages?.sharedPlaces != null);
   const [source, setSource] = useState<AddSource>(sources[0] ?? "tile");
   const arrivals = useArrival((state) => state.count);
   const arrived = useArrival((state) => state.source);

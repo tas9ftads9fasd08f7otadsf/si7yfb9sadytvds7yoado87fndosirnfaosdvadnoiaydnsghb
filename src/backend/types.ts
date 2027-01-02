@@ -304,6 +304,8 @@ export interface Backend {
   credits(mapID: string): Promise<Answer<MapCredits>>;
   /** 119 The ticked layers taken as copies; the map comes back. */
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
+  /** WED-005C: a new layer of shared places, which the phone makes; the map comes back. */
+  addSharedPlaces(mapID: string, name: string, symbol: string, kinds: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;
   addServer(
     kind: string,

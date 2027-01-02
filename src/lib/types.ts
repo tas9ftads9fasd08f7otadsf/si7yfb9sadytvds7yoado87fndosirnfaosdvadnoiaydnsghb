@@ -967,6 +967,13 @@ export interface Packages {
   ticked: string[];
   /** 368 None from an older phone or the site, nor where the map draws the layer. */
   avalanche?: AvalancheOffer | null;
+  /** WED-005C: none from an older phone or the site, nor where shared layers are off. */
+  sharedPlaces?: SharedPlacesOffer | null;
+}
+
+export interface SharedPlacesOffer {
+  symbol: string;
+  kinds: { id: string; title: string; symbol: string }[];
 }
 
 /** 119 One layer of another map; `blocked` says why it cannot be ticked. */

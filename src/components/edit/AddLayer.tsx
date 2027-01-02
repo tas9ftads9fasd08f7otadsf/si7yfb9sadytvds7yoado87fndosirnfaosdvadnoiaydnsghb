@@ -52,6 +52,7 @@ import { APILayer } from "./APILayer";
 import { AvalancheLayer } from "./AvalancheLayer";
 import { StationsLayer } from "./StationsLayer";
 import { ServerLayerPage } from "./ServerLayerPage";
+import { SharedPlaces } from "./SharedPlaces";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 
@@ -915,13 +916,14 @@ export type AddSource =
   | "geojson"
   | "archive"
   | "server"
-  | "copy";
+  | "copy"
+  | "shared";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
 
 /** 97 The sources this phone or site adds from, in the order Add layer lists them. */
-export function addSources(offersAvalanche = false): AddSource[] {
+export function addSources(offersAvalanche = false, offersShared = false): AddSource[] {
   return [
     ...(offers("addPackages") ? ["builtin" as const] : []),
     ...(offersAvalanche ? ["avalanche" as const] : []),
@@ -932,7 +934,14 @@ export function addSources(offersAvalanche = false): AddSource[] {
     ...(offers("addFile") ? ["geojson" as const, "archive" as const] : []),
     ...(offers("servers") ? ["server" as const] : []),
     ...(offers("fromMaps") ? ["copy" as const] : []),
+    ...(offersShared ? ["shared" as const] : []),
   ];
+}
+
+/** WED-005C: gone once the phone's listing no longer offers it. */
+function SharedSource() {
+  const offer = useViewer((state) => state.packages?.sharedPlaces);
+  return offer ? <SharedPlaces offer={offer} /> : null;
 }
 
 function Packages() {
@@ -1011,5 +1020,7 @@ export function AddLayer({ source }: { source: AddSource }) {
       return <ServersPart />;
     case "copy":
       return <FromMaps />;
+    case "shared":
+      return <SharedSource />;
   }
 }
