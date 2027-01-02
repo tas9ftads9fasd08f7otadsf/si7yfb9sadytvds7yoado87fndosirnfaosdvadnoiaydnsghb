@@ -1254,7 +1254,57 @@ function keepToken(token: string | null) {
   if (changed) {
     mapControl()?.draw();
     mapControl()?.drawSplit();
+    void rereadForKey();
   }
+}
+
+/** 418 The lists depend on the key too: what the other one read goes. */
+async function rereadForKey() {
+  const locked = !get().editToken;
+  const { route } = get();
+  clearTimeout(busy.search);
+  set({ pictures: new Map() });
+  if (locked) {
+    set({ nameHits: null, foundPlaces: null });
+    if (get().place && !get().place?.saved) showPlace(null);
+    if (route.screen === "search") go({ screen: "map", map: route.map }, { replace: true });
+  }
+  if (get().standing !== "admitted" || !get().device) return;
+  await refreshDevice();
+  await Promise.all([rereadShown(locked), rereadSplit(locked)]);
+  void readPictures();
+  const now = get().route;
+  if (!locked && now.screen === "search") search(now.text);
+}
+
+/** What `now` hides: the browser's own switches, and the style's for layers new to it. */
+function hiddenAfter(hidden: Set<string>, was: Portable | null, now: Portable, styleID: string | null) {
+  const had = new Set(was?.stack?.map((layer) => layer.id));
+  const more = hiddenIn(now, styleID).filter((id) => !had.has(id) && !hidden.has(id));
+  return more.length ? new Set([...hidden, ...more]) : hidden;
+}
+
+async function rereadShown(locked: boolean) {
+  const { mapID, picking } = get();
+  if (!mapID || picking) return;
+  const portable = await backend.map(mapID).catch(() => null);
+  if (get().mapID !== mapID || (!portable && !locked)) return;
+  const { hidden, styleID, portable: was } = get();
+  const next = portable ? hiddenAfter(hidden, was, portable, styleID) : hidden;
+  set({ portable, hidden: next });
+  if (next !== hidden) mapControl()?.draw();
+}
+
+async function rereadSplit(locked: boolean) {
+  const { mapID } = get().split;
+  if (!mapID) return;
+  const portable = await backend.map(mapID).catch(() => null);
+  const { split } = get();
+  if (split.mapID !== mapID || (!portable && !locked)) return;
+  const styleID = portable?.selectedStyleID ?? null;
+  const next = portable ? hiddenAfter(split.hidden, split.portable, portable, styleID) : split.hidden;
+  set({ split: { ...split, portable, hidden: next } });
+  if (next !== split.hidden) mapControl()?.drawSplit();
 }
 
 backend.useToken(() => get().editToken);

@@ -573,6 +573,8 @@ describe("esriQueryOf", () => {
 // 129 the places search is a plain read with the words and the centre of the map; an older phone's 404 is null
 describe("search", () => {
   it("asks the phone without a token, with the centre, and reads the places", async () => {
+    // 418 a browser that holds a key sends it here, read-key.test.ts
+    backend.useToken(() => null);
     const fetcher = vi.fn(
       async () =>
         new Response(JSON.stringify({ places: [{ title: "Poprad", lat: 49.06, lon: 20.3, properties: {} }] })),
