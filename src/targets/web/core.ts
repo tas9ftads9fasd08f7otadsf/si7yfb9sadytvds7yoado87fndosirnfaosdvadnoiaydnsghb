@@ -98,6 +98,10 @@ export interface TilesAsk {
   answers: TileReply[];
   /** The TileJSON's text, once the core has named it. */
   document?: string;
+  /** 411 Add layer's Advanced choice; none is measured from a tile. */
+  tileSize?: number;
+  /** 411 Asks only which sizes may be named. */
+  options?: boolean;
 }
 
 /** 338 The next thing to fetch, or the layer the tiles make, which `riki_apply` writes. */
@@ -105,6 +109,7 @@ export type TilesRead =
   | { kind: "fetch"; tile: { z: number; x: number; y: number; url: string } }
   | { kind: "document"; url: string }
   | { kind: "layer"; layer: unknown; summary?: string }
+  | { kind: "options"; tileSizes: number[] }
   | { refused: string; status?: number; said?: string };
 
 /** 165 A service's ticked layers, read from the capabilities' text. */

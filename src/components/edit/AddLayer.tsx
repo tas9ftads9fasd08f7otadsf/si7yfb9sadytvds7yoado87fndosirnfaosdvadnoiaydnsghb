@@ -35,6 +35,7 @@ import {
   loadOtherLayers,
   loadPackages,
   loadServers,
+  loadTileSizes,
   offers,
   tickCopy,
   tickPackage,
@@ -96,6 +97,11 @@ function TileAddress() {
   const words = useViewer((state) => state.words);
   const [address, setAddress] = useState(() => useArrival.getState().address);
   const [works, setWorks] = useState<string | null>(null);
+  const sizes = useViewer((state) => state.tileSizes);
+  const [size, setSize] = useState<number>();
+  useEffect(() => {
+    void loadTileSizes();
+  }, []);
   const camera = mapControl()?.camera();
   const preview = camera ? tileAt(address.trim(), camera.lng, camera.lat, 14) : null;
   useEffect(() => {
@@ -148,17 +154,39 @@ function TileAddress() {
           <span>{filledIn(words.previewZoom, "zoom", "14")}</span>
         </div>
       ) : null}
+      {sizes.length ? <TileAdvanced sizes={sizes} size={size} onPick={setSize} /> : null}
       <button
         type="button"
         className="action"
         id="addTiles"
         disabled={!address.trim()}
-        onClick={() => addTiles(address.trim())}
+        onClick={() => addTiles(address.trim(), size && sizes.includes(size) ? size : undefined)}
       >
         <Sym name="plus" />
         {words.add}
       </button>
     </>
+  );
+}
+
+/** 411 The app's Add layer › Advanced: the tile size, else what a tile measures. */
+function TileAdvanced({ sizes, size, onPick }: { sizes: number[]; size?: number; onPick: (size?: number) => void }) {
+  const words = useViewer((state) => state.words);
+  return (
+    <details className="tile-advanced">
+      <summary>{words.advanced}</summary>
+      <span className="group-title" id="tileSizeTitle">
+        {words.tileSize}
+      </span>
+      <div className="segments" role="radiogroup" aria-labelledby="tileSizeTitle">
+        {[undefined, ...sizes].map((each) => (
+          <button type="button" role="radio" key={each ?? 0} aria-checked={size === each} onClick={() => onPick(each)}>
+            {each ? `${each} px` : words.tileSizeTested}
+          </button>
+        ))}
+      </div>
+      <p className="foot-note">{words.tileSizeNote}</p>
+    </details>
   );
 }
 

@@ -395,7 +395,10 @@ export const backend: Backend = {
     editing(`${ROOT}/maps/${mapID}/esri-service?${new URLSearchParams(esriQueryOf(serviceID, asked))}`),
   readAddress: (address, kind) =>
     editing(`${ROOT}/read-address?${new URLSearchParams({ address, ...(kind ? { kind } : {}) })}`, "GET"),
-  addTiles: (mapID, template) => editing(`${ROOT}/maps/${mapID}/add-tiles?${new URLSearchParams({ template })}`),
+  addTiles: (mapID, template, _near, tileSize) => {
+    const query = new URLSearchParams({ template, ...(tileSize ? { tileSize: String(tileSize) } : {}) });
+    return editing(`${ROOT}/maps/${mapID}/add-tiles?${query}`);
+  },
   addServiceLayers: (mapID, address, picks, kind) =>
     editing(
       `${ROOT}/maps/${mapID}/add-service-layers?${new URLSearchParams({

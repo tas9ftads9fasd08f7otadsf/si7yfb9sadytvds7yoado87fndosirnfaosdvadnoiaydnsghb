@@ -669,3 +669,24 @@ describe("The phone's avalanche offer", () => {
     expect(String((fetcher.mock.calls as unknown as [string][])[0]![0]).split("/packages")[1]).toBe(query);
   });
 });
+
+// 411 a phone from before refuses nothing it is not sent, so none picked names no size
+describe("The phone's tile address", () => {
+  afterEach(() => {
+    backend.useToken(() => null);
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [undefined, null],
+    [256, "256"],
+  ])("sends the size %o as %s", async (size, sent) => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await backend.addTiles("M", "https://t.test/{z}/{x}/{y}.png", undefined, size);
+    const asked = new URL(String((fetcher.mock.calls as unknown as [string][])[0]![0]), "http://phone");
+    expect(asked.pathname).toBe("/riki/v1/maps/M/add-tiles");
+    expect(asked.searchParams.get("tileSize")).toBe(sent);
+  });
+});

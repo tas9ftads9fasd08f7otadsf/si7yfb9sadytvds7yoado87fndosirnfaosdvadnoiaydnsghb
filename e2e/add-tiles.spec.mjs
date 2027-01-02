@@ -24,6 +24,17 @@ test("a tile address is added as a layer", async ({ page }) => {
   await expect(page.locator("#tileAddress")).toHaveCount(0);
 });
 
+// 411: Advanced's tile size goes with the address.
+test("a picked tile size is sent with the address", async ({ page }) => {
+  await openTileField(page);
+  await page.locator("#tileAddress").fill("https://tiles.example.org/{z}/{x}/{y}.png");
+  await page.locator(".tile-advanced summary").click();
+  await page.getByRole("radio", { name: "512 px" }).click();
+  const asked = page.waitForRequest((request) => request.url().includes("/add-tiles?"));
+  await page.locator("#addTiles").click();
+  expect(new URL((await asked).url()).searchParams.get("tileSize")).toBe("512");
+});
+
 // 2964: what the phone's probe says is said in the page, and nothing is added.
 test("an address the phone cannot read says why", async ({ page }) => {
   await openTileField(page);

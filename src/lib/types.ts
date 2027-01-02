@@ -1248,6 +1248,8 @@ export interface SessionAnswer {
   token?: string;
   /** The phone lets a browser load tiles from their source. */
   direct?: boolean;
+  /** 411 What `add-tiles` takes as `tileSize`; an older phone names none. */
+  tileSizes?: number[];
   /** 185 The site's sign-in window closed or went silent without Apple's answer. */
   signInUnanswered?: boolean;
 }
