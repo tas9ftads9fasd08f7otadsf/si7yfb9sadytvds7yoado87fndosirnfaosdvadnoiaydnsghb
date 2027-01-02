@@ -1784,6 +1784,19 @@ export async function addSavedLayer(folders: string): Promise<void> {
   if (!(await addedBy((mapID) => backend.addSavedLayer(mapID, folders)))) await loadPackages();
 }
 
+let addingPlaces = false;
+
+/** WED-005C: one ask at a time, as each makes a layer in iCloud. */
+export async function addSharedPlaces(name: string, symbol: string, kinds: string[]): Promise<void> {
+  if (addingPlaces) return;
+  addingPlaces = true;
+  try {
+    await addedBy((mapID) => backend.addSharedPlaces(mapID, name, symbol, kinds));
+  } finally {
+    addingPlaces = false;
+  }
+}
+
 /** The base map draws its parts, so ticking one unticks the other. */
 export function tickPackage(row: PackageRow) {
   if (!row.overlay) return;

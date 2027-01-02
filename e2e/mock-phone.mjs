@@ -200,6 +200,7 @@ let phone = {
   continentsUnread: false,
   avalancheOffer: {},
   offersSavedLayer: false,
+  offersSharedPlaces: false,
   avalancheAsks: [],
   legendEverywhere: true,
   ownsSettings: true,
@@ -438,6 +439,7 @@ function reset() {
     continentsUnread: false,
     avalancheOffer: {},
     offersSavedLayer: false,
+    offersSharedPlaces: false,
     avalancheAsks: [],
     legendEverywhere: true,
     ownsSettings: true,
@@ -1625,16 +1627,27 @@ function withSaved(each, listing) {
   return { ...listing, savedLayer };
 }
 
+// WED-005C: as `PeerWebSharedPlaces.offer`, only once a test switches it on.
+function withShared(listing) {
+  if (!phone.offersSharedPlaces) return listing;
+  const kinds = [
+    ["point", "Points", "mappin"],
+    ["line", "Lines", "point.topleft.down.to.point.bottomright.curvepath"],
+    ["area", "Areas", "square.dashed"],
+  ].map(([id, title, symbol]) => ({ id, title, symbol }));
+  return { ...listing, sharedPlaces: { symbol: "map", kinds } };
+}
+
 /** The packages with the layer beside them; null for a continent the index lacks. */
 function packagesAnswer(each, query) {
   const { older, unread, held } = phone.avalancheOffer;
-  if (older || drawsAvalanche(each)) return withSaved(each, packages(each));
+  if (older || drawsAvalanche(each)) return withShared(withSaved(each, packages(each)));
   const asks = query.has("avalanche");
   const continents = asks || (held && !unread) ? offeredContinents(query, unread) : undefined;
   if (continents === null) return null;
   if (asks) phone.avalancheAsks.push(Object.fromEntries(query));
   return {
-    ...withSaved(each, packages(each)),
+    ...withShared(withSaved(each, packages(each))),
     avalanche: {
       name: "Avalanche bulletin",
       symbol: "snowflake",
@@ -6047,6 +6060,26 @@ async function answer(request, response) {
     each.revision += 1;
     return json(response, portable(each));
   }
+  if (method === "POST" && parts[4] === "add-shared-places") {
+    // WED-005C: as `PeerWebSharedPlaces`, which makes nothing for a refused ask.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    if (!phone.offersSharedPlaces) return send(response, 404, "This phone adds no shared layers");
+    if (each.locked) return send(response, 403, "This map is locked on the phone");
+    const name = (url.searchParams.get("name") || "").trim();
+    const kinds = (url.searchParams.get("kinds") || "").split(",").filter(Boolean);
+    if (!name) return send(response, 409, "A name cannot be blank");
+    if (!kinds.length) return send(response, 409, "Pick what its entries can be");
+    each.layers.push({
+      id: randomUUID().toUpperCase(),
+      name,
+      kind: "Shared layer",
+      symbol: url.searchParams.get("symbol") || "map",
+      isEnabled: true,
+    });
+    each.revision += 1;
+    return json(response, portable(each));
+  }
   // 377 what a layer is added from brings more than the map, so nothing before it is undone.
   if (
     method === "POST" &&
@@ -6579,6 +6612,9 @@ function testControl(route, query, response) {
     // 368: `held` is a phone with the index kept, `unread` one offline without it, `older` one before the offer.
     case "/__test/saved-layer-offer":
       phone.offersSavedLayer = true;
+      return json(response, true);
+    case "/__test/shared-places-offer":
+      phone.offersSharedPlaces = true;
       return json(response, true);
     case "/__test/avalanche-offer":
       phone.avalancheOffer = Object.fromEntries([...query.keys()].map((key) => [key, true]));

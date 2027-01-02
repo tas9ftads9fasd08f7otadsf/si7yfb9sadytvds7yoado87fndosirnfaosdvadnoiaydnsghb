@@ -27,6 +27,7 @@ const SOURCE_LOOK: Record<
   archive: { symbol: "archivebox", title: "archiveFiles", note: "archiveAddressNote" },
   server: { symbol: "server.rack", title: "servers", note: "serverNote" },
   copy: { symbol: "square.and.arrow.down", title: "anotherMap", note: "anotherMapNote" },
+  shared: { symbol: "person.2", title: "sharedLayer", note: "sharedLayerNote" },
 };
 
 /** 97 The design's W11: every source on the left, the picked one's part beside it. */
@@ -38,7 +39,7 @@ export function AddLayerModal() {
   const packages = useViewer((state) => state.packages);
   const avalanche = packages?.avalanche;
   const saved = packages?.savedLayer;
-  const sources = addSources(avalanche != null, saved != null);
+  const sources = addSources(avalanche != null, saved != null, packages?.sharedPlaces != null);
   const [source, setSource] = useState<AddSource>(sources[0] ?? "tile");
   const arrivals = useArrival((state) => state.count);
   const arrived = useArrival((state) => state.source);

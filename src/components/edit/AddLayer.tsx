@@ -56,6 +56,7 @@ import { AvalancheLayer } from "./AvalancheLayer";
 import { StationsLayer } from "./StationsLayer";
 import { Geoprocessing } from "./Geoprocessing";
 import { ServerLayerPage } from "./ServerLayerPage";
+import { SharedPlaces } from "./SharedPlaces";
 import { MarkTile } from "../ui/MarkTile";
 import { Sym } from "../ui/Sym";
 
@@ -949,13 +950,14 @@ export type AddSource =
   | "archive"
   | "server"
   | "copy"
-  | "saved";
+  | "saved"
+  | "shared";
 
 /** 238 TestFlight AOh_: the network Weather stations starts from, LWD Tirol's open data. */
 export const STATION_EXAMPLE = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
 
 /** 97 The sources this phone or site adds from, in the order Add layer lists them. */
-export function addSources(offersAvalanche = false, offersSaved = false): AddSource[] {
+export function addSources(offersAvalanche = false, offersSaved = false, offersShared = false): AddSource[] {
   return [
     ...(offers("addPackages") ? ["builtin" as const] : []),
     ...(offersSaved ? ["saved" as const] : []),
@@ -967,6 +969,7 @@ export function addSources(offersAvalanche = false, offersSaved = false): AddSou
     ...(offers("addFile") ? ["geojson" as const, "archive" as const] : []),
     ...(offers("servers") ? ["server" as const] : []),
     ...(offers("fromMaps") ? ["copy" as const] : []),
+    ...(offersShared ? ["shared" as const] : []),
   ];
 }
 
@@ -974,6 +977,12 @@ export function addSources(offersAvalanche = false, offersSaved = false): AddSou
 function SavedSource() {
   const offer = useViewer((state) => state.packages?.savedLayer);
   return offer ? <SavedPlacesLayer offer={offer} /> : null;
+}
+
+/** WED-005C: gone once the phone's listing no longer offers it. */
+function SharedSource() {
+  const offer = useViewer((state) => state.packages?.sharedPlaces);
+  return offer ? <SharedPlaces offer={offer} /> : null;
 }
 
 function Packages() {
@@ -1055,5 +1064,7 @@ export function AddLayer({ source }: { source: AddSource }) {
       return <FromMaps />;
     case "saved":
       return <SavedSource />;
+    case "shared":
+      return <SharedSource />;
   }
 }

@@ -312,6 +312,8 @@ export interface Backend {
   addCopies(mapID: string, layers: string[]): Promise<Answer<Portable>>;
   /** WED-004C: `folders` is `everything` or folder ids joined by commas; the map comes back. */
   addSavedLayer(mapID: string, folders: string): Promise<Answer<Portable>>;
+  /** WED-005C: a new layer of shared places, which the phone makes; the map comes back. */
+  addSharedPlaces(mapID: string, name: string, symbol: string, kinds: string[]): Promise<Answer<Portable>>;
   servers(): Promise<Answer<ServerList>>;
   addServer(
     kind: string,

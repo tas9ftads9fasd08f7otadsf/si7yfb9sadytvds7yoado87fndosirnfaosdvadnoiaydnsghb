@@ -266,6 +266,8 @@ export const backend: Backend = {
     editing(`${ROOT}/maps/${mapID}/add-copies?${new URLSearchParams({ layers: layers.join(",") })}`),
   addSavedLayer: (mapID, folders) =>
     editing(`${ROOT}/maps/${mapID}/add-built-in?${new URLSearchParams({ kind: "saved", folders })}`),
+  addSharedPlaces: (mapID, name, symbol, kinds) =>
+    editing(`${ROOT}/maps/${mapID}/add-shared-places?${new URLSearchParams({ name, symbol, kinds: kinds.join(",") })}`),
   servers: () => editing(`${ROOT}/servers`, "GET"),
   addServer: (kind, address, name, found) =>
     editing(

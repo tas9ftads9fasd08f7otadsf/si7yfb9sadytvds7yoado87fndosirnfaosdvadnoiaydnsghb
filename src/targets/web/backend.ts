@@ -844,6 +844,8 @@ export function createBackend(given: Parts): Backend {
     addCopies,
     // only a phone keeps saved places, and the site's listing offers none
     addSavedLayer: adding,
+    // only a phone makes a shared layer, and the site's listing offers none
+    addSharedPlaces: adding,
     readAddress,
     addTiles,
     tileSizes,

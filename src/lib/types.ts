@@ -969,6 +969,8 @@ export interface Packages {
   avalanche?: AvalancheOffer | null;
   /** WED-004C: none from an older phone or the site, nor where the map draws them. */
   savedLayer?: SavedLayerOffer | null;
+  /** WED-005C: none from an older phone or the site, nor where shared layers are off. */
+  sharedPlaces?: SharedPlacesOffer | null;
 }
 
 /** The phone's words for its layer of saved places; `folders` opens with Everything. */
@@ -979,6 +981,11 @@ export interface SavedLayerOffer {
   foldersTitle: string;
   footnote: string;
   folders: { id: string; title: string; symbol: string }[];
+}
+
+export interface SharedPlacesOffer {
+  symbol: string;
+  kinds: { id: string; title: string; symbol: string }[];
 }
 
 /** 119 One layer of another map; `blocked` says why it cannot be ticked. */

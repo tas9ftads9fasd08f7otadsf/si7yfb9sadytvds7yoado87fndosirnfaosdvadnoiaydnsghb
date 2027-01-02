@@ -252,6 +252,19 @@ describe("the phone backend", () => {
     vi.unstubAllGlobals();
   });
 
+  // 414 a name with & or # reaches the phone whole, the kinds as one comma list
+  it("posts a new layer of shared places with the token", async () => {
+    const fetcher = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetcher);
+    backend.useToken(() => "t");
+    await backend.addSharedPlaces("M", "Huts & #1", "map", ["point", "area"]);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(`${init.method} ${url}`).toBe(
+      "POST /riki/v1/maps/M/add-shared-places?name=Huts+%26+%231&symbol=map&kinds=point%2Carea",
+    );
+    vi.unstubAllGlobals();
+  });
+
   // 377 the steps are read and taken with the token, redo named in the query
   it("reads and takes the undo steps", async () => {
     const fetcher = vi.fn(async () => new Response('{"undo":1,"redo":0}', { status: 200 }));
