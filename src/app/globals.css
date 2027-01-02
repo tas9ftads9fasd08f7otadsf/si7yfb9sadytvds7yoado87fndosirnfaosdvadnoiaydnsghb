@@ -3577,6 +3577,54 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   line-height: 1.35;
   color: var(--sub);
 }
+.modal .built-ins {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal .built-ins .group-title {
+  font-size: 13px;
+  padding: 0;
+}
+.modal .built-ins .built-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--lift);
+}
+.modal .built-ins .built-in > .mark {
+  flex: none;
+}
+.modal .built-ins .built-in > span:not(.mark) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.modal .built-ins b {
+  font-size: 15px;
+}
+.modal .built-ins small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--sub);
+}
+.modal .built-ins button {
+  flex: none;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--inset);
+  color: var(--c-water);
+  font-weight: 700;
+}
+.modal .built-ins button:disabled {
+  color: var(--tertiary);
+}
 .modal-foot {
   display: flex;
   justify-content: flex-end;

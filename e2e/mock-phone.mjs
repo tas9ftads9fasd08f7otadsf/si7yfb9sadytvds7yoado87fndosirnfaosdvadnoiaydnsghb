@@ -370,6 +370,15 @@ function freshRegions() {
   };
 }
 
+const BUILT_IN_MAPS = [
+  {
+    id: "5A1D0001-0000-4000-A000-000000000001",
+    name: "Riki Maps",
+    summary: "Riki's own cartography, from the regions you download",
+    symbol: "map",
+  },
+];
+
 function reset() {
   phone = {
     name: "Riki's iPad",
@@ -4973,7 +4982,14 @@ async function answer(request, response) {
     const headers = isNew ? { "Set-Cookie": COOKIE + "=" + guest.id + "; Path=/; HttpOnly; SameSite=Strict" } : {};
     return json(
       response,
-      { standing: guest.standing, viewers: viewers(), device: phone.name, edits: true, direct: phone.direct === true },
+      {
+        standing: guest.standing,
+        viewers: viewers(),
+        device: phone.name,
+        edits: true,
+        direct: phone.direct === true,
+        builtInMaps: true,
+      },
       headers,
     );
   }
@@ -5033,6 +5049,12 @@ async function answer(request, response) {
   const parts = route.split("/").filter(Boolean);
   if (parts[0] !== "riki" || parts[1] !== "v1") return send(response, 404, "");
   if (parts[2] === "device" && parts.length === 3) return json(response, catalog());
+  if (parts[2] === "built-in-maps" && parts.length === 3) {
+    // 413: as `PeerWebNewMap.builtInAnswer` lists them.
+    if (!request.headers.authorization) return send(response, 403, "This browser may not change maps");
+    if (!bearsToken(request)) return send(response, 401, "Type the edit password again");
+    return json(response, BUILT_IN_MAPS);
+  }
   if (parts[2] === "new-map" && parts.length === 3) {
     // 2978: as `PeerWebNewMap` answers: a name makes a blank map, a body is read as a .mapson.
     if (method !== "POST") return send(response, 405, "");
@@ -5041,7 +5063,11 @@ async function answer(request, response) {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     let name = (url.searchParams.get("name") || "").trim();
-    if (chunks.length) {
+    const builtIn = url.searchParams.get("builtIn");
+    if (builtIn !== null) {
+      name = BUILT_IN_MAPS.find((each) => each.id === builtIn)?.name;
+      if (!name) return send(response, 404, "No such built-in map");
+    } else if (chunks.length) {
       try {
         name = JSON.parse(Buffer.concat(chunks).toString()).name;
       } catch {

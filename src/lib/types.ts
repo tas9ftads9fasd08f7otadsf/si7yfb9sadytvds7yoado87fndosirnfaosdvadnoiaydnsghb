@@ -1248,8 +1248,18 @@ export interface SessionAnswer {
   token?: string;
   /** The phone lets a browser load tiles from their source. */
   direct?: boolean;
+  /** 413 The phone answers `built-in-maps`; one from before says nothing, so none is asked. */
+  builtInMaps?: boolean;
   /** 185 The site's sign-in window closed or went silent without Apple's answer. */
   signInUnanswered?: boolean;
+}
+
+/** 413 A map that comes with the app, its words the phone's own, as `PeerWebBuiltInMap` writes it. */
+export interface BuiltInMap {
+  id: string;
+  name: string;
+  summary: string;
+  symbol: string;
 }
 
 /** 50 What Edit map's Availability and Styles rows read, as `PeerWebMapSwitches.Switches` writes it. */
