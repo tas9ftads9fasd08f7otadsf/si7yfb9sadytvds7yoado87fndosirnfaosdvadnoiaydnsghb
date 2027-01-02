@@ -1242,12 +1242,18 @@ export function allowEditing(token: string) {
 }
 
 function keepToken(token: string | null) {
+  const changed = (token || null) !== get().editToken;
   set({ editToken: token || null });
   try {
     if (token) sessionStorage.setItem(TOKEN_KEY, token);
     else sessionStorage.removeItem(TOKEN_KEY);
   } catch {
     /* kept for this page only */
+  }
+  // 416 what the phone draws depends on the key
+  if (changed) {
+    mapControl()?.draw();
+    mapControl()?.drawSplit();
   }
 }
 

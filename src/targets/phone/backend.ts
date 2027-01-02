@@ -177,7 +177,11 @@ export const backend: Backend = {
     if (ask.styleID) query.set("styleID", ask.styleID);
     if (ask.revision != null) query.set("rev", String(ask.revision));
     if (ask.direct) query.set("direct", "1");
-    return answered(await fetch(`${ROOT}/maps/${ask.mapID}/style?${query.toString()}`, { cache: "no-store" }), json);
+    // 416 the phone draws its own layers only for the key, sent to no address but its own
+    const key = token();
+    const headers = key ? { Authorization: `Bearer ${key}` } : undefined;
+    const path = `${ROOT}/maps/${ask.mapID}/style?${query.toString()}`;
+    return answered(await fetch(path, { cache: "no-store", headers }), json);
   },
 
   change(mapID, styleID, edit) {
