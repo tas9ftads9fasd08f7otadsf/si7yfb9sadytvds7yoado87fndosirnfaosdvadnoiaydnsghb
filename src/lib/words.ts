@@ -16,6 +16,8 @@ export const ENGLISH = {
   importMapNote: "A .mapson file",
   newMapPlaceholder: "For example: Hiking in Malé Karpaty",
   createAndEdit: "Create and edit",
+  builtInMaps: "Built-in maps",
+  addBuiltInMap: "Add {map}",
   searchPlaceholder: "Search names in this map, places or coordinates",
   resultsFor: "Results for “{text}”",
   inMapData: "In this map's data",

@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { openViewer, reset, showAllMaps } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 const named = (page, name) => page.locator("#current .hero", { hasText: name });
 
@@ -22,6 +24,15 @@ test("New map makes a blank map and opens it", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "New map" })).toHaveCount(0);
 });
 
+// 413: a built-in map is added from New map's window and opened, as a blank one is
+test("New map adds a built-in map and opens it", async ({ page }) => {
+  await openViewer(page, "/e/7q4-k29");
+  await page.locator("#topNewMap").click();
+  await page.getByRole("button", { name: "Add Riki Maps" }).click();
+  await expect(page.locator("#editSub")).toHaveText("Riki Maps");
+  await expect(page.getByRole("dialog", { name: "New map" })).toHaveCount(0);
+});
+
 // 97 the top bar's New map opens the same window; Escape leaves the map as it was
 test("the top bar's New map opens its window, and Escape closes it", async ({ page }) => {
   await openViewer(page, "/e/7q4-k29");
@@ -36,16 +47,20 @@ test("the top bar's New map opens its window, and Escape closes it", async ({ pa
 test("Import makes a map from a .mapson", async ({ page }) => {
   await openViewer(page, "/e/7q4-k29");
   await showAllMaps(page);
-  await page.locator("#importFile").setInputFiles({ name: "Fatra.mapson", mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ name: "Malá Fatra" })) });
+  await page.locator("#importFile").setInputFiles({
+    name: "Fatra.mapson",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ name: "Malá Fatra" })),
+  });
   await expect(named(page, "Malá Fatra")).toBeVisible();
 });
 
 test("A file that is no map is refused in the phone's words", async ({ page }) => {
   await openViewer(page, "/e/7q4-k29");
   await showAllMaps(page);
-  await page.locator("#importFile").setInputFiles({ name: "Fatra.mapson", mimeType: "application/json",
-    buffer: Buffer.from("not json") });
+  await page
+    .locator("#importFile")
+    .setInputFiles({ name: "Fatra.mapson", mimeType: "application/json", buffer: Buffer.from("not json") });
   await expect(page.locator("#notice")).toHaveText("That file is not a Riki Maps map.");
 });
 
@@ -66,8 +81,9 @@ test("Tab stays inside New map's window, and closing it gives focus back to its 
   for (let step = 0; step < 30; step += 1) {
     await page.keyboard.press("Tab");
     // past its last control focus leaves the page for the browser, never the page behind the window
-    expect(await dialog.evaluate((box) => box.contains(document.activeElement) || document.activeElement === document.body))
-      .toBe(true);
+    expect(
+      await dialog.evaluate((box) => box.contains(document.activeElement) || document.activeElement === document.body),
+    ).toBe(true);
   }
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

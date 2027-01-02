@@ -11,6 +11,7 @@ import { BY_NAME } from "@/lib/places";
 import { type EditTab, type Route, type ServerLayerKey, type ServerPart, mapOf, pathOf, readRoute } from "@/lib/route";
 import type { RegionOffer } from "@/lib/region";
 import type {
+  BuiltInMap,
   AddressFileKind,
   AddressLook,
   ServiceKind,
@@ -113,6 +114,8 @@ export interface ViewerState {
   directAllowed: boolean;
   /** 411 The tile sizes Add layer may name; none where the phone or the core takes none. */
   tileSizes: number[];
+  /** 413 The phone answers which built-in maps it adds. */
+  builtInOffered: boolean;
   /** This browser's choice to do so, kept between visits. */
   tilesDirect: boolean;
   viewers: number | null;
@@ -289,6 +292,7 @@ const firstState = (): ViewerState => ({
   tileSizes: [],
   geoprocessing: false,
   gpRead: null,
+  builtInOffered: false,
   tilesDirect: false,
   switches: null,
   originsOpen: new Set(),
@@ -539,7 +543,11 @@ export function applySession(answer: SessionAnswer) {
   if (!edits && get().editToken) keepToken(null);
   else if (edits && answer.token && get().editToken !== answer.token) keepToken(answer.token);
   if (answer.device) set({ gateDevice: answer.device });
-  set({ directAllowed: answer.direct === true, geoprocessing: answer.geoprocessing === true });
+  set({
+    directAllowed: answer.direct === true,
+    geoprocessing: answer.geoprocessing === true,
+    builtInOffered: answer.builtInMaps === true,
+  });
   if (!backend.tileSizes) set({ tileSizes: answer.tileSizes ?? [] });
   if (answer.standing !== "admitted") {
     mapControl()?.stopLive();
@@ -1381,6 +1389,19 @@ async function madeBy(asking: () => Promise<Answer<{ id: string }>>) {
 }
 
 export const makeMap = (name: string) => madeBy(() => backend.newMap(name));
+
+/** 413 The built-in maps to add; none from a phone or a target that offers none. */
+export async function builtInMaps(): Promise<BuiltInMap[]> {
+  const ask = backend.builtInMaps;
+  if (!ask || !get().builtInOffered || !get().editToken) return [];
+  const answer = await editing(() => ask(), { quiet: true });
+  return answer?.ok ? answer.value : [];
+}
+
+export async function addBuiltInMap(id: string) {
+  const add = backend.addBuiltInMap;
+  return add ? madeBy(() => add(id)) : false;
+}
 
 /** 52 The Maps list moved, sorted or folded; the phone answers with the list as it now stands. */
 export async function shelve(shelving: Shelving): Promise<boolean> {

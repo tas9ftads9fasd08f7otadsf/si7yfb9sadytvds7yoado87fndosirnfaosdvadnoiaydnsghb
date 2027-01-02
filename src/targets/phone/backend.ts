@@ -188,6 +188,8 @@ export const backend: Backend = {
 
   newMap: (name) => editing(`${ROOT}/new-map?${new URLSearchParams({ name })}`),
   importMap: async (file) => editing(`${ROOT}/new-map`, "POST", await file.arrayBuffer()),
+  builtInMaps: () => editing(`${ROOT}/built-in-maps`, "GET"),
+  addBuiltInMap: (id) => editing(`${ROOT}/new-map?${new URLSearchParams({ builtIn: id })}`),
   exportMap: (id) => editing(`${ROOT}/maps/${id}/mapson`, "GET", undefined, saved),
   duplicateMap: (id) => editing(`${ROOT}/maps/${id}/duplicate`),
   deleteMap: (id, name) =>

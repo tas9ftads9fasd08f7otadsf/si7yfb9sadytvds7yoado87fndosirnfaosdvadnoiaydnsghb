@@ -2,6 +2,7 @@ import type { Protocol } from "pmtiles";
 import type { Edit, Shelving } from "@/lib/edit";
 import type { PeopleAsk, Sharer } from "@/lib/people";
 import type {
+  BuiltInMap,
   AddressFileKind,
   AddressLook,
   APIAsk,
@@ -245,6 +246,9 @@ export interface Backend {
   undoState?(mapID: string): Promise<Answer<UndoState>>;
   newMap(name: string): Promise<Answer<{ id: string }>>;
   importMap(file: Blob): Promise<Answer<{ id: string }>>;
+  /** 413 The built-in maps New map may add; the site has none. */
+  builtInMaps?(): Promise<Answer<BuiltInMap[]>>;
+  addBuiltInMap?(id: string): Promise<Answer<{ id: string }>>;
   exportMap(id: string): Promise<Answer<Saved>>;
   /** 50 A copy of the map, shared at once as a new map is. */
   duplicateMap(id: string): Promise<Answer<{ id: string }>>;
