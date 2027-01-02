@@ -110,6 +110,8 @@ export interface ViewerState {
   edits: boolean;
   /** The phone lets a browser load tiles from their source. */
   directAllowed: boolean;
+  /** 411 The tile sizes Add layer may name; none where the phone or the core takes none. */
+  tileSizes: number[];
   /** This browser's choice to do so, kept between visits. */
   tilesDirect: boolean;
   viewers: number | null;
@@ -279,6 +281,7 @@ const firstState = (): ViewerState => ({
   serverLookEpoch: 0,
   layerOptions: null,
   directAllowed: false,
+  tileSizes: [],
   tilesDirect: false,
   switches: null,
   originsOpen: new Set(),
@@ -527,6 +530,7 @@ export function applySession(answer: SessionAnswer) {
   else if (edits && answer.token && get().editToken !== answer.token) keepToken(answer.token);
   if (answer.device) set({ gateDevice: answer.device });
   set({ directAllowed: answer.direct === true });
+  if (!backend.tileSizes) set({ tileSizes: answer.tileSizes ?? [] });
   if (answer.standing !== "admitted") {
     mapControl()?.stopLive();
   } else if (was === "admitted" && drewDirect !== loadsDirect(get())) {
@@ -2012,14 +2016,18 @@ const lookingAt = (): [number, number] | undefined => {
 };
 
 /** The phone says what an address is; a service's layers are ticked first. */
-export async function addTiles(template: string) {
+export async function addTiles(template: string, tileSize?: number) {
   const reading = told(await editing(() => backend.readAddress(template)));
   if (!reading) return;
   if (reading.kind === "layers") {
     set({ serviceRead: { address: template, reading: reading as ServiceRead["reading"], ticks: new Set() } });
     return;
   }
-  await addedBy((mapID) => backend.addTiles(mapID, template, lookingAt()));
+  await addedBy((mapID) => backend.addTiles(mapID, template, lookingAt(), tileSize));
+}
+
+export async function loadTileSizes() {
+  if (backend.tileSizes) set({ tileSizes: await backend.tileSizes() });
 }
 
 /** 241 The WMS and WMTS rows read their address as the kind they name, then tick as Tile URL's. */

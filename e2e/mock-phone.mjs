@@ -4995,7 +4995,14 @@ async function answer(request, response) {
     const headers = isNew ? { "Set-Cookie": COOKIE + "=" + guest.id + "; Path=/; HttpOnly; SameSite=Strict" } : {};
     return json(
       response,
-      { standing: guest.standing, viewers: viewers(), device: phone.name, edits: true, direct: phone.direct === true },
+      {
+        standing: guest.standing,
+        viewers: viewers(),
+        device: phone.name,
+        edits: true,
+        direct: phone.direct === true,
+        tileSizes: [256, 512],
+      },
       headers,
     );
   }

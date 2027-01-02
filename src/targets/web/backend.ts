@@ -586,9 +586,9 @@ export function createBackend(given: Parts): Backend {
   };
 
   /** 338 The layer a tile address makes: the core names each tile or TileJSON to fetch, and reads them. */
-  const tilesLayer = async (address: string, near?: [number, number]): Promise<Answer<unknown>> => {
+  const tilesLayer = async (address: string, near?: [number, number], tileSize?: number): Promise<Answer<unknown>> => {
     const core = await parts.core();
-    const ask: TilesAsk = { address, ...(near ? { near } : {}), answers: [] };
+    const ask: TilesAsk = { address, ...(near ? { near } : {}), ...(tileSize ? { tileSize } : {}), answers: [] };
     for (let asked = 0; asked < TILE_ASKS; asked += 1) {
       const read = core.readTiles(ask);
       if ("refused" in read) return refused(read.said ?? read.refused, read.status ?? 400);
@@ -601,14 +601,30 @@ export function createBackend(given: Parts): Backend {
         ask.document = got.text;
         continue;
       }
+      if (read.kind !== "fetch") break;
       if ((await parts.reach.answers(read.tile.url)) === false) return refused(ENGLISH.addRefusesBrowsers);
       ask.answers.push(await tileReply(read.tile));
     }
     return refused(ENGLISH.addUnreadable);
   };
 
-  const addTiles = async (mapID: string, template: string, near?: [number, number]): Promise<Answer<Portable>> => {
-    const layer = await tilesLayer(template, near);
+  /** 411 A module from before refuses the empty address, so it offers none. */
+  const tileSizes = async (): Promise<number[]> => {
+    try {
+      const read = (await parts.core()).readTiles({ address: "", options: true, answers: [] });
+      return "kind" in read && read.kind === "options" ? read.tileSizes : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const addTiles = async (
+    mapID: string,
+    template: string,
+    near?: [number, number],
+    tileSize?: number,
+  ): Promise<Answer<Portable>> => {
+    const layer = await tilesLayer(template, near, tileSize);
     if (!layer.ok) return layer;
     return through(mapID, null, (core, read, author) =>
       core.apply({ rows: read, id: mapID, styleID: null, layers: [layer.value], author }),
@@ -830,6 +846,7 @@ export function createBackend(given: Parts): Backend {
     addSavedLayer: adding,
     readAddress,
     addTiles,
+    tileSizes,
     addServiceLayers,
     addServer: adding,
     findServers: adding,

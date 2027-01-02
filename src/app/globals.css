@@ -4189,7 +4189,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   flex-direction: column;
   gap: 8px;
 }
-#settings .segments {
+:is(#settings, .tile-advanced) .segments {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
@@ -4198,7 +4198,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   background: var(--card);
   box-shadow: var(--lift);
 }
-#settings .segments button {
+:is(#settings, .tile-advanced) .segments button {
   height: 40px;
   border-radius: 16px;
   border: 0;
@@ -4211,7 +4211,7 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
   justify-content: center;
   gap: 8px;
 }
-#settings .segments button[aria-checked="true"] {
+:is(#settings, .tile-advanced) .segments button[aria-checked="true"] {
   background: var(--cs-water);
   color: var(--c-water);
 }
@@ -4680,6 +4680,17 @@ body.editing .maplibregl-ctrl-top-left .zoom-badge {
 }
 .tile-address .field input {
   flex: 1;
+}
+.tile-advanced summary {
+  cursor: pointer;
+  margin-top: 14px;
+  padding: 0 4px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.tile-advanced .group-title {
+  display: block;
+  margin: 10px 4px 6px;
 }
 .tile-preview {
   position: relative;
