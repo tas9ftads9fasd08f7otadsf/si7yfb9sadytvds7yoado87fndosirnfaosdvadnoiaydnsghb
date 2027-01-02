@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { addFrom, openViewer, reset } from "./phone.mjs";
 
-test.beforeEach(async ({ request }) => { await reset(request); });
+test.beforeEach(async ({ request }) => {
+  await reset(request);
+});
 
 async function openTileField(page) {
   await openViewer(page, "/e/7q4-k29");
@@ -63,7 +65,9 @@ test("a TMS TileJSON is refused", async ({ page }) => {
 // 2967: a WMS lists its layers first; only what the phone can draw can be ticked.
 test("a WMS address lists its layers, and the ticked ones are added", async ({ page }) => {
   await openTileField(page);
-  await page.locator("#tileAddress").fill("https://geo.example.org/arcgis/rest/services/Geology/MapServer/WMSServer?request=GetCapabilities");
+  await page
+    .locator("#tileAddress")
+    .fill("https://geo.example.org/arcgis/rest/services/Geology/MapServer/WMSServer?request=GetCapabilities");
   await page.locator("#addTiles").click();
   await expect(page.locator("#serviceLayers [data-service-layer]")).toHaveCount(2);
   await expect(page.locator("#serviceLayers .dimmed")).toContainText("Only in Web Mercator");
